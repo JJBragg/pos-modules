@@ -143,7 +143,7 @@ if (!args.reconcile) {
   const size = Number(args.batch);
   for (let i = 0; i < sendable.length; i += size) {
     const batch = sendable.slice(i, i + size);
-    const answer = await call({ action: 'tickets', tickets: batch });
+    const answer = await call({ op: 'tickets', tickets: batch });
     for (const r of answer.results) {
       const sent = batch.find((p) => p.legacy_number === r.legacy_number);
       r.expected_messages = sent?.messages.length;
@@ -154,11 +154,11 @@ if (!args.reconcile) {
     log(`${Math.min(i + size, sendable.length)}/${sendable.length} sent`);
   }
   await writeFile(join(args.report, 'results.json'), JSON.stringify(results, null, 1));
-  const finish = await call({ action: 'finish' });
+  const finish = await call({ op: 'finish' });
   log(`Ticket number counter is now ${finish.finish?.counter}`);
 }
 
-const { counts } = await call({ action: 'counts' });
+const { counts } = await call({ op: 'counts' });
 const results = await readJson(join(args.report, 'results.json'), []);
 const refused = results.filter((r) => !r.valid);
 const short = results.filter((r) => r.valid && r.messages_created + r.messages_skipped < r.expected_messages);

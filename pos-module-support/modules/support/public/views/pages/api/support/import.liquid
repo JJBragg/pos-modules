@@ -9,8 +9,9 @@ format: json
   # import script in scripts/zoho-import. Off unless the constant
   # modules/support/IMPORT_SECRET is set; authenticated by the secret path
   # segment, compared as HMAC digests. Remove the constant after the import.
-  # Body: { "action": "tickets", "tickets": [ ... up to 20 ] }
-  #     | { "action": "counts" } | { "action": "finish" }
+  # Body: { "op": "tickets", "tickets": [ ... up to 20 ] }
+  #     | { "op": "counts" } | { "op": "finish" }
+  # (not "action": Rails overwrites that param with its own routing value)
   assign expected = context.constants['modules/support/IMPORT_SECRET']
   assign given = context.params.secret | append: ''
   assign authorized = false
@@ -28,7 +29,7 @@ format: json
   endunless
 
   # named params only (a JSON object body is merged into context.params)
-  case context.params.action
+  case context.params.op
     when 'tickets'
       assign tickets = context.params.tickets | default: [] | slice: 0, 20
       assign results = []
@@ -48,7 +49,7 @@ format: json
       assign answer.finish = finished
     else
       response_status 422
-      assign answer = { "ok": false, "error": "unknown action" }
+      assign answer = { "ok": false, "error": "unknown op" }
   endcase
   echo answer | json | html_safe
 %}
