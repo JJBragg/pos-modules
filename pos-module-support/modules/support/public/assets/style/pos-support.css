@@ -2993,7 +2993,8 @@
 
   .pos-support-col-select { inline-size: 2.75rem; }
   .pos-support-col-priority { inline-size: 3.5rem; }
-  .pos-support-col-number { inline-size: 4.25rem; }
+  /* fits "#99999": imported Zoho tickets and the counter after them have 5 digits */
+  .pos-support-col-number { inline-size: 5.5rem; }
   .pos-support-col-requester { inline-size: 10.5rem; }
   .pos-support-col-department { inline-size: 5rem; }
   .pos-support-col-status { inline-size: 8.75rem; }
