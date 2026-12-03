@@ -10,7 +10,7 @@
   assign highest = 0
   # platformos-check-disable NestedGraphQLQuery
   for page in (1..500)
-    graphql top = 'modules/support/imports/tickets', legacy_number: null, limit: 200, page: page
+    graphql top = 'modules/support/imports/imported', limit: 200, page: page
     for t in top.records.results
       if t.number > highest
         assign highest = t.number

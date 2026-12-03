@@ -23,7 +23,7 @@
   assign today = 'now' | to_time | strftime: '%Y-%m-%d'
   # platformos-check-disable NestedGraphQLQuery
   for page in (1..500)
-    graphql r = 'modules/support/imports/tickets', legacy_number: null, limit: 200, page: page
+    graphql r = 'modules/support/imports/imported', limit: 200, page: page
     for t in r.records.results
       assign result.tickets = result.tickets | plus: 1
       assign key = statuses.by_id[t.status_id].key | default: 'unknown'

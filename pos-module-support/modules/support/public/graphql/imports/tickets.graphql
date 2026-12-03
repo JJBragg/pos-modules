@@ -1,10 +1,10 @@
-query ($legacy_number: String, $limit: Int = 200, $page: Int = 1) {
+query ($legacy_number: String!, $limit: Int = 1, $page: Int = 1) {
   records(
     page: $page
     per_page: $limit
     filter: {
       table: { value: "modules/support/ticket" }
-      properties: [{ name: "legacy_number", value: $legacy_number, exists: true }]
+      properties: [{ name: "legacy_number", value: $legacy_number }]
     }
     sort: [{ id: { order: ASC } }]
   ) {
