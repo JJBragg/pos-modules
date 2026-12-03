@@ -2,7 +2,9 @@
   Reconciliation counts for imported tickets (TASK-28): every ticket with a
   legacy_number, counted per status key and per department name, 200 at a
   time. The import script compares them with the counts it expects.
-  Returns { tickets, by_status, by_department, dates_kept, dates_checked }.
+  Returns { tickets, by_status, by_department, dates_kept, dates_checked,
+  departments, statuses } (the last two list the desk's names and keys,
+  for writing the mapping).
   dates_kept counts tickets whose created_at is not the day they were
   imported (a sign that record_update kept the original date).
 {% enddoc %}
@@ -10,9 +12,12 @@
   function statuses = 'modules/support/queries/statuses/all'
   function departments = 'modules/support/queries/departments/all'
   assign department_names = {}
+  assign names = []
   for d in departments.results
     assign department_names[d.id] = d.name
+    assign names << d.name
   endfor
+  assign keys = statuses.list | map: 'key'
 
   assign result = { "tickets": 0, "by_status": {}, "by_department": {}, "dates_kept": 0, "dates_checked": 0 }
   assign today = 'now' | to_time | strftime: '%Y-%m-%d'
@@ -38,5 +43,7 @@
     endif
   endfor
   # platformos-check-enable NestedGraphQLQuery
+  assign result.departments = names
+  assign result.statuses = keys
   return result
 %}
