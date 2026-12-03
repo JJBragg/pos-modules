@@ -1,0 +1,68 @@
+{% doc %}
+  Normalises an imported ticket and resolves its references: status by key,
+  department by id, short code or name, assignee and agent authors by
+  email (queries/imports/profile_id). Unknown priorities become p2 and
+  unknown channels email.
+  @param {object} object - {
+    legacy_number, source, subject, status, priority, channel, department,
+    requester: { email, name }, assignee_email, cc: [email], tags: [],
+    created_at, updated_at, closed_at,
+    messages: [{ legacy_id, kind (message|note), author_type
+      (customer|agent|system), author_email, author_name, visibility
+      (public|internal), from_email, to_emails, cc_emails, subject,
+      body_html, body_text, email_message_id, in_reply_to, reference_ids,
+      attachment_names, created_at }]
+  }
+{% enddoc %}
+{% liquid
+  assign object.legacy_number = object.legacy_number | append: '' | strip
+  assign object.source = object.source | default: 'import' | strip
+  assign object.subject = object.subject | strip | default: '(no subject)' | truncate: 250, ''
+
+  assign priorities = ["p0", "p1", "p2", "p3"]
+  assign priority = object.priority | downcase | default: 'p2'
+  unless priorities contains priority
+    assign priority = 'p2'
+  endunless
+  assign object.priority = priority
+
+  assign channels = ["email", "chat", "portal", "api", "agent"]
+  assign channel = object.channel | downcase | default: 'email'
+  unless channels contains channel
+    assign channel = 'email'
+  endunless
+  assign object.channel = channel
+
+  function statuses = 'modules/support/queries/statuses/all'
+  assign object.status_record = statuses.by_key[object.status]
+
+  function departments = 'modules/support/queries/departments/all'
+  assign wanted = object.department | append: '' | downcase | strip
+  assign object.department_record = null
+  if wanted != blank
+    for d in departments.results
+      assign d_name = d.name | downcase | strip
+      assign d_code = d.short_code | downcase | strip
+      if d.id == wanted or d_code == wanted or d_name == wanted
+        assign object.department_record = d
+        break
+      endif
+    endfor
+  endif
+
+  assign requester = object.requester | default: {}
+  assign requester_email = requester.email | downcase | strip
+  assign object.requester_email = requester_email
+  assign object.requester_name = requester.name | strip
+
+  assign object.assignee_id = null
+  if object.assignee_email != blank
+    function assignee_id = 'modules/support/queries/imports/profile_id', email: object.assignee_email
+    assign object.assignee_id = assignee_id
+  endif
+
+  assign object.cc = object.cc | default: []
+  assign object.tags = object.tags | default: []
+  assign object.messages = object.messages | default: []
+  return object
+%}

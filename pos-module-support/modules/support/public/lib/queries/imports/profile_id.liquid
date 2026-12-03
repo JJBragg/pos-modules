@@ -1,0 +1,36 @@
+{% doc %}
+  The profile id of the account with this email, or null. Used by the
+  ticket import to map agents of the old help desk to desk members.
+  Read once per email per request (memo in context.exports).
+  @param {string} email - The agent's email address
+{% enddoc %}
+{% liquid
+  assign email = email | downcase | strip
+  if email == blank
+    return null
+  endif
+  assign known = context.exports.support_import_profiles.ids | default: {}
+  if known[email] != null
+    assign found = known[email]
+    if found == ''
+      return null
+    endif
+    return found
+  endif
+
+  assign found = ''
+  function user = 'modules/user/queries/user/find', email: email, id: null, with_token: false, expires_in: null
+  if user
+    function profile = 'modules/user/queries/profiles/find', user_id: user.id, id: null, uuid: null, first_name: null, last_name: null
+    if profile
+      assign found = profile.id
+    endif
+  endif
+  assign known[email] = found
+  assign ids = known
+  export ids, namespace: 'support_import_profiles'
+  if found == ''
+    return null
+  endif
+  return found
+%}

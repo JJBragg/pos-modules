@@ -1,0 +1,170 @@
+{% doc %}
+  Stores an imported ticket and its messages (TASK-28). Nothing is sent and
+  no event is published, so no consumer notifies, assigns or starts an SLA
+  timer: sla_state is none. The ticket found by legacy_number is resumed;
+  messages already imported (same legacy_id) are skipped. Original dates go
+  in with record_update (imports/set_timestamps) after each record is
+  created; dates_kept says whether the platform kept them.
+  A ticket imported in a solved status that was still open in the old desk
+  (no closed_at) gets solved_at = now, so the Confirmation waiting period
+  starts at the import instead of closing it on the first sweep.
+  @param {object} object - From import/check, valid
+{% enddoc %}
+{% liquid
+  assign result = { "valid": true, "errors": {}, "status": "created", "ticket_id": null, "number": null, "legacy_number": null, "messages_created": 0, "messages_skipped": 0, "dates_kept": null, "warnings": [] }
+  assign result.legacy_number = object.legacy_number
+  assign status = object.status_record
+  assign department = object.department_record
+
+  assign warnings = []
+  if object.assignee_email != blank and object.assignee_id == blank
+    assign warning = 'no account for assignee ' | append: object.assignee_email | append: ': left unassigned'
+    assign warnings << warning
+  endif
+  assign result.warnings = warnings
+
+  function requester = 'modules/support/commands/contacts/find_or_create', email: object.requester_email, name: object.requester_name
+
+  # resume a ticket imported before (a run that stopped part-way)
+  graphql existing = 'modules/support/imports/tickets', legacy_number: object.legacy_number, limit: 1, page: 1
+  assign ticket_id = existing.records.results.first.id
+  assign number = existing.records.results.first.number
+  assign already_imported = {}
+  if ticket_id != blank
+    assign result.status = 'resumed'
+    # platformos-check-disable NestedGraphQLQuery
+    for page in (1..50)
+      graphql seen = 'modules/support/imports/messages', ticket_id: ticket_id, limit: 200, page: page
+      for m in seen.records.results
+        assign already_imported[m.legacy_id] = true
+      endfor
+      if page >= seen.records.total_pages
+        break
+      endif
+    endfor
+    # platformos-check-enable NestedGraphQLQuery
+  endif
+
+  # derived ticket fields, from the messages in date order
+  assign sorted = object.messages | sort: 'created_at'
+  assign last_customer_at = null
+  assign last_agent_at = null
+  assign first_replied_at = null
+  assign last_activity_at = object.updated_at | default: object.created_at
+  assign last_public_author = null
+  for m in sorted
+    if m.visibility == 'internal' or m.kind == 'note'
+      continue
+    endif
+    assign last_public_author = m.author_type
+    if m.author_type == 'customer'
+      assign last_customer_at = m.created_at
+    elsif m.author_type == 'agent'
+      assign last_agent_at = m.created_at
+      if first_replied_at == null
+        assign first_replied_at = m.created_at
+      endif
+    endif
+    if m.created_at > last_activity_at
+      assign last_activity_at = m.created_at
+    endif
+  endfor
+
+  if ticket_id == blank
+    # the old number when it is free, else the next one
+    assign wanted = object.legacy_number | plus: 0
+    assign number = null
+    if wanted > 0
+      graphql taken = 'modules/support/tickets/search', number: wanted, limit: 1
+      if taken.records.total_entries == 0
+        assign number = wanted
+      endif
+    endif
+    if number == null
+      function number = 'modules/support/commands/counters/next', key: 'ticket_number'
+    endif
+
+    assign search_parts = []
+    assign search_parts << number
+    assign number_text = number | append: ''
+    if object.legacy_number != number_text
+      assign search_parts << object.legacy_number
+    endif
+    assign search_parts << object.subject
+    assign search_parts << requester.name
+    assign search_parts = search_parts | concat: requester.emails
+    assign search_text = search_parts | array_compact | join: ' '
+
+    assign values = { "tags": [], "needs_reply": false, "sla_paused_seconds": 0, "sla_version": 1, "sla_state": "none", "ai_state": "none" }
+    assign values.number = number
+    assign values.legacy_number = object.legacy_number
+    assign values.subject = object.subject
+    assign values.status_id = status.id
+    assign values.category = status.category
+    assign values.priority = object.priority
+    assign values.department_id = department.id
+    assign values.organization_id = requester.organization_id
+    assign values.requester_id = requester.id
+    assign values.channel = object.channel
+    assign values.tags = object.tags
+    assign values.search_text = search_text
+    assign values.last_activity_at = last_activity_at
+    assign values.last_customer_message_at = last_customer_at
+    assign values.last_agent_reply_at = last_agent_at
+    assign values.first_replied_at = first_replied_at
+    if object.assignee_id != blank
+      assign values.assignee_id = object.assignee_id
+      assign values.assigned_at = object.created_at
+      assign values.assignment_reason = 'import'
+    endif
+    assign open_categories = ["new", "open", "on_hold"]
+    if open_categories contains status.category and last_public_author == 'customer'
+      assign values.needs_reply = true
+    endif
+    if status.category == 'solved'
+      assign values.solved_at = object.closed_at | default: 'now' | to_time
+    elsif status.category == 'closed'
+      assign closed_at = object.closed_at | default: last_activity_at
+      assign values.solved_at = closed_at
+      assign values.closed_at = closed_at
+    endif
+    function props = 'modules/support/helpers/props', values: values
+    graphql r = 'modules/support/records/create_one', table: 'modules/support/ticket', properties: props
+    assign ticket_id = r.record.id
+
+    function _ = 'modules/support/commands/ticket_events/log', ticket_id: ticket_id, actor_type: 'system', actor_id: null, event_type: 'imported', from_value: object.legacy_number, to_value: object.source, reason: null
+    for email in object.cc
+      function _ = 'modules/support/commands/participants/add', ticket_id: ticket_id, role: 'cc', email: email, contact_id: null, profile_id: null
+    endfor
+  endif
+  assign result.ticket_id = ticket_id
+  assign result.number = number
+
+  # platformos-check-disable NestedGraphQLQuery
+  for m in sorted
+    assign legacy_id = m.legacy_id | append: ''
+    if legacy_id != blank and already_imported[legacy_id]
+      assign result.messages_skipped = result.messages_skipped | plus: 1
+      continue
+    endif
+    function message_id = 'modules/support/commands/imports/message', ticket_id: ticket_id, message: m, requester: requester
+    if message_id
+      assign result.messages_created = result.messages_created | plus: 1
+    endif
+  endfor
+  # platformos-check-enable NestedGraphQLQuery
+
+  if result.status == 'resumed' and result.messages_created == 0
+    assign result.status = 'unchanged'
+  endif
+
+  graphql dated = 'modules/support/imports/set_timestamps', id: ticket_id, created_at: object.created_at, updated_at: last_activity_at
+  assign kept_day = dated.record.created_at | to_time | strftime: '%Y-%m-%d'
+  assign wanted_day = object.created_at | to_time | strftime: '%Y-%m-%d'
+  if kept_day == wanted_day
+    assign result.dates_kept = true
+  else
+    assign result.dates_kept = false
+  endif
+  return result
+%}

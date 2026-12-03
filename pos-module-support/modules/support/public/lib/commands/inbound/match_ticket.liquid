@@ -1,7 +1,7 @@
 {% doc %}
   Finds the ticket an inbound email belongs to (04 §3): signed reply token,
-  then In-Reply-To/References, then [#number] in the subject from a known
-  sender, else none. Follows merge pointers; a closed ticket yields a
+  then In-Reply-To/References, then [#number] in the subject (or an
+  imported ticket's old [## number ##] tag) from a known sender, else none. Follows merge pointers; a closed ticket yields a
   follow-up. Returns { ticket, reason } with reason token | header |
   subject | new | follow_up; ticket is the matched (or closed) ticket.
   @param {object} email - Normalized email
@@ -74,24 +74,33 @@
   function verified = 'modules/support/helpers/email/sender_verified', email: email
   if ticket == null and verified
     assign tag = email.subject | regex_matches: '\[#(\d+)\]'
+    assign candidate = null
     if tag.size > 0
       function candidate = 'modules/support/queries/tickets/find', id: null, number: tag[0][0], member: null
-      if candidate
-        assign known = false
-        if candidate.requester_id == contact.id
+    else
+      # the tag of the help desk the tickets were imported from (Zoho Desk
+      # writes [## 12345 ##]), matched against legacy_number (TASK-28)
+      assign legacy_tag = email.subject | regex_matches: '\[##\s*(\d+)\s*##\]'
+      if legacy_tag.size > 0
+        graphql legacy = 'modules/support/tickets/search', legacy_number: legacy_tag[0][0], limit: 1
+        assign candidate = legacy.records.results.first
+      endif
+    endif
+    if candidate
+      assign known = false
+      if candidate.requester_id == contact.id
+        assign known = true
+      elsif candidate.organization_id != blank and candidate.organization_id == contact.organization_id
+        assign known = true
+      else
+        graphql p = 'modules/support/participants/search', ticket_id: candidate.id, email: email.from.email, role: null, limit: 1
+        if p.records.total_entries > 0
           assign known = true
-        elsif candidate.organization_id != blank and candidate.organization_id == contact.organization_id
-          assign known = true
-        else
-          graphql p = 'modules/support/participants/search', ticket_id: candidate.id, email: email.from.email, role: null, limit: 1
-          if p.records.total_entries > 0
-            assign known = true
-          endif
         endif
-        if known
-          assign ticket = candidate
-          assign result.reason = 'subject'
-        endif
+      endif
+      if known
+        assign ticket = candidate
+        assign result.reason = 'subject'
       endif
     endif
   endif

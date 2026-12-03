@@ -1,0 +1,22 @@
+query ($legacy_number: String, $limit: Int = 200, $page: Int = 1) {
+  records(
+    page: $page
+    per_page: $limit
+    filter: {
+      table: { value: "modules/support/ticket" }
+      properties: [{ name: "legacy_number", value: $legacy_number, exists: true }]
+    }
+    sort: [{ id: { order: ASC } }]
+  ) {
+    total_entries
+    total_pages
+    results {
+      id
+      created_at
+      number: property_int(name: "number")
+      legacy_number: property(name: "legacy_number")
+      status_id: property(name: "status_id")
+      department_id: property(name: "department_id")
+    }
+  }
+}

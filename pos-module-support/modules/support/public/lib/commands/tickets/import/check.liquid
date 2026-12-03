@@ -1,0 +1,31 @@
+{% doc %}
+  An imported ticket needs a legacy number, a known status and department,
+  a valid requester email and its original created_at. An assignee email
+  with no account is not an error: the ticket stays unassigned and execute
+  reports a warning.
+  @param {object} object - From import/build
+{% enddoc %}
+{% liquid
+  assign c = { "errors": {}, "valid": true }
+  function c = 'modules/core/validations/presence', c: c, object: object, field_name: 'legacy_number', key: null
+  function c = 'modules/core/validations/presence', c: c, object: object, field_name: 'created_at', key: null
+  if object.status_record == blank
+    assign c.valid = false
+    assign c.errors.status = 'unknown status key: ' | append: object.status
+  endif
+  if object.department_record == blank
+    assign c.valid = false
+    assign c.errors.department = 'unknown department: ' | append: object.department
+  endif
+  assign email_object = { "email": null }
+  assign email_object.email = object.requester_email
+  assign e = { "errors": {}, "valid": true }
+  function e = 'modules/core/validations/email', c: e, object: email_object, field_name: 'email', key: null
+  unless e.valid
+    assign c.valid = false
+    assign c.errors.requester = e.errors.email
+  endunless
+  assign object.valid = c.valid
+  assign object.errors = c.errors
+  return object
+%}

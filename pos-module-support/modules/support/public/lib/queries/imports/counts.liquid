@@ -1,0 +1,42 @@
+{% doc %}
+  Reconciliation counts for imported tickets (TASK-28): every ticket with a
+  legacy_number, counted per status key and per department name, 200 at a
+  time. The import script compares them with the counts it expects.
+  Returns { tickets, by_status, by_department, dates_kept, dates_checked }.
+  dates_kept counts tickets whose created_at is not the day they were
+  imported (a sign that record_update kept the original date).
+{% enddoc %}
+{% liquid
+  function statuses = 'modules/support/queries/statuses/all'
+  function departments = 'modules/support/queries/departments/all'
+  assign department_names = {}
+  for d in departments.results
+    assign department_names[d.id] = d.name
+  endfor
+
+  assign result = { "tickets": 0, "by_status": {}, "by_department": {}, "dates_kept": 0, "dates_checked": 0 }
+  assign today = 'now' | to_time | strftime: '%Y-%m-%d'
+  # platformos-check-disable NestedGraphQLQuery
+  for page in (1..500)
+    graphql r = 'modules/support/imports/tickets', legacy_number: null, limit: 200, page: page
+    for t in r.records.results
+      assign result.tickets = result.tickets | plus: 1
+      assign key = statuses.by_id[t.status_id].key | default: 'unknown'
+      assign n = result.by_status[key] | default: 0
+      assign result.by_status[key] = n | plus: 1
+      assign dname = department_names[t.department_id] | default: 'unknown'
+      assign n = result.by_department[dname] | default: 0
+      assign result.by_department[dname] = n | plus: 1
+      assign day = t.created_at | to_time | strftime: '%Y-%m-%d'
+      assign result.dates_checked = result.dates_checked | plus: 1
+      if day != today
+        assign result.dates_kept = result.dates_kept | plus: 1
+      endif
+    endfor
+    if page >= r.records.total_pages
+      break
+    endif
+  endfor
+  # platformos-check-enable NestedGraphQLQuery
+  return result
+%}

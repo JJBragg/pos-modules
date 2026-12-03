@@ -1,0 +1,36 @@
+{% doc %}
+  Ends an import (TASK-28): raises the ticket_number counter to the highest
+  ticket number, so new tickets never reuse an imported number, and recounts
+  the ticket counts (ticket_stat) in a background job.
+  Returns { counter }.
+{% enddoc %}
+{% liquid
+  # tickets made by the desk got their numbers from the counter already, so
+  # only imported numbers can be higher
+  assign highest = 0
+  # platformos-check-disable NestedGraphQLQuery
+  for page in (1..500)
+    graphql top = 'modules/support/imports/tickets', legacy_number: null, limit: 200, page: page
+    for t in top.records.results
+      if t.number > highest
+        assign highest = t.number
+      endif
+    endfor
+    if page >= top.records.total_pages
+      break
+    endif
+  endfor
+  # platformos-check-enable NestedGraphQLQuery
+
+  graphql r = 'modules/support/records/find_by', table: 'modules/support/counter', name: 'key', value: 'ticket_number'
+  assign counter = r.records.results.first
+  assign current = counter.properties.current | default: 0 | plus: 0
+  if counter and highest > current
+    graphql u = 'modules/support/imports/counter', id: counter.id, current: highest
+    assign current = highest
+  endif
+  background _ = 'modules/support/commands/ticket_stats/reconcile', delay: 0, source_name: 'support_ticket_stats_reconcile', priority: 'low'
+  assign result = { "counter": null }
+  assign result.counter = current
+  return result
+%}

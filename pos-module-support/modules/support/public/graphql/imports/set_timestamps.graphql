@@ -1,0 +1,7 @@
+mutation ($id: ID!, $created_at: JSONDate, $updated_at: JSONDate) {
+  record: record_update(id: $id, record: { created_at: $created_at, updated_at: $updated_at }) {
+    id
+    created_at
+    updated_at
+  }
+}

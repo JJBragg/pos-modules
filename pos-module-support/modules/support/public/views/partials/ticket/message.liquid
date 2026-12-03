@@ -32,8 +32,9 @@
   else
     assign profile = profiles[message.author_id]
     assign agent_label = 'modules/support/ticket.agent' | t
-    assign author = profile.name | default: profile.first_name | default: profile.email | default: agent_label
-    assign author_email = profile.email
+    # imported replies from people without a desk account keep their address
+    assign author = profile.name | default: profile.first_name | default: profile.email | default: message.from_email | default: agent_label
+    assign author_email = profile.email | default: message.from_email
   endif
   assign css = 'pos-support-message pos-support-message-' | append: message.author_type
   if is_note

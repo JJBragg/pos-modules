@@ -1,0 +1,89 @@
+{% doc %}
+  Stores one imported message on a ticket (TASK-28): a customer email, an
+  agent reply (delivery_state delivered, nothing is sent) or an internal
+  note. Customer authors become contacts; agent authors are matched to a
+  profile by email, else the message keeps only from_email. The original
+  Message-ID, In-Reply-To and References are kept so replies thread. The
+  old desk's attachments are not copied: their names are listed under the
+  body. created_at is set to the original date.
+  Returns the new message id, or null.
+  @param {string} ticket_id - The imported ticket
+  @param {object} message - One entry of the import's messages (import/build)
+  @param {object} requester - The ticket's contact
+{% enddoc %}
+{% liquid
+  if ticket_id == blank or message == blank
+    return null
+  endif
+
+  assign author_types = ["customer", "agent", "system"]
+  assign author_type = message.author_type | default: 'customer'
+  unless author_types contains author_type
+    assign author_type = 'customer'
+  endunless
+  assign is_note = false
+  if message.kind == 'note' or message.visibility == 'internal'
+    assign is_note = true
+  endif
+
+  assign from_email = message.from_email | default: message.author_email | downcase | strip
+  assign author_id = null
+  if author_type == 'customer'
+    assign requester_emails = requester.emails | default: []
+    if from_email == blank or requester_emails contains from_email
+      assign author_id = requester.id
+    else
+      function contact = 'modules/support/commands/contacts/find_or_create', email: from_email, name: message.author_name
+      if contact.valid
+        assign author_id = contact.id
+      endif
+    endif
+  elsif author_type == 'agent'
+    function author_id = 'modules/support/queries/imports/profile_id', email: message.author_email
+  endif
+
+  assign values = { "visibility": "public", "channel": "email", "kind": "message", "match_reason": "import" }
+  if is_note
+    assign values.visibility = 'internal'
+    assign values.channel = 'system'
+    assign values.kind = 'note'
+  elsif author_type == 'agent'
+    assign values.delivery_state = 'delivered'
+  endif
+  assign values.ticket_id = ticket_id
+  assign values.legacy_id = message.legacy_id | append: ''
+  assign values.author_type = author_type
+  assign values.author_id = author_id
+  assign values.from_email = from_email
+  assign values.to_emails = message.to_emails | default: []
+  assign values.cc_emails = message.cc_emails | default: []
+  assign values.subject = message.subject
+  assign values.email_message_id = message.email_message_id
+  assign values.in_reply_to = message.in_reply_to
+  assign values.reference_ids = message.reference_ids | default: []
+
+  assign body_html = message.body_html
+  if body_html == blank and message.body_text != blank
+    assign body_html = message.body_text | escape | newline_to_br
+  endif
+  assign names = message.attachment_names | default: []
+  if names.size > 0
+    assign label = 'modules/support/ticket.imported_attachments' | t
+    assign listed = names | join: ', ' | escape
+    assign body_html = body_html | append: '<p><em>' | append: label | append: ' ' | append: listed | append: '</em></p>'
+  endif
+  assign values.body_html = body_html
+  assign values.body_text = message.body_text
+  assign values.body_stripped = message.body_text
+
+  function props = 'modules/support/helpers/props', values: values
+  graphql r = 'modules/support/records/create_one', table: 'modules/support/message', properties: props
+  assign id = r.record.id
+  if id == blank
+    return null
+  endif
+  if message.created_at != blank
+    graphql _ = 'modules/support/imports/set_timestamps', id: id, created_at: message.created_at, updated_at: message.created_at
+  endif
+  return id
+%}

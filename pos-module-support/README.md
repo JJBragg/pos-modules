@@ -108,8 +108,9 @@ Support roles: `agent` (own departments, reply), `manager` (all departments, rea
 | `modules/support/INBOUND_SECRET` | secret path segment of the inbound webhook URL |
 | `modules/support/EVENTS_SECRET` | secret path segment of the delivery-events webhook URL |
 | `modules/support/REPLY_TOKEN_SECRET` | signs the reply token in `Reply-To` addresses; set once at install, never change it on a live desk (old replies would stop threading) |
+| `modules/support/IMPORT_SECRET` | turns on the one-off ticket import endpoint `POST /api/support/import/<IMPORT_SECRET>` (`commands/tickets/import`, used by `scripts/zoho-import`); not set by the generator, unset it when the import is done |
 
-The generator sets all of them; `pos-cli constants set <env> --name modules/support/<NAME> --value <value>` changes one by hand.
+The generator sets all of them except `IMPORT_SECRET`; `pos-cli constants set <env> --name modules/support/<NAME> --value <value>` changes one by hand.
 
 ## Settings
 

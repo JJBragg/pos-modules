@@ -553,6 +553,7 @@ en:
       no_requester_email: This requester has no email address, so a reply can't be sent. Add an internal note instead.
   ticket:
     back: All tickets
+    imported_attachments: "Attachments in the old help desk (not copied):"
     breadcrumb: Breadcrumb
     pager: Tickets in this view
     position: "%{position} of %{total}"
@@ -744,6 +745,7 @@ en:
       cap: the customer was surveyed recently
       invite_failed: CX did not create the invitation
     routed_from_inactive: "routed this ticket to %{to}: it was sent to %{from}, which is inactive"
+    imported: "imported the ticket from %{to} (old number #%{from})"
   blocklist:
     intro: Email from a blocked address or domain (including its subdomains) is refused before anything is stored.
     add: Block a sender

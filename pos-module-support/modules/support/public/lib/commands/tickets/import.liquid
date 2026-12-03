@@ -1,0 +1,27 @@
+{% doc %}
+  Imports one ticket with its history from another help desk (TASK-28,
+  MG-1..MG-4). History only: no email, notification, auto-assignment, SLA
+  timer or event is started. The ticket keeps its old number as
+  legacy_number (and as its number when that is free); messages keep their
+  Message-IDs, so replies to old emails thread to it; created_at is set to
+  the original date with record_update.
+  Safe to run again: a ticket found by legacy_number is resumed, and a
+  message already imported (same legacy_id) is skipped.
+  Build/Check/Execute: import/build, import/check, import/execute.
+  Returns { valid, errors, status, ticket_id, number, messages_created,
+  messages_skipped, dates_kept, warnings }; status is created | resumed |
+  unchanged.
+  @param {object} object - See import/build for the fields
+{% enddoc %}
+{% liquid
+  assign result = { "valid": false, "errors": {}, "status": null, "legacy_number": null }
+  assign result.legacy_number = object.legacy_number
+  function object = 'modules/support/commands/tickets/import/build', object: object
+  function object = 'modules/support/commands/tickets/import/check', object: object
+  unless object.valid
+    assign result.errors = object.errors
+    return result
+  endunless
+  function result = 'modules/support/commands/tickets/import/execute', object: object
+  return result
+%}

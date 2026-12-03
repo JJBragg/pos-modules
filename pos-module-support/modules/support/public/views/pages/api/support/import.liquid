@@ -1,0 +1,54 @@
+---
+slug: api/support/import/:secret
+method: post
+layout: ''
+format: json
+---
+{% liquid
+  # One-off ticket import from another help desk (TASK-28), used by the
+  # import script in scripts/zoho-import. Off unless the constant
+  # modules/support/IMPORT_SECRET is set; authenticated by the secret path
+  # segment, compared as HMAC digests. Remove the constant after the import.
+  # Body: { "action": "tickets", "tickets": [ ... up to 20 ] }
+  #     | { "action": "counts" } | { "action": "finish" }
+  assign expected = context.constants['modules/support/IMPORT_SECRET']
+  assign given = context.params.secret | append: ''
+  assign authorized = false
+  if expected != blank and given != blank
+    assign given_digest = given | compute_hmac: expected
+    assign expected_digest = expected | compute_hmac: expected
+    if given_digest == expected_digest
+      assign authorized = true
+    endif
+  endif
+  unless authorized
+    response_status 404
+    echo '{}'
+    break
+  endunless
+
+  # named params only (a JSON object body is merged into context.params)
+  case context.params.action
+    when 'tickets'
+      assign tickets = context.params.tickets | default: [] | slice: 0, 20
+      assign results = []
+      for ticket in tickets
+        function imported = 'modules/support/commands/tickets/import', object: ticket
+        assign results << imported
+      endfor
+      assign answer = { "ok": true, "results": [] }
+      assign answer.results = results
+    when 'counts'
+      function counts = 'modules/support/queries/imports/counts'
+      assign answer = { "ok": true, "counts": null }
+      assign answer.counts = counts
+    when 'finish'
+      function finished = 'modules/support/commands/imports/finish'
+      assign answer = { "ok": true, "finish": null }
+      assign answer.finish = finished
+    else
+      response_status 422
+      assign answer = { "ok": false, "error": "unknown action" }
+  endcase
+  echo answer | json | html_safe
+%}
