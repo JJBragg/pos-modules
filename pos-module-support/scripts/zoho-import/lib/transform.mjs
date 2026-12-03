@@ -87,6 +87,9 @@ export function mapStatus(ticket, mapping) {
 export function mapPriority(ticket, mapping) {
   const fromField = ticket.priority ? mapping.priorities?.[ticket.priority] : null;
   if (fromField) return fromField;
+  // Zoho priorities like "P1 (high)" carry the level themselves
+  const inField = String(ticket.priority ?? '').match(/\bP([0-3])\b/i);
+  if (inField) return `p${inField[1]}`;
   if (mapping.prioritySubjectPrefix !== false) {
     const m = String(ticket.subject ?? '').match(/^\W*P([0-3])\b/i);
     if (m) return `p${m[1]}`;
