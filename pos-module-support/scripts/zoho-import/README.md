@@ -26,7 +26,7 @@ Attachments are not copied yet. Their file names are listed under each message. 
      node export.mjs --out ./zoho-export
    ```
 
-   Each ticket costs about 2 + 2 × threads API calls. Zoho limits API credits per day, so run the script again the next day if it stops. Tickets already exported are skipped.
+   Each ticket costs about 15 API calls (measured: 306 calls for 20 real tickets), so 1,100 tickets is about 17,000 calls. Zoho limits API credits per day, so run the script again the next day if it stops. Tickets already exported are skipped.
 
 2. **Map.** Copy `mapping.example.json` to `mapping.json`. Map each Zoho status to a desk status key, and each Zoho department (id or name) to a desk department name. Map any agent whose desk account uses a different email.
 

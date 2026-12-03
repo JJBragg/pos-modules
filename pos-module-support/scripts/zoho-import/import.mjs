@@ -8,7 +8,7 @@
 //
 //   IMPORT_URL=https://<instance> IMPORT_SECRET=... \
 //     node import.mjs --from ./zoho-export --mapping mapping.json [--only 15615,15080] [--limit 20]
-//       Sends the tickets 10 at a time to /api/support/import/<secret>,
+//       Sends the tickets 5 at a time (--batch) to /api/support/import/<secret>,
 //       then raises the ticket number counter and compares the counts the
 //       instance reports with the expected ones (reconciliation.md).
 //       Safe to run again: imported tickets are resumed, not duplicated.
@@ -32,7 +32,7 @@ const { values: args } = parseArgs({
     reconcile: { type: 'boolean', default: false },
     only: { type: 'string' },
     limit: { type: 'string' },
-    batch: { type: 'string', default: '10' },
+    batch: { type: 'string', default: '5' },
     'allow-problems': { type: 'boolean', default: false },
   },
 });
