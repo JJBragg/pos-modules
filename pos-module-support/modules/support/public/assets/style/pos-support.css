@@ -2213,6 +2213,26 @@
     align-self: stretch;
   }
 
+  /* an address name with its domain shown after it (support@desk.example.com) */
+  .pos-support-address-input {
+    display: flex;
+    align-items: center;
+    gap: 0.375rem;
+    inline-size: 100%;
+  }
+
+  /* beats the control recipe (.pos-support :where(input…):not(.pos-support-bare)), which unsets flex */
+  .pos-support .pos-support-address-input > input:not(.pos-support-bare) {
+    flex: 1 1 auto;
+    min-inline-size: 0;
+  }
+
+  .pos-support-address-domain {
+    flex: none;
+    color: var(--pos-color-content-text-supplementary);
+    white-space: nowrap;
+  }
+
   .pos-support-settings-form fieldset:has(> label > input[type="checkbox"]),
   .pos-support-settings-form fieldset:has(> label > input[type="radio"]) {
     gap: 0.25rem;
