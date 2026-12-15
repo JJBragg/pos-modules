@@ -9,18 +9,13 @@ metadata:
   include 'modules/support/helpers/require_member', permission: context.page.metadata.permission, ticket: null
   # platformos-check-enable ConvertIncludeToRender, UnreachableCode
 
-  # old links: ?edit=<id> opened a policy here; ?edit=new the empty form
-  assign old_edit = context.params.edit
-  if old_edit == 'new'
+  # old links: ?edit=new opened the empty form
+  if context.params.edit == 'new'
     redirect_to '/support-desk/settings/sla?new=1'
-    break
-  elsif old_edit != blank
-    assign old_edit = old_edit | url_encode
-    assign target = '/support-desk/settings/sla/' | append: old_edit
-    redirect_to target
     break
   endif
 
-  function data = 'modules/support/queries/settings/section_data', section: 'sla', edit_id: null
-  render 'modules/support/settings/sla', data: data, open_new: context.params.new, copy_from: context.params.from
+  # ?edit=<id> opens the policy in the side panel; an unknown id shows the list
+  function data = 'modules/support/queries/settings/section_data', section: 'sla', edit_id: context.params.edit
+  render 'modules/support/settings/sla', data: data, open_new: context.params.new, copy_from: context.params.from, saved_id: context.params.saved
 %}

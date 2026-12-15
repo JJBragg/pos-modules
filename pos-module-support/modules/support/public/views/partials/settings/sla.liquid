@@ -1,13 +1,16 @@
 {% doc %}
-  Settings → SLA and hours: the list of SLA policies, where each one is
-  used, and the "New policy" dialog. Each policy (targets, business hours,
-  holidays) is edited on its own page, settings/sla_policy.
-  @param {object} data - From queries/settings/section_data (section sla)
-  @param {string} [open_new] - Set: the dialog is open on load (no-JavaScript "New policy" and "Duplicate")
-  @param {string} [copy_from] - Policy id the dialog copies (Duplicate)
+  Settings → SLA and hours: the list of SLA policies and where each one is
+  used. "New policy" and "Duplicate" (?new=1, &from=<id>) open the new-policy
+  form, and Edit (?edit=<id>) the policy editor (settings/sla_policy), in the
+  side panel over the list, like every other Settings table.
+  @param {object} data - From queries/settings/section_data (section sla, edit_id)
+  @param {string} [open_new] - Set: the new-policy panel is open
+  @param {string} [copy_from] - Policy id the new policy copies (Duplicate)
+  @param {string} [saved_id] - Policy just saved: marked in the list
 {% enddoc %}
 {% liquid
   assign overview = data.overview
+  assign edit = data.edit
   assign copy_source = null
   if copy_from != blank
     assign copy_source = overview.by_id[copy_from]
@@ -16,81 +19,99 @@
 %}
 {% render 'modules/support/settings/nav', current: 'sla' %}
 <div class="pos-support-steps">
-  <h1 class="pos-heading-2">{{ 'modules/support/settings.sections.sla' | t }}</h1>
-  <section class="pos-card pos-support-step" aria-labelledby="sla-policies-title">
-    <div class="pos-support-page-head pos-support-sla-head">
-      <div>
-        <h2 class="pos-heading-3" id="sla-policies-title">{{ 'modules/support/settings.sla_policies' | t }}</h2>
-        <p class="pos-supplementary">{{ 'modules/support/settings.sla_policies_help' | t }}</p>
-      </div>
-      <a class="pos-button pos-button-primary" href="/support-desk/settings/sla?new=1#sla-new" data-support-sla-new aria-haspopup="dialog">{% render 'modules/support/icon', name: 'plus', size: 'sm' %}{{ 'modules/support/settings.new_policy' | t }}</a>
+  <div class="pos-support-page-head pos-support-sla-head">
+    <div>
+      <h1 class="pos-heading-2">{{ 'modules/support/settings.sections.sla' | t }}</h1>
+      <p class="pos-supplementary">{{ 'modules/support/settings.sla_policies_help' | t }}</p>
     </div>
-    <div class="pos-support-table-wrap">
-      <table class="pos-support-table pos-support-sla-list">
-        <thead><tr><th scope="col">{{ 'modules/support/settings.policy' | t }}</th><th scope="col">{{ 'modules/support/settings.used_by' | t }}</th><th scope="col"><span class="pos-support-sr-only">{{ 'modules/support/settings.actions' | t }}</span></th></tr></thead>
-        <tbody>
-          {% for p in overview.policies %}
-            {% assign copy_name = 'modules/support/settings.copy_name' | t: name: p.name %}
-            <tr>
-              <th scope="row">
-                <a href="/support-desk/settings/sla/{{ p.id }}">{{ p.name | raw_escape_string }}</a>
-                {% if p.is_default %}<span class="pos-tag">{{ 'modules/support/settings.default_badge' | t }}</span>{% endif %}
-                {% if p.is_default %}<span class="pos-support-muted pos-support-sla-note">{{ 'modules/support/settings.policy_fallback' | t }}</span>{% endif %}
-              </th>
-              <td>
-                {% if p.departments.size > 0 or p.organizations > 0 %}
-                  <span class="pos-support-sla-used">
-                    {% for d in p.departments %}<span class="pos-support-sla-dept">{% render 'modules/support/badges/department', department: d, variant: null %} {{ d.name | raw_escape_string }}</span>{% endfor %}
-                    {% if p.organizations > 0 %}<span class="pos-support-muted">{{ 'modules/support/settings.policy_organizations' | t: count: p.organizations | raw_escape_string }}</span>{% endif %}
-                  </span>
-                {% else %}
-                  <span class="pos-support-muted">{{ 'modules/support/settings.policy_unused' | t }}</span>
-                {% endif %}
-              </td>
-              <td>
-                <span class="pos-support-actions pos-support-sla-actions">
-                  <a class="pos-button" href="/support-desk/settings/sla/{{ p.id }}">{{ 'modules/support/settings.edit' | t }}<span class="pos-support-sr-only"> {{ p.name | raw_escape_string }}</span></a>
-                  <a class="pos-button" href="/support-desk/settings/sla?new=1&amp;from={{ p.id }}#sla-new" data-support-sla-new data-copy-id="{{ p.id }}" data-copy-name="{{ copy_name | raw_escape_string }}" aria-haspopup="dialog">{{ 'modules/support/settings.duplicate' | t }}<span class="pos-support-sr-only"> {{ p.name | raw_escape_string }}</span></a>
+    <a id="settings-new" class="pos-button pos-button-primary" href="/support-desk/settings/sla?new=1">{% render 'modules/support/icon', name: 'plus', size: 'sm' %}{{ 'modules/support/settings.new_policy' | t }}</a>
+  </div>
+  <div class="pos-support-table-wrap">
+    <table class="pos-support-table pos-support-sla-list">
+      <caption class="pos-support-sr-only">{{ 'modules/support/settings.sla_policies' | t }}</caption>
+      <thead><tr><th scope="col">{{ 'modules/support/settings.policy' | t }}</th><th scope="col">{{ 'modules/support/settings.used_by' | t }}</th><th scope="col"><span class="pos-support-sr-only">{{ 'modules/support/settings.actions' | t }}</span></th></tr></thead>
+      <tbody>
+        {% for p in overview.policies %}
+          {% liquid
+            assign row_state = null
+            if edit and edit.id == p.id
+              assign row_state = 'editing'
+            elsif saved_id != blank and saved_id == p.id
+              assign row_state = 'saved'
+            endif
+          %}
+          <tr id="settings-row-{{ p.id }}"{% if row_state %} class="pos-support-row-{{ row_state | raw_escape_string }}"{% endif %} data-support-drawer-row{% if row_state == 'editing' %} aria-current="true"{% endif %}>
+            <th scope="row">
+              {{ p.name | raw_escape_string }}
+              {% if p.is_default %}<span class="pos-tag">{{ 'modules/support/settings.default_badge' | t }}</span>{% endif %}
+              {% render 'modules/support/settings/row_badge', state: row_state %}
+              {% if p.is_default %}<span class="pos-support-muted pos-support-sla-note">{{ 'modules/support/settings.policy_fallback' | t }}</span>{% endif %}
+            </th>
+            <td>
+              {% if p.departments.size > 0 or p.organizations > 0 %}
+                <span class="pos-support-sla-used">
+                  {% for d in p.departments %}<span class="pos-support-sla-dept">{% render 'modules/support/badges/department', department: d, variant: null %} {{ d.name | raw_escape_string }}</span>{% endfor %}
+                  {% if p.organizations > 0 %}<span class="pos-support-muted">{{ 'modules/support/settings.policy_organizations' | t: count: p.organizations | raw_escape_string }}</span>{% endif %}
                 </span>
-              </td>
-            </tr>
-          {% endfor %}
-        </tbody>
-      </table>
-    </div>
-    <p class="pos-supplementary">{{ 'modules/support/settings.assign_in' | t }} <a href="/support-desk/settings/departments">{{ 'modules/support/settings.sections.departments' | t }}</a>.</p>
-  </section>
-
-  {%- comment -%}
-    Without JavaScript "New policy" and "Duplicate" reload the page with the
-    dialog open in place (?new=1); pos-support-sla.js opens it as a modal.
-  {%- endcomment -%}
-  {% assign prefilled_name = '' %}
-  {% if copy_source %}{% assign prefilled_name = 'modules/support/settings.copy_name' | t: name: copy_source.name %}{% endif %}
-  <dialog id="sla-new" class="pos-support-dialog" aria-labelledby="sla-new-title" aria-describedby="sla-new-help" {% if open_new != blank %}open{% endif %}>
-    <form action="/support-desk/settings/save" method="post" class="pos-form pos-support-settings-form">
-      <input type="hidden" name="authenticity_token" value="{{ context.authenticity_token }}">
-      <input type="hidden" name="section" value="sla">
-      <input type="hidden" name="op" value="create">
-      <h2 class="pos-heading-3" id="sla-new-title">{{ 'modules/support/settings.new_policy_title' | t }}</h2>
-      <p class="pos-supplementary" id="sla-new-help">{{ 'modules/support/settings.new_policy_help' | t }}</p>
-      <fieldset><label for="sla-new-name">{{ 'modules/support/settings.name' | t }}</label><input id="sla-new-name" name="name" value="{{ prefilled_name | raw_escape_string }}" maxlength="80" required></fieldset>
-      <fieldset class="pos-support-sla-start">
-        <legend>{{ 'modules/support/settings.start_from' | t }}</legend>
-        <label class="pos-support-sla-choice"><input type="radio" name="start" value="copy" checked aria-describedby="sla-new-copy-help"> <span>{{ 'modules/support/settings.start_copy' | t }} <span class="pos-support-muted" id="sla-new-copy-help">{{ 'modules/support/settings.start_copy_help' | t }}</span></span></label>
-        <div class="pos-support-sla-copy">
-          <label for="sla-new-copy">{{ 'modules/support/settings.policy_to_copy' | t }}</label>
-          <select id="sla-new-copy" name="copy_id">
-            {% for p in overview.policies %}<option value="{{ p.id }}" {% if p.id == copy_selected %}selected{% endif %}>{{ p.name | raw_escape_string }}</option>{% endfor %}
-          </select>
-        </div>
-        <label class="pos-support-sla-choice"><input type="radio" name="start" value="blank" aria-describedby="sla-new-blank-help"> <span>{{ 'modules/support/settings.start_blank' | t }} <span class="pos-support-muted" id="sla-new-blank-help">{{ 'modules/support/settings.start_blank_help' | t }}</span></span></label>
-      </fieldset>
-      <div class="pos-support-form-actions">
-        <a class="pos-button" href="/support-desk/settings/sla" data-support-dialog-close>{{ 'modules/support/settings.cancel' | t }}</a>
-        <button type="submit" class="pos-button pos-button-primary">{{ 'modules/support/settings.create_and_edit' | t }}</button>
-      </div>
-    </form>
-  </dialog>
+              {% else %}
+                <span class="pos-support-muted">{{ 'modules/support/settings.policy_unused' | t }}</span>
+              {% endif %}
+            </td>
+            <td class="pos-support-cell-actions">
+              <a id="settings-edit-{{ p.id }}" class="pos-button pos-button-small" href="/support-desk/settings/sla?edit={{ p.id }}" data-support-row-focus>{{ 'modules/support/settings.edit' | t }}<span class="pos-support-sr-only">: {{ p.name | raw_escape_string }}</span></a>
+              <a class="pos-button pos-button-small" href="/support-desk/settings/sla?new=1&amp;from={{ p.id }}">{{ 'modules/support/settings.duplicate' | t }}<span class="pos-support-sr-only">: {{ p.name | raw_escape_string }}</span></a>
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <p class="pos-supplementary">{{ 'modules/support/settings.assign_in' | t }} <a href="/support-desk/settings/departments">{{ 'modules/support/settings.sections.departments' | t }}</a>.</p>
 </div>
+
+{% if edit %}
+  {% render 'modules/support/settings/sla_policy', data: data %}
+{% elsif open_new != blank %}
+  {% liquid
+    assign prefilled_name = ''
+    assign return_focus = 'settings-new'
+    if copy_source
+      assign prefilled_name = 'modules/support/settings.copy_name' | t: name: copy_source.name
+      assign return_focus = 'settings-edit-' | append: copy_source.id
+    endif
+    assign heading = 'modules/support/settings.new_policy_title' | t
+  %}
+  <div class="pos-support-drawer-layer" data-support-drawer data-close-url="/support-desk/settings/sla" data-return-focus="{{ return_focus | raw_escape_string }}" data-return-focus-fallback="settings-new" data-unsaved="{{ 'modules/support/settings.drawer.unsaved' | t }}">
+    <a class="pos-support-drawer-backdrop" href="/support-desk/settings/sla" tabindex="-1" aria-hidden="true" data-support-drawer-close></a>
+    <section id="sla-new" class="pos-support-drawer" role="dialog" aria-labelledby="pos-support-drawer-title" aria-describedby="sla-new-help">
+      {% render 'modules/support/settings/drawer_head', heading: heading, subheading: null, close_url: '/support-desk/settings/sla' %}
+      <form action="/support-desk/settings/save" method="post" class="pos-form pos-support-settings-form pos-support-drawer-form" data-support-drawer-form data-support-sla-new-form>
+        <input type="hidden" name="authenticity_token" value="{{ context.authenticity_token }}">
+        <input type="hidden" name="section" value="sla">
+        <input type="hidden" name="op" value="create">
+        <div class="pos-support-drawer-body">
+          <p class="pos-supplementary" id="sla-new-help">{{ 'modules/support/settings.new_policy_help' | t }}</p>
+          <fieldset><label for="sla-new-name">{{ 'modules/support/settings.name' | t }}</label><input id="sla-new-name" name="name" value="{{ prefilled_name | raw_escape_string }}" maxlength="80" required></fieldset>
+          <fieldset class="pos-support-sla-start">
+            <legend>{{ 'modules/support/settings.start_from' | t }}</legend>
+            <label class="pos-support-sla-choice"><input type="radio" name="start" value="copy" checked aria-describedby="sla-new-copy-help"> <span>{{ 'modules/support/settings.start_copy' | t }} <span class="pos-support-muted" id="sla-new-copy-help">{{ 'modules/support/settings.start_copy_help' | t }}</span></span></label>
+            <div class="pos-support-sla-copy">
+              <label for="sla-new-copy">{{ 'modules/support/settings.policy_to_copy' | t }}</label>
+              <select id="sla-new-copy" name="copy_id">
+                {% for p in overview.policies %}<option value="{{ p.id }}" {% if p.id == copy_selected %}selected{% endif %}>{{ p.name | raw_escape_string }}</option>{% endfor %}
+              </select>
+            </div>
+            <label class="pos-support-sla-choice"><input type="radio" name="start" value="blank" aria-describedby="sla-new-blank-help"> <span>{{ 'modules/support/settings.start_blank' | t }} <span class="pos-support-muted" id="sla-new-blank-help">{{ 'modules/support/settings.start_blank_help' | t }}</span></span></label>
+          </fieldset>
+        </div>
+        <div class="pos-support-drawer-foot">
+          <div class="pos-support-drawer-foot-end">
+            <a class="pos-button" href="/support-desk/settings/sla" data-support-drawer-close>{{ 'modules/support/settings.cancel' | t }}</a>
+            <button type="submit" class="pos-button pos-button-primary">{{ 'modules/support/settings.create_and_edit' | t }}</button>
+          </div>
+        </div>
+      </form>
+    </section>
+  </div>
+{% endif %}
 <script defer src="{{ 'modules/support/js/pos-support-sla.js' | asset_url }}"></script>

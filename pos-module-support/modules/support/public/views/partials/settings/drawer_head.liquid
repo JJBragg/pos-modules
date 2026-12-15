@@ -1,0 +1,15 @@
+{% doc %}
+  Header of the side panel every Settings table uses to add or edit a row:
+  the title (id pos-support-drawer-title, which the panel's section names
+  with aria-labelledby), a line under it and the close button.
+  @param {string} heading - Panel title
+  @param {string} [subheading] - Line under the title, such as the row's name
+  @param {string} close_url - The list to go back to
+{% enddoc %}
+<header class="pos-support-drawer-head">
+  <div class="pos-support-drawer-titles">
+    <h2 id="pos-support-drawer-title" class="pos-heading-3">{{ heading | raw_escape_string }}</h2>
+    {% if subheading != blank %}<p class="pos-supplementary">{{ subheading | raw_escape_string }}</p>{% endif %}
+  </div>
+  <a class="pos-button pos-button-ghost pos-button-icon pos-support-drawer-close" href="{{ close_url | raw_escape_string }}" aria-label="{{ 'modules/support/settings.drawer.close' | t }}" data-support-drawer-close>{% render 'modules/support/icon', name: 'x', size: null %}</a>
+</header>

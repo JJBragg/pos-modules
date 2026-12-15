@@ -1,7 +1,7 @@
 {% doc %}
   Creates or updates a department. The inbound local part is lower-case
   letters, digits and dashes and unique; exactly one department is the
-  default. Returns { valid, error, notice }.
+  default. Returns { valid, error, notice, id }.
   @param {object} params - id?, name, short_code, inbound_local_part, public_address, from_name, from_address, signature, sla_policy_id, active, is_default, color (a key of helpers/department_palette; blank keeps the current colour, or picks the next free one for a new department), and with survey_section "true" the survey fields (settings_sections/department_survey)
 {% enddoc %}
 {% liquid
@@ -108,6 +108,7 @@
   if values.is_default
     graphql others = 'modules/support/settings_sections/clear_default_department', keep_id: saved_id
   endif
+  assign result.id = saved_id
   assign result.valid = true
   return result
 %}

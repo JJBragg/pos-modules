@@ -22,16 +22,16 @@
   function close_url = 'modules/support/helpers/saved_replies_url', q: q, department: department, extra: null, anchor: row_anchor
   function body_text = 'modules/support/helpers/html_to_plain_text', html: edit.body_html
 %}
-<div class="pos-support-drawer-layer" data-support-drawer data-close-url="{{ close_url | raw_escape_string }}" data-return-focus="{{ return_focus | raw_escape_string }}" data-return-focus-fallback="sr-new" data-unsaved="{{ 'modules/support/settings.saved_replies.unsaved' | t }}">
+{% liquid
+  assign subheading = null
+  if edit
+    assign subheading = edit.title
+  endif
+%}
+<div class="pos-support-drawer-layer" data-support-drawer data-close-url="{{ close_url | raw_escape_string }}" data-return-focus="{{ return_focus | raw_escape_string }}" data-return-focus-fallback="sr-new" data-unsaved="{{ 'modules/support/settings.drawer.unsaved' | t }}">
   <a class="pos-support-drawer-backdrop" href="{{ close_url | raw_escape_string }}" tabindex="-1" aria-hidden="true" data-support-drawer-close></a>
-  <section class="pos-support-drawer" role="dialog" aria-labelledby="sr-drawer-title">
-    <header class="pos-support-drawer-head">
-      <div class="pos-support-drawer-titles">
-        <h2 id="sr-drawer-title" class="pos-heading-3">{{ heading | raw_escape_string }}</h2>
-        {% if edit %}<p class="pos-supplementary">{{ edit.title | raw_escape_string }}</p>{% endif %}
-      </div>
-      <a class="pos-button pos-button-ghost pos-button-icon pos-support-drawer-close" href="{{ close_url | raw_escape_string }}" aria-label="{{ 'modules/support/settings.saved_replies.close' | t }}" data-support-drawer-close>{% render 'modules/support/icon', name: 'x', size: null %}</a>
-    </header>
+  <section class="pos-support-drawer" role="dialog" aria-labelledby="pos-support-drawer-title">
+    {% render 'modules/support/settings/drawer_head', heading: heading, subheading: subheading, close_url: close_url %}
     <form id="sr-form" action="/support-desk/settings/save" method="post" class="pos-form pos-support-settings-form pos-support-drawer-form" data-support-drawer-form>
       <input type="hidden" name="authenticity_token" value="{{ context.authenticity_token }}">
       <input type="hidden" name="section" value="saved_replies">

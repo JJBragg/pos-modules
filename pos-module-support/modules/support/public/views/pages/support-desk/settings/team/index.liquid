@@ -10,11 +10,11 @@ metadata:
   # platformos-check-enable ConvertIncludeToRender, UnreachableCode
 
   # list parameters as plain text: an array or hash posted in their place reads as blank
-  function p = 'modules/support/helpers/text_params', params: context.params, names: 'edit,tab,q,role,status,page,per,add'
+  function p = 'modules/support/helpers/text_params', params: context.params, names: 'edit,tab,q,role,status,page,per,add,saved'
   function data = 'modules/support/queries/team/page_data', edit_id: p.edit, tab: p.tab, q: p.q, role: p.role, status: p.status, page: p.page, per: p.per
   assign open_add = false
   if p.add == '1'
     assign open_add = true
   endif
-  render 'modules/support/team/index', data: data, open_add: open_add
+  render 'modules/support/team/index', data: data, open_add: open_add, saved_id: p.saved
 %}

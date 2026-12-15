@@ -97,7 +97,7 @@ test.describe.serial('team page', () => {
   test('T4. "Add or invite" opens a side panel with focus inside; Escape closes it and focus returns', async ({ browser }) => {
     const { context, page } = await contextFor(browser, users.superadmin);
     await page.goto(desk('/support-desk/settings/team'));
-    const opener = page.locator('[data-support-dialog-open="tm-add-panel"]');
+    const opener = page.locator('#tm-add-open');
     await opener.click();
     const panel = page.getByRole('dialog', { name: 'Add a team member' });
     await expect(panel).toBeVisible();

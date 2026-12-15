@@ -1,8 +1,9 @@
 {% doc %}
-  Settings → SLA and hours → one policy: name, targets with a plain-language
-  hint under each, business hours and holidays, where the policy is used,
-  Duplicate and Delete. pos-support-sla.js keeps the hints current and shows
-  "Unsaved changes"; without it the hints show the saved values.
+  Settings → SLA and hours → one policy, in the wide side panel over the
+  policy list (?edit=<id>): name, targets with a plain-language hint under
+  each, business hours and holidays, where the policy is used, Duplicate and
+  Delete. pos-support-sla.js keeps the hints current and shows "Unsaved
+  changes"; without it the hints show the saved values.
   @param {object} data - From queries/settings/section_data (section sla, edit_id)
 {% enddoc %}
 {% liquid
@@ -37,40 +38,15 @@
   # number can sit in its own element (markup passed through t is escaped)
   assign day_sentence = 'modules/support/settings.targets_day' | t: minutes: '__MINUTES__'
   assign day_parts = day_sentence | split: '__MINUTES__'
+  assign close_url = '/support-desk/settings/sla#settings-row-' | append: edit.id
+  assign return_focus = 'settings-edit-' | append: edit.id
+  assign heading = 'modules/support/settings.edit_policy' | t
 %}
-{% render 'modules/support/settings/nav', current: 'sla' %}
-<div class="pos-support-steps">
-  <nav class="pos-support-crumbs" aria-label="{{ 'modules/support/settings.sla_policies' | t }}">
-    <a href="/support-desk/settings/sla">{% render 'modules/support/icon', name: 'arrow-left', size: 'sm' %}{{ 'modules/support/settings.all_policies' | t }}</a>
-  </nav>
-  <div class="pos-support-page-head pos-support-sla-head">
-    <div>
-      <h1 class="pos-heading-2">{{ edit.name | raw_escape_string }}{% if edit.is_default %} <span class="pos-tag">{{ 'modules/support/settings.default_badge' | t }}</span>{% endif %}</h1>
-      <p class="pos-supplementary">
-        {{ used_line | raw_escape_string }}
-        {% if edit.organizations > 0 %}{{ 'modules/support/settings.used_by_organizations' | t: count: edit.organizations | raw_escape_string }}{% endif %}
-        {% if in_use %}{{ 'modules/support/settings.changes_apply' | t }}{% endif %}
-        <a href="/support-desk/settings/departments">{{ 'modules/support/settings.manage_in_departments' | t }}</a>
-      </p>
-    </div>
-    <div class="pos-support-actions">
-      <a class="pos-button" href="/support-desk/settings/sla?new=1&amp;from={{ edit.id }}#sla-new">{{ 'modules/support/settings.duplicate' | t }}</a>
-      {% if delete_blocked %}
-        <button type="button" class="pos-button pos-button-danger" aria-disabled="true" aria-describedby="sla-delete-why">{{ 'modules/support/settings.delete' | t }}</button>
-      {% else %}
-        <form action="/support-desk/settings/save" method="post">
-          <input type="hidden" name="authenticity_token" value="{{ context.authenticity_token }}">
-          <input type="hidden" name="section" value="sla">
-          <input type="hidden" name="op" value="delete">
-          <input type="hidden" name="id" value="{{ edit.id }}">
-          <button type="submit" class="pos-button pos-button-danger" data-support-confirm="{{ 'modules/support/settings.delete_policy_confirm' | t }}">{{ 'modules/support/settings.delete' | t }}</button>
-        </form>
-      {% endif %}
-    </div>
-  </div>
-  {% if delete_blocked %}<p class="pos-supplementary pos-support-sla-delete-why" id="sla-delete-why">{{ delete_blocked | t }}</p>{% endif %}
-
-  <form action="/support-desk/settings/save" method="post" class="pos-form" data-support-sla-editor
+<div class="pos-support-drawer-layer" data-support-drawer data-close-url="{{ close_url | raw_escape_string }}" data-return-focus="{{ return_focus | raw_escape_string }}" data-return-focus-fallback="settings-new" data-unsaved="{{ 'modules/support/settings.drawer.unsaved' | t }}">
+  <a class="pos-support-drawer-backdrop" href="{{ close_url | raw_escape_string }}" tabindex="-1" aria-hidden="true" data-support-drawer-close></a>
+  <section id="sla-editor" class="pos-support-drawer pos-support-drawer-wide" role="dialog" aria-labelledby="pos-support-drawer-title">
+  {% render 'modules/support/settings/drawer_head', heading: heading, subheading: edit.name, close_url: close_url %}
+  <form action="/support-desk/settings/save" method="post" class="pos-form pos-support-drawer-form" data-support-drawer-form data-support-sla-editor
     data-hint-none="{{ 'modules/support/settings.sla_hint.none' | t }}"
     data-hint-equals="{{ 'modules/support/settings.sla_hint.equals' | t: text: '__TEXT__' | raw_escape_string }}"
     data-hint-minutes="{{ 'modules/support/settings.sla_hint.minutes' | t: count: 999999 | raw_escape_string }}"
@@ -83,10 +59,18 @@
     <input type="hidden" name="authenticity_token" value="{{ context.authenticity_token }}">
     <input type="hidden" name="section" value="sla">
     <input type="hidden" name="id" value="{{ edit.id }}">
-    <section class="pos-card pos-support-step">
+    <div class="pos-support-drawer-body">
+    <p class="pos-supplementary">
+      {% if edit.is_default %}<span class="pos-tag">{{ 'modules/support/settings.default_badge' | t }}</span> {% endif %}
+      {{ used_line | raw_escape_string }}
+      {% if edit.organizations > 0 %}{{ 'modules/support/settings.used_by_organizations' | t: count: edit.organizations | raw_escape_string }}{% endif %}
+      {% if in_use %}{{ 'modules/support/settings.changes_apply' | t }}{% endif %}
+      <a href="/support-desk/settings/departments">{{ 'modules/support/settings.manage_in_departments' | t }}</a>
+    </p>
+    <section class="pos-support-drawer-section">
       <fieldset class="pos-support-settings-form"><label for="sla-name">{{ 'modules/support/settings.name' | t }}</label><input id="sla-name" name="name" value="{{ edit.name | raw_escape_string }}" maxlength="80" required></fieldset>
     </section>
-    <section class="pos-card pos-support-step" aria-labelledby="sla-targets-title">
+    <section class="pos-support-drawer-section" aria-labelledby="sla-targets-title">
       <div>
         <h2 class="pos-heading-3" id="sla-targets-title">{{ 'modules/support/settings.targets_title' | t }}</h2>
         <p class="pos-supplementary" id="sla-targets-help">
@@ -125,7 +109,7 @@
         </table>
       </div>
     </section>
-    <section class="pos-card pos-support-step">
+    <section class="pos-support-drawer-section">
       <h2 class="pos-heading-3">{{ 'modules/support/settings.business_hours' | t }}</h2>
       <fieldset class="pos-support-settings-form"><label for="sla-tz">{{ 'modules/support/settings.time_zone' | t }}</label><input id="sla-tz" name="tz" value="{{ hours.tz | default: 'UTC' | raw_escape_string }}" placeholder="America/Chicago"></fieldset>
       <div class="pos-support-table-wrap">
@@ -149,7 +133,7 @@
       Add form. The buttons send the whole form (the policy saves as one), so
       it works without JavaScript; the current list travels in one hidden field.
     {%- endcomment -%}
-    <section class="pos-card pos-support-step" aria-labelledby="sla-holidays-title">
+    <section class="pos-support-drawer-section" aria-labelledby="sla-holidays-title">
       <h2 class="pos-heading-3" id="sla-holidays-title">{{ 'modules/support/settings.holidays_title' | t }}</h2>
       <p class="pos-supplementary">{{ 'modules/support/settings.holidays_help' | t }}</p>
       <input type="hidden" name="holidays" value="{{ hours.holidays | join: ',' | raw_escape_string }}">
@@ -181,11 +165,29 @@
         <button type="submit" class="pos-button" name="add" value="holiday">{% render 'modules/support/icon', name: 'plus', size: 'sm' %}{{ 'modules/support/settings.holiday_add' | t }}</button>
       </div>
     </section>
-    <div class="pos-support-form-actions pos-support-sla-save">
+    {% if delete_blocked %}<p class="pos-supplementary pos-support-sla-delete-why" id="sla-delete-why">{{ delete_blocked | t }}</p>{% endif %}
+    </div>
+    <div class="pos-support-drawer-foot">
+      {% if delete_blocked %}
+        <button type="button" class="pos-button pos-button-danger" aria-disabled="true" aria-describedby="sla-delete-why">{{ 'modules/support/settings.delete' | t }}</button>
+      {% else %}
+        <button type="submit" form="sla-delete" class="pos-button pos-button-danger" data-support-confirm="{{ 'modules/support/settings.delete_policy_confirm' | t }}">{{ 'modules/support/settings.delete' | t }}</button>
+      {% endif %}
+      <a class="pos-button" href="/support-desk/settings/sla?new=1&amp;from={{ edit.id }}">{{ 'modules/support/settings.duplicate' | t }}</a>
       <span class="pos-support-sla-dirty" data-support-sla-dirty role="status"><span hidden>{% render 'modules/support/icon', name: 'circle-dot', size: 'sm' %}{{ 'modules/support/settings.unsaved_changes' | t }}</span></span>
-      <a class="pos-button" href="/support-desk/settings/sla">{{ 'modules/support/settings.cancel' | t }}</a>
-      <button type="submit" class="pos-button pos-button-primary">{{ 'modules/support/settings.save_policy' | t }}</button>
+      <div class="pos-support-drawer-foot-end">
+        <a class="pos-button" href="{{ close_url | raw_escape_string }}" data-support-drawer-close>{{ 'modules/support/settings.cancel' | t }}</a>
+        <button type="submit" class="pos-button pos-button-primary">{{ 'modules/support/settings.save_policy' | t }}</button>
+      </div>
     </div>
   </form>
+  {% unless delete_blocked %}
+    <form id="sla-delete" action="/support-desk/settings/save" method="post" hidden>
+      <input type="hidden" name="authenticity_token" value="{{ context.authenticity_token }}">
+      <input type="hidden" name="section" value="sla">
+      <input type="hidden" name="op" value="delete">
+      <input type="hidden" name="id" value="{{ edit.id }}">
+    </form>
+  {% endunless %}
+  </section>
 </div>
-<script defer src="{{ 'modules/support/js/pos-support-sla.js' | asset_url }}"></script>

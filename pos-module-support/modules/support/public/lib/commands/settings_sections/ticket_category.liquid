@@ -3,7 +3,7 @@
   from the first label and never changes, so tickets keep their category
   through a rename; archiving (active false) hides it from pickers and the
   queue filter but keeps it on tickets that use it. Categories are never
-  deleted. Returns { valid, error, notice, category }.
+  deleted. Returns { valid, error, notice, category, id }.
   @param {object} params - id?, label, position, active ('true' when ticked), move ('up' | 'down': swap with the neighbour instead of saving the form)
 {% enddoc %}
 {% liquid
@@ -96,6 +96,7 @@
   if current
     function props = 'modules/support/helpers/props', values: values
     graphql r = 'modules/support/records/update', id: current.id, properties: props
+    assign result.id = current.id
   else
     # the key comes from the label: lower-case letters, digits and underscores
     assign base = label | downcase | replace_regex: '[^a-z0-9]+', '_' | replace_regex: '\A_+|_+\z', '' | truncate: 30, ''
@@ -122,6 +123,7 @@
     endif
     function props = 'modules/support/helpers/props', values: values
     graphql r = 'modules/support/records/create_one', table: 'modules/support/ticket_category', properties: props
+    assign result.id = r.record.id
   endif
   assign categories = {}
   export categories, namespace: 'support_ticket_categories'

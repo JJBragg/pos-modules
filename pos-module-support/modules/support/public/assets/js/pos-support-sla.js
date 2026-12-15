@@ -1,58 +1,18 @@
 // Settings → SLA and hours (progressive enhancement; the pages work without it).
-// List: "New policy" and "Duplicate" open the New policy dialog as a modal
-// instead of reloading the page with it open (?new=1). Editor: the hint under
-// each target follows the field, its clock and the business hours as they are
-// typed (the same rules as helpers/sla/duration_hint and helpers/sla/day_minutes),
-// and "Unsaved changes" shows, with a warning before leaving, once the form
-// differs from what was loaded.
+// New policy panel: "Start from a blank policy" disables the policy to copy.
+// Editor: the hint under each target follows the field, its clock and the
+// business hours as they are typed (the same rules as helpers/sla/duration_hint
+// and helpers/sla/day_minutes), and "Unsaved changes" shows, with a warning
+// before leaving, once the form differs from what was loaded.
 (function () {
-  const dialog = document.getElementById('sla-new');
-  if (dialog && typeof dialog.showModal === 'function') {
-    const form = dialog.querySelector('form');
-    const name = form.elements.name;
-    const copy = form.elements.copy_id;
-    const radios = Array.from(form.querySelectorAll('input[name="start"]'));
-    const defaultCopy = copy.value;
-    let opener = null;
+  const newForm = document.querySelector('[data-support-sla-new-form]');
+  if (newForm) {
+    const copy = newForm.elements.copy_id;
     const syncStart = () => {
-      const blank = radios.some((radio) => radio.checked && radio.value === 'blank');
-      copy.disabled = blank;
+      copy.disabled = Array.from(newForm.querySelectorAll('input[name="start"]')).some((radio) => radio.checked && radio.value === 'blank');
     };
-    const open = (trigger) => {
-      opener = trigger || document.activeElement;
-      const copyId = trigger && trigger.dataset.copyId;
-      radios.forEach((radio) => { radio.checked = radio.value === 'copy'; });
-      copy.value = copyId || defaultCopy;
-      name.value = copyId ? trigger.dataset.copyName : '';
-      syncStart();
-      if (dialog.open) dialog.close();
-      dialog.showModal();
-      name.focus();
-      name.select();
-    };
-    document.querySelectorAll('[data-support-sla-new]').forEach((link) => {
-      link.addEventListener('click', (event) => {
-        event.preventDefault();
-        open(link);
-      });
-    });
-    dialog.querySelectorAll('[data-support-dialog-close]').forEach((link) => {
-      link.addEventListener('click', (event) => {
-        event.preventDefault();
-        dialog.close();
-      });
-    });
-    // a click on the backdrop (the dialog box itself, outside the form) closes it
-    dialog.addEventListener('click', (event) => { if (event.target === dialog) dialog.close(); });
-    dialog.addEventListener('close', () => { if (opener && opener.focus) opener.focus(); });
-    form.addEventListener('change', (event) => { if (event.target.name === 'start') syncStart(); });
-    // opened by the server (?new=1, or a refused create): the same dialog, as a modal
-    if (dialog.open) {
-      dialog.close();
-      syncStart();
-      dialog.showModal();
-      name.focus();
-    }
+    newForm.addEventListener('change', (event) => { if (event.target.name === 'start') syncStart(); });
+    syncStart();
   }
 
   const editor = document.querySelector('[data-support-sla-editor]');

@@ -1,62 +1,101 @@
 {% doc %}
-  Settings → Departments: list and the add/edit form.
+  Settings → Departments: the list, and the add/edit form in the side panel
+  (?edit=<id> or ?new=1) laid over it.
   @param {object} data - From queries/settings/section_data
+  @param {boolean} creating - The panel is open for a new department (?new=1)
+  @param {string} [saved_id] - Department just saved: marked in the list
 {% enddoc %}
 {% assign edit = data.edit %}
 {% render 'modules/support/settings/nav', current: 'departments' %}
 <div class="pos-support-steps">
-  <h1 class="pos-heading-2">{{ 'modules/support/settings.sections.departments' | t }}</h1>
+  <div class="pos-support-page-head">
+    <h1 class="pos-heading-2">{{ 'modules/support/settings.sections.departments' | t }}</h1>
+    <a id="settings-new" class="pos-button pos-button-primary" href="/support-desk/settings/departments?new=1">{% render 'modules/support/icon', name: 'plus', size: 'sm' %}{{ 'modules/support/settings.add_department' | t }}</a>
+  </div>
   <div class="pos-support-table-wrap">
     <table class="pos-support-table">
-      <thead><tr><th scope="col">{{ 'modules/support/settings.name' | t }}</th><th scope="col">{{ 'modules/support/settings.inbound' | t }}</th><th scope="col">{{ 'modules/support/settings.from' | t }}</th><th scope="col">{{ 'modules/support/settings.state' | t }}</th><th scope="col"><span class="pos-support-sr-only">{{ 'modules/support/settings.edit' | t }}</span></th></tr></thead>
+      <thead><tr><th scope="col">{{ 'modules/support/settings.name' | t }}</th><th scope="col">{{ 'modules/support/settings.inbound' | t }}</th><th scope="col">{{ 'modules/support/settings.from' | t }}</th><th scope="col">{{ 'modules/support/settings.state' | t }}</th><th scope="col"><span class="pos-support-sr-only">{{ 'modules/support/settings.actions' | t }}</span></th></tr></thead>
       <tbody>
         {% for d in data.departments %}
-          <tr>
-            <td>{% render 'modules/support/badges/department', department: d, variant: 'initial' %} {{ d.name | raw_escape_string }} {% if d.is_default %}<span class="pos-tag">{{ 'modules/support/settings.default' | t }}</span>{% endif %}</td>
+          {% liquid
+            assign row_state = null
+            if edit and edit.id == d.id
+              assign row_state = 'editing'
+            elsif saved_id != blank and saved_id == d.id
+              assign row_state = 'saved'
+            endif
+          %}
+          <tr id="settings-row-{{ d.id }}"{% if row_state %} class="pos-support-row-{{ row_state | raw_escape_string }}"{% endif %} data-support-drawer-row{% if row_state == 'editing' %} aria-current="true"{% endif %}>
+            <td>{% render 'modules/support/badges/department', department: d, variant: 'initial' %} {{ d.name | raw_escape_string }} {% if d.is_default %}<span class="pos-tag">{{ 'modules/support/settings.default' | t }}</span>{% endif %}{% render 'modules/support/settings/row_badge', state: row_state %}</td>
             <td><code>{{ d.inbound_local_part | raw_escape_string }}@{{ data.settings.inbound_domain | default: '…' | raw_escape_string }}</code></td>
             <td>{{ d.from_name | raw_escape_string }} {{ d.from_address | raw_escape_string }}</td>
             <td>{% if d.active %}<span class="pos-tag pos-support-state-on">{{ 'modules/support/settings.active' | t }}</span>{% else %}<span class="pos-tag pos-support-state-off">{{ 'modules/support/settings.inactive' | t }}</span>{% endif %}</td>
-            <td><a href="/support-desk/settings/departments?edit={{ d.id }}">{{ 'modules/support/settings.edit' | t }}</a></td>
+            <td class="pos-support-cell-actions"><a id="settings-edit-{{ d.id }}" class="pos-button pos-button-small" href="/support-desk/settings/departments?edit={{ d.id }}" data-support-row-focus>{{ 'modules/support/settings.edit' | t }}<span class="pos-support-sr-only">: {{ d.name | raw_escape_string }}</span></a></td>
           </tr>
         {% endfor %}
       </tbody>
     </table>
   </div>
+</div>
 
-  <section class="pos-card pos-support-step" aria-labelledby="pos-support-department-form">
-    <h2 id="pos-support-department-form" class="pos-heading-3">{% if edit %}{{ 'modules/support/settings.edit' | t }}: {{ edit.name | raw_escape_string }}{% else %}{{ 'modules/support/settings.add_department' | t }}{% endif %}</h2>
-    <form action="/support-desk/settings/save" method="post" class="pos-form pos-support-settings-form">
+{% if edit or creating %}
+  {% liquid
+    if edit
+      assign heading = 'modules/support/settings.edit_department' | t
+      assign subheading = edit.name
+      assign return_focus = 'settings-edit-' | append: edit.id
+      assign close_url = '/support-desk/settings/departments#settings-row-' | append: edit.id
+    else
+      assign heading = 'modules/support/settings.add_department' | t
+      assign subheading = null
+      assign return_focus = 'settings-new'
+      assign close_url = '/support-desk/settings/departments'
+    endif
+  %}
+  <div class="pos-support-drawer-layer" data-support-drawer data-close-url="{{ close_url | raw_escape_string }}" data-return-focus="{{ return_focus | raw_escape_string }}" data-return-focus-fallback="settings-new" data-unsaved="{{ 'modules/support/settings.drawer.unsaved' | t }}">
+  <a class="pos-support-drawer-backdrop" href="{{ close_url | raw_escape_string }}" tabindex="-1" aria-hidden="true" data-support-drawer-close></a>
+  <section class="pos-support-drawer" role="dialog" aria-labelledby="pos-support-drawer-title">
+    {% render 'modules/support/settings/drawer_head', heading: heading, subheading: subheading, close_url: close_url %}
+    <form action="/support-desk/settings/save" method="post" class="pos-form pos-support-settings-form pos-support-drawer-form" data-support-drawer-form>
       <input type="hidden" name="authenticity_token" value="{{ context.authenticity_token }}">
       <input type="hidden" name="section" value="departments">
       {% if edit %}<input type="hidden" name="id" value="{{ edit.id }}">{% endif %}
-      <fieldset><label for="dep-name">{{ 'modules/support/settings.name' | t }}</label><input id="dep-name" name="name" value="{{ edit.name | raw_escape_string }}" required></fieldset>
-      <fieldset><label for="dep-code">{{ 'modules/support/settings.short_code' | t }}</label><input id="dep-code" name="short_code" value="{{ edit.short_code | raw_escape_string }}" maxlength="8"></fieldset>
-      <fieldset><label for="dep-local">{{ 'modules/support/settings.inbound_local_part' | t }}</label><span class="pos-support-address-input"><input id="dep-local" name="inbound_local_part" value="{{ edit.inbound_local_part | raw_escape_string }}" pattern="[a-z0-9][a-z0-9\-]*" required aria-describedby="dep-local-domain"><span id="dep-local-domain" class="pos-support-address-domain">@{{ data.settings.inbound_domain | default: '…' | raw_escape_string }}</span></span></fieldset>
-      <fieldset><label for="dep-public">{{ 'modules/support/settings.public_address' | t }}</label><input id="dep-public" type="email" name="public_address" value="{{ edit.public_address | raw_escape_string }}"></fieldset>
-      <fieldset><label for="dep-from-name">{{ 'modules/support/settings.from_name' | t }}</label><input id="dep-from-name" name="from_name" value="{{ edit.from_name | raw_escape_string }}"></fieldset>
-      <fieldset><label for="dep-from">{{ 'modules/support/settings.from_address' | t }}</label><input id="dep-from" type="email" name="from_address" value="{{ edit.from_address | raw_escape_string }}"{% if data.settings.sending_domain != blank %} aria-describedby="dep-from-help"{% endif %}>{% if data.settings.sending_domain != blank %}<p id="dep-from-help" class="pos-supplementary">{{ 'modules/support/settings.from_help' | t: domain: data.settings.sending_domain | raw_escape_string }}</p>{% endif %}</fieldset>
-      {% function signature_text = 'modules/support/helpers/html_to_plain_text', html: edit.signature_html %}
-      <fieldset><label for="dep-signature">{{ 'modules/support/settings.signature' | t }}</label><textarea id="dep-signature" name="signature" rows="3">{{ signature_text | raw_escape_string }}</textarea></fieldset>
-      <fieldset>
-        <label for="dep-policy">{{ 'modules/support/settings.sla_policy' | t }}</label>
-        <select id="dep-policy" name="sla_policy_id">
-          {% for p in data.policies %}<option value="{{ p.id }}" {% if p.id == edit.sla_policy_id %}selected{% endif %}>{{ p.name | raw_escape_string }}</option>{% endfor %}
-        </select>
-      </fieldset>
-      {% unless edit.is_default %}
-        <fieldset class="pos-support-swatches">
-          <legend>{{ 'modules/support/settings.department_color' | t }}</legend>
-          {% for key in data.department_palette %}
-            <label class="pos-support-swatch"><input type="radio" name="color" value="{{ key | raw_escape_string }}" {% if edit.color == key or edit == blank and data.next_department_color == key %}checked{% endif %}><span class="pos-support-dept-label" data-dept-color="{{ key | raw_escape_string }}" aria-hidden="true">{{ edit.short_code | default: 'ABC' | raw_escape_string }}</span><span>{{ 'modules/support/settings.colors.' | append: key | t }}</span></label>
-          {% endfor %}
+      <div class="pos-support-drawer-body">
+        <fieldset><label for="dep-name">{{ 'modules/support/settings.name' | t }}</label><input id="dep-name" name="name" value="{{ edit.name | raw_escape_string }}" required></fieldset>
+        <fieldset><label for="dep-code">{{ 'modules/support/settings.short_code' | t }}</label><input id="dep-code" name="short_code" value="{{ edit.short_code | raw_escape_string }}" maxlength="8"></fieldset>
+        <fieldset><label for="dep-local">{{ 'modules/support/settings.inbound_local_part' | t }}</label><span class="pos-support-address-input"><input id="dep-local" name="inbound_local_part" value="{{ edit.inbound_local_part | raw_escape_string }}" pattern="[a-z0-9][a-z0-9\-]*" required aria-describedby="dep-local-domain"><span id="dep-local-domain" class="pos-support-address-domain">@{{ data.settings.inbound_domain | default: '…' | raw_escape_string }}</span></span></fieldset>
+        <fieldset><label for="dep-public">{{ 'modules/support/settings.public_address' | t }}</label><input id="dep-public" type="email" name="public_address" value="{{ edit.public_address | raw_escape_string }}"></fieldset>
+        <fieldset><label for="dep-from-name">{{ 'modules/support/settings.from_name' | t }}</label><input id="dep-from-name" name="from_name" value="{{ edit.from_name | raw_escape_string }}"></fieldset>
+        <fieldset><label for="dep-from">{{ 'modules/support/settings.from_address' | t }}</label><input id="dep-from" type="email" name="from_address" value="{{ edit.from_address | raw_escape_string }}"{% if data.settings.sending_domain != blank %} aria-describedby="dep-from-help"{% endif %}>{% if data.settings.sending_domain != blank %}<p id="dep-from-help" class="pos-supplementary">{{ 'modules/support/settings.from_help' | t: domain: data.settings.sending_domain | raw_escape_string }}</p>{% endif %}</fieldset>
+        {% function signature_text = 'modules/support/helpers/html_to_plain_text', html: edit.signature_html %}
+        <fieldset><label for="dep-signature">{{ 'modules/support/settings.signature' | t }}</label><textarea id="dep-signature" name="signature" rows="3">{{ signature_text | raw_escape_string }}</textarea></fieldset>
+        <fieldset>
+          <label for="dep-policy">{{ 'modules/support/settings.sla_policy' | t }}</label>
+          <select id="dep-policy" name="sla_policy_id">
+            {% for p in data.policies %}<option value="{{ p.id }}" {% if p.id == edit.sla_policy_id %}selected{% endif %}>{{ p.name | raw_escape_string }}</option>{% endfor %}
+          </select>
         </fieldset>
-      {% endunless %}
-      <fieldset><label><input type="checkbox" name="active" value="true" aria-describedby="pos-support-department-active-help" {% if edit == blank or edit.active %}checked{% endif %}> {{ 'modules/support/settings.active' | t }}</label><p class="pos-supplementary" id="pos-support-department-active-help">{{ 'modules/support/settings.department_inactive_help' | t }}</p></fieldset>
-      <fieldset><label><input type="checkbox" name="is_default" value="true" {% if edit.is_default %}checked{% endif %}> {{ 'modules/support/settings.default_help' | t }}</label></fieldset>
-      {% if data.survey_options.list.size > 0 %}
-        {% render 'modules/support/settings/department_survey', department: edit, options: data.survey_options %}
-      {% endif %}
-      <button type="submit" class="pos-button pos-button-primary">{{ 'modules/support/settings.save' | t }}</button>
+        {% unless edit.is_default %}
+          <fieldset class="pos-support-swatches">
+            <legend>{{ 'modules/support/settings.department_color' | t }}</legend>
+            {% for key in data.department_palette %}
+              <label class="pos-support-swatch"><input type="radio" name="color" value="{{ key | raw_escape_string }}" {% if edit.color == key or edit == blank and data.next_department_color == key %}checked{% endif %}><span class="pos-support-dept-label" data-dept-color="{{ key | raw_escape_string }}" aria-hidden="true">{{ edit.short_code | default: 'ABC' | raw_escape_string }}</span><span>{{ 'modules/support/settings.colors.' | append: key | t }}</span></label>
+            {% endfor %}
+          </fieldset>
+        {% endunless %}
+        <fieldset><label><input type="checkbox" name="active" value="true" aria-describedby="pos-support-department-active-help" {% if edit == blank or edit.active %}checked{% endif %}> {{ 'modules/support/settings.active' | t }}</label><p class="pos-supplementary" id="pos-support-department-active-help">{{ 'modules/support/settings.department_inactive_help' | t }}</p></fieldset>
+        <fieldset><label><input type="checkbox" name="is_default" value="true" {% if edit.is_default %}checked{% endif %}> {{ 'modules/support/settings.default_help' | t }}</label></fieldset>
+        {% if data.survey_options.list.size > 0 %}
+          {% render 'modules/support/settings/department_survey', department: edit, options: data.survey_options %}
+        {% endif %}
+      </div>
+      <div class="pos-support-drawer-foot">
+        <div class="pos-support-drawer-foot-end">
+          <a class="pos-button" href="{{ close_url | raw_escape_string }}" data-support-drawer-close>{{ 'modules/support/settings.cancel' | t }}</a>
+          <button type="submit" class="pos-button pos-button-primary">{{ 'modules/support/settings.save' | t }}</button>
+        </div>
+      </div>
     </form>
   </section>
-</div>
+  </div>
+{% endif %}

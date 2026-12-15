@@ -122,7 +122,7 @@ test('DES-8 password reset and team invite emails are branded: brand bar, fallba
   const inviteEmail = `${unique('invitee')}@e2e.example`;
   const { context, page: admin } = await contextFor(browser, users.superadmin);
   await admin.goto(desk('/support-desk/settings/team'));
-  await admin.locator('[data-support-dialog-open="tm-add-panel"]').click();
+  await admin.locator('#tm-add-open').click();
   await admin.fill('#tm-email', inviteEmail);
   const dialog = admin.locator('#tm-add-panel');
   const e2e = dialog.locator(`input[type=checkbox][value="${state().department_id}"]`);
@@ -619,7 +619,7 @@ for (const scheme of ['light', 'dark'] as const) {
     await expect(page.locator('#sla-new')).toBeVisible();
     await audit(page, 'New policy dialog');
     await page.goto(desk('/support-desk/settings/team'));
-    await page.locator('[data-support-dialog-open="tm-add-panel"]').click();
+    await page.locator('#tm-add-open').click();
     await expect(page.locator('#tm-add-panel')).toBeVisible();
     await audit(page, 'Add or invite panel');
     await page.goto(desk(`/support-desk/tickets/${ticket.id}`));

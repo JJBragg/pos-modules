@@ -42,11 +42,9 @@
             </fieldset>
             <span data-support-admin-note hidden>{{ 'modules/support/settings.all_departments' | t }}</span>
           </td>
-          <td>
-            <div class="pos-support-actions">
-              <button type="submit" form="{{ form_id }}" name="op" value="decline" class="pos-button pos-button-danger" data-support-confirm="{{ 'modules/support/team.decline_confirm' | t }}">{{ 'modules/support/team.decline' | t }}</button>
-              <button type="submit" form="{{ form_id }}" name="op" value="approve" class="pos-button pos-button-primary" aria-describedby="{{ form_id }}-hint" data-support-needs-department>{{ 'modules/support/team.approve' | t }}</button>
-            </div>
+          <td class="pos-support-cell-actions">
+            <button type="submit" form="{{ form_id }}" name="op" value="approve" class="pos-button pos-button-small pos-button-primary" aria-describedby="{{ form_id }}-hint" data-support-needs-department>{{ 'modules/support/team.approve' | t }}<span class="pos-support-sr-only">: {{ who | raw_escape_string }}</span></button>
+            <button type="submit" form="{{ form_id }}" name="op" value="decline" class="pos-button pos-button-small pos-button-danger" data-support-confirm="{{ 'modules/support/team.decline_confirm' | t }}">{{ 'modules/support/team.decline' | t }}<span class="pos-support-sr-only">: {{ who | raw_escape_string }}</span></button>
           </td>
         </tr>
       {% endfor %}

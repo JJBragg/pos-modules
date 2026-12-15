@@ -59,16 +59,40 @@ metadata:
     endif
     function target = 'modules/support/helpers/saved_replies_url', q: context.params.return_q, department: context.params.return_department, extra: back, anchor: anchor
   endif
-  # SLA policies: a saved or new policy opens in its editor; a refused edit or
-  # delete goes back to it; a refused new policy reopens the dialog
+  # departments, statuses and categories edit in a side panel: back to the list
+  # with the saved row marked and in view, or the panel again when refused
+  # (a category's ↑/↓ only reorders and goes back to the list)
+  assign drawer_sections = "departments,statuses,categories" | split: ','
+  if drawer_sections contains section and context.params.move == blank
+    if result.valid and result.id != blank
+      assign target = target | append: '?saved=' | append: result.id | append: '#settings-row-' | append: result.id
+    elsif result.valid != true and context.params.id != blank
+      assign encoded_id = context.params.id | url_encode
+      assign target = target | append: '?edit=' | append: encoded_id
+    elsif result.valid != true
+      assign target = target | append: '?new=1'
+    endif
+  endif
+  # SLA policies, edited in the side panel over the list: a new policy, an
+  # added or removed holiday and a refused edit or delete open the editor
+  # again; a saved policy goes back to the list, marked and in view; a
+  # refused new policy reopens its panel
   if section == 'sla'
-    if result.valid and context.params.op != 'delete' and result.id != blank
-      assign target = '/support-desk/settings/sla/' | append: result.id
+    assign holiday_change = false
+    if context.params.add == 'holiday' or context.params.remove_holiday != blank
+      assign holiday_change = true
+    endif
+    if result.valid and context.params.op == 'create' and result.id != blank
+      assign target = '/support-desk/settings/sla?edit=' | append: result.id
+    elsif result.valid and context.params.op != 'delete' and result.id != blank and holiday_change
+      assign target = '/support-desk/settings/sla?edit=' | append: result.id | append: '#sla-holidays-title'
+    elsif result.valid and context.params.op != 'delete' and result.id != blank
+      assign target = '/support-desk/settings/sla?saved=' | append: result.id | append: '#settings-row-' | append: result.id
     elsif result.valid == false and context.params.op == 'create'
       assign target = '/support-desk/settings/sla?new=1'
     elsif result.valid == false and context.params.id != blank and result.error != 'modules/support/settings.errors.not_found'
       assign posted_id = context.params.id | url_encode
-      assign target = '/support-desk/settings/sla/' | append: posted_id
+      assign target = '/support-desk/settings/sla?edit=' | append: posted_id
     endif
   endif
   redirect_to target

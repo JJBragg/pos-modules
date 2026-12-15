@@ -235,6 +235,7 @@ en:
     body: Your support role doesn't include this page.
     back: Back to the queue
   team:
+    edit_member: Edit team member
     deleted_user: Deleted user (no profile)
     orphans_active: "%{count} of these are still active and can be assigned tickets. Remove them: the user behind them was deleted."
     intro: Who can sign in to the support desk, what they see, and how they joined.
@@ -965,6 +966,10 @@ en:
     signature: Signature
     sla_policy: SLA policy
     add_department: Add department
+    edit_department: Edit department
+    edit_status: Edit status
+    edit_category: Edit category
+    edit_policy: Edit SLA policy
     statuses_help: Labels are yours to change. The category decides how the status behaves (SLA, customer replies) and is locked once a ticket used the status.
     label: Agent label
     customer_label: Customer label
@@ -1088,6 +1093,11 @@ en:
       saved: Saved
       close: Close
       cancel: Cancel
+      unsaved: You have unsaved changes. Close without saving?
+    drawer:
+      editing: Editing
+      saved: Saved
+      close: Close
       unsaved: You have unsaved changes. Close without saving?
     variables_help: "You can use {{ requester.first_name }}, {{ requester.name }}, {{ ticket.number }}, {{ ticket.subject }}, {{ agent.first_name }} and {{ brand.name }}."
     all_departments: All departments

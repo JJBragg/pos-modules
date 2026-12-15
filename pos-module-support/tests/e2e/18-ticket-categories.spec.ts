@@ -77,7 +77,7 @@ test('an admin adds, renames and archives a category; archived ones leave the pi
   const { context, page } = await contextFor(browser, users.superadmin);
   let id = '';
   try {
-    await page.goto(desk('/support-desk/settings/categories'));
+    await page.goto(desk('/support-desk/settings/categories?new=1'));
     await page.fill('#tc-label', label);
     await page.click('form:has(#tc-label) button[type=submit]');
     await expect(page.locator('.pos-support-categories-table')).toContainText(label);

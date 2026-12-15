@@ -72,7 +72,7 @@ test('SR2. New saved reply opens the panel; Save returns to the list with the ro
   await page.locator('#sr-new').click();
   await expect(page).toHaveURL(/[?&]new=1/);
   await expect(panel(page)).toBeVisible();
-  await expect(page.locator('#sr-drawer-title')).toHaveText('New saved reply');
+  await expect(page.locator('#pos-support-drawer-title')).toHaveText('New saved reply');
   await page.fill('#sr-title', title);
   await page.fill('#sr-body', 'Hello {{ requester.first_name }}.');
   await page.click('#sr-form button.pos-button-primary');

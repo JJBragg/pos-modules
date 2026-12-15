@@ -13,7 +13,7 @@
   function contract = 'modules/tests/assertions/equal', contract: contract, given: options.list.size, expected: 0, field_name: 'no surveys without CX'
   function data = 'modules/support/queries/settings/section_data', section: 'departments', edit_id: f.department_id
   capture page_without
-    render 'modules/support/settings/departments', data: data
+    render 'modules/support/settings/departments', data: data, creating: false, saved_id: null
   endcapture
   assign shown = false
   if page_without contains 'data-support-survey-settings'
@@ -69,7 +69,7 @@
   # the form shows the section, the closed-survey warning and the create link
   function data = 'modules/support/queries/settings/section_data', section: 'departments', edit_id: f.department_id
   capture page_with
-    render 'modules/support/settings/departments', data: data
+    render 'modules/support/settings/departments', data: data, creating: false, saved_id: null
   endcapture
   assign shown = false
   if page_with contains 'data-support-survey-settings'

@@ -10,5 +10,9 @@ metadata:
   # platformos-check-enable ConvertIncludeToRender, UnreachableCode
 
   function data = 'modules/support/queries/settings/section_data', section: 'categories', edit_id: context.params.edit
-  render 'modules/support/settings/categories', data: data
+  assign creating = false
+  if context.params.new == '1'
+    assign creating = true
+  endif
+  render 'modules/support/settings/categories', data: data, creating: creating, saved_id: context.params.saved
 %}

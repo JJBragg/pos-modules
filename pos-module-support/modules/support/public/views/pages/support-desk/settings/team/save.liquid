@@ -20,26 +20,37 @@ metadata:
   assign actor.member = context.exports.support.support_member
   # text fields as text and the department list as a list of text: an array
   # or hash posted in their place reads as blank instead of failing the page
-  function form = 'modules/support/helpers/text_params', params: context.params, names: 'op,email,role,invite_id,member_id,request_id,state,job_title,on_duty_manager,tab'
+  function form = 'modules/support/helpers/text_params', params: context.params, names: 'op,email,role,invite_id,member_id,request_id,state,job_title,on_duty_manager,tab,return_query'
   function department_ids = 'modules/support/helpers/text_list', value: context.params.department_ids
   assign form.department_ids = department_ids
   function result = 'modules/support/commands/team/apply_form', params: form, actor: actor
-  # back to the tab the form was sent from; a refused add reopens the add panel
+  # back to the list the form was sent from: the side panel's forms send the
+  # list's query string (tab, search, filters, page), the row buttons the tab
   assign tabs = "members,requests,invitations,disabled,noaccount" | split: ','
-  assign back = '/support-desk/settings/team'
+  assign query = 'tab=members'
   if tabs contains form.tab
-    assign back = back | append: '?tab=' | append: form.tab
+    assign query = 'tab=' | append: form.tab
   endif
+  assign safe_query = form.return_query | matches: '\Atab=[A-Za-z0-9=&%._+\-]{0,300}\z'
+  if safe_query
+    assign query = form.return_query
+  endif
+  assign back = '/support-desk/settings/team?' | append: query
   if result.valid
     function _ = 'modules/user/helpers/flash', notice: result.notice, error: null, info: null, force_clear: null
+    # a saved member is marked in the list and in view
+    if form.op == 'update'
+      assign member_id = form.member_id | url_encode
+      assign back = back | append: '&saved=' | append: member_id | append: '#tm-row-' | append: member_id
+    endif
   else
     function _ = 'modules/user/helpers/flash', error: result.error, notice: null, info: null, force_clear: null
+    # a refused add or edit opens its side panel again
     if form.op == 'invite'
-      if back contains '?'
-        assign back = back | append: '&add=1'
-      else
-        assign back = back | append: '?add=1'
-      endif
+      assign back = back | append: '&add=1'
+    elsif form.op == 'update' and form.member_id != blank
+      assign member_id = form.member_id | url_encode
+      assign back = back | append: '&edit=' | append: member_id
     endif
   endif
   redirect_to back

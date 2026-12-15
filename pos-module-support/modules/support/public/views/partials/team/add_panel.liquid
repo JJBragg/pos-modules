@@ -1,56 +1,58 @@
 {% doc %}
-  Settings → Team "Add or invite" side panel (a <dialog>; pos-support-ui.js
-  opens it as a modal from the header button). Pick someone from the host's
+  Settings → Team "Add or invite", in the side panel over the list
+  (?add=1), like every other Settings table. Pick someone from the host's
   staff or type an address; existing accounts are added at once, others get
   a 7-day invitation. The departments are hidden for an admin.
-  Without JavaScript the header link reloads the page with the panel open.
   @param {object[]} candidates - From queries/team/staff_candidates
   @param {object[]} departments - All departments
-  @param {string} tab - The open tab, to come back to
-  @param {boolean} [open] - Render the panel open
+  @param {string} query - The open list's query string, to come back to
 {% enddoc %}
-{% assign roles = "agent,manager,admin" | split: ',' %}
-<dialog id="tm-add-panel" class="pos-support-sidepanel" aria-labelledby="tm-add" data-support-dialog {% if open %}open{% endif %}>
-  <form action="/support-desk/settings/team" method="post" class="pos-form pos-support-settings-form pos-support-sidepanel-form" data-support-role-scope>
-    <div class="pos-support-sidepanel-head">
-      <h2 id="tm-add" class="pos-heading-3">{{ 'modules/support/team.add_member' | t }}</h2>
-      <button type="submit" formmethod="dialog" formnovalidate class="pos-button pos-button-ghost pos-button-icon" aria-label="{{ 'modules/support/team.close' | t }}">{% render 'modules/support/icon', name: 'x', size: null %}</button>
-    </div>
-    <div class="pos-support-sidepanel-body">
+{% liquid
+  assign roles = "agent,manager,admin" | split: ','
+  assign close_url = '/support-desk/settings/team?' | append: query
+  assign heading = 'modules/support/team.add_member' | t
+%}
+<div class="pos-support-drawer-layer" data-support-drawer data-close-url="{{ close_url | raw_escape_string }}" data-return-focus="tm-add-open" data-return-focus-fallback="tm-add-open" data-unsaved="{{ 'modules/support/settings.drawer.unsaved' | t }}">
+  <a class="pos-support-drawer-backdrop" href="{{ close_url | raw_escape_string }}" tabindex="-1" aria-hidden="true" data-support-drawer-close></a>
+  <section id="tm-add-panel" class="pos-support-drawer" role="dialog" aria-labelledby="pos-support-drawer-title">
+    {% render 'modules/support/settings/drawer_head', heading: heading, subheading: null, close_url: close_url %}
+    <form action="/support-desk/settings/team" method="post" class="pos-form pos-support-settings-form pos-support-drawer-form" data-support-drawer-form data-support-role-scope>
       <input type="hidden" name="authenticity_token" value="{{ context.authenticity_token }}">
       <input type="hidden" name="op" value="invite">
-      <input type="hidden" name="tab" value="{{ tab | raw_escape_string }}">
-      {% if candidates.size > 0 %}
-        <fieldset>
-          <label for="tm-pick">{{ 'modules/support/team.pick_staff' | t }}</label>
-          <select id="tm-pick" data-support-pick data-support-placeholder data-support-search>
-            <option value="">{{ 'modules/support/team.pick_placeholder' | t }}</option>
-            {% for c in candidates %}<option value="{{ c.email | raw_escape_string }}">{{ c.name | raw_escape_string }} ({{ c.email | raw_escape_string }})</option>{% endfor %}
-          </select>
-          <div hidden data-support-options-for="tm-pick">
-            {% for c in candidates %}<span data-value="{{ c.email | raw_escape_string }}" data-search="{{ c.email | raw_escape_string }}">{% render 'modules/support/avatar', name: c.name, email: c.email, size: 'xs', labelled: false, role: 'agent', profile_id: null, presence: false %} <span class="pos-support-richselect-text">{{ c.name | raw_escape_string }} <span class="pos-supplementary">{{ c.email | raw_escape_string }}</span></span></span>{% endfor %}
-          </div>
+      <input type="hidden" name="return_query" value="{{ query | raw_escape_string }}">
+      <div class="pos-support-drawer-body">
+        {% if candidates.size > 0 %}
+          <fieldset>
+            <label for="tm-pick">{{ 'modules/support/team.pick_staff' | t }}</label>
+            <select id="tm-pick" data-support-pick data-support-placeholder data-support-search>
+              <option value="">{{ 'modules/support/team.pick_placeholder' | t }}</option>
+              {% for c in candidates %}<option value="{{ c.email | raw_escape_string }}">{{ c.name | raw_escape_string }} ({{ c.email | raw_escape_string }})</option>{% endfor %}
+            </select>
+            <div hidden data-support-options-for="tm-pick">
+              {% for c in candidates %}<span data-value="{{ c.email | raw_escape_string }}" data-search="{{ c.email | raw_escape_string }}">{% render 'modules/support/avatar', name: c.name, email: c.email, size: 'xs', labelled: false, role: 'agent', profile_id: null, presence: false %} <span class="pos-support-richselect-text">{{ c.name | raw_escape_string }} <span class="pos-supplementary">{{ c.email | raw_escape_string }}</span></span></span>{% endfor %}
+            </div>
+          </fieldset>
+          <p class="pos-support-team-or"><span>{{ 'modules/support/team.or_invite' | t }}</span></p>
+        {% endif %}
+        <fieldset><label for="tm-email">{{ 'modules/support/team.email' | t }}</label><input id="tm-email" type="email" name="email" required autocomplete="off" data-support-pick-target></fieldset>
+        <fieldset><label for="tm-new-role">{{ 'modules/support/team.role' | t }}</label><select id="tm-new-role" name="role" data-support-role>{% for r in roles %}<option value="{{ r | raw_escape_string }}">{{ 'modules/support/team.roles.' | append: r | t }}</option>{% endfor %}</select></fieldset>
+        <fieldset data-support-departments>
+          <legend>{{ 'modules/support/team.departments' | t }}</legend>
+          {% render 'modules/support/team/departments_help' %}
+          {% render 'modules/support/team/department_choices', departments: departments, checked_ids: null, active_only: true, form_id: null %}
         </fieldset>
-        <p class="pos-support-team-or"><span>{{ 'modules/support/team.or_invite' | t }}</span></p>
-      {% endif %}
-      <fieldset><label for="tm-email">{{ 'modules/support/team.email' | t }}</label><input id="tm-email" type="email" name="email" required autocomplete="off" data-support-pick-target></fieldset>
-      <fieldset><label for="tm-new-role">{{ 'modules/support/team.role' | t }}</label><select id="tm-new-role" name="role" data-support-role>{% for r in roles %}<option value="{{ r | raw_escape_string }}">{{ 'modules/support/team.roles.' | append: r | t }}</option>{% endfor %}</select></fieldset>
-      <fieldset data-support-departments>
-        <legend>{{ 'modules/support/team.departments' | t }}</legend>
-        {% render 'modules/support/team/departments_help' %}
-        {% render 'modules/support/team/department_choices', departments: departments, checked_ids: null, active_only: true, form_id: null %}
-      </fieldset>
-      <p class="pos-supplementary" data-support-admin-note hidden>{{ 'modules/support/team.admin_departments' | t }}</p>
-    </div>
-    <div class="pos-support-sidepanel-foot">
-      <p class="pos-supplementary">{{ 'modules/support/team.invite_help' | t }}</p>
-      <div class="pos-support-actions">
-        <button type="submit" formmethod="dialog" formnovalidate class="pos-button">{{ 'modules/support/team.cancel' | t }}</button>
-        <button type="submit" class="pos-button pos-button-primary">{{ 'modules/support/team.add' | t }}</button>
+        <p class="pos-supplementary" data-support-admin-note hidden>{{ 'modules/support/team.admin_departments' | t }}</p>
+        <p class="pos-supplementary">{{ 'modules/support/team.invite_help' | t }}</p>
       </div>
-    </div>
-  </form>
-  <script>
-    document.querySelector('[data-support-pick]')?.addEventListener('change', (e) => { const t = document.querySelector('[data-support-pick-target]'); if (t && e.target.value) t.value = e.target.value; });
-  </script>
-</dialog>
+      <div class="pos-support-drawer-foot">
+        <div class="pos-support-drawer-foot-end">
+          <a class="pos-button" href="{{ close_url | raw_escape_string }}" data-support-drawer-close>{{ 'modules/support/team.cancel' | t }}</a>
+          <button type="submit" class="pos-button pos-button-primary">{{ 'modules/support/team.add' | t }}</button>
+        </div>
+      </div>
+    </form>
+    <script>
+      document.querySelector('[data-support-pick]')?.addEventListener('change', (e) => { const t = document.querySelector('[data-support-pick-target]'); if (t && e.target.value) t.value = e.target.value; });
+    </script>
+  </section>
+</div>

@@ -92,7 +92,7 @@ test('D4. Pick existing staff can be searched by email and says when nothing mat
   test.skip(emails.length === 0, 'no staff candidates on this instance');
 
   // the picker is in the "Add or invite" side panel
-  await page.click('[data-support-dialog-open="tm-add-panel"]');
+  await page.click('#tm-add-open');
   const pick = page.getByRole('combobox', { name: /Pick from your staff/ });
   await pick.click();
   const search = page.locator('.pos-support-richselect-search');

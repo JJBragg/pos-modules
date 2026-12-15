@@ -239,7 +239,7 @@ test('FIX-25 blocking an already blocked sender says so', async ({ browser }) =>
   const { context, page } = await contextFor(browser, users.superadmin);
   const address = `${unique('dup')}@e2e-block.example`;
   for (let i = 0; i < 2; i++) {
-    await page.goto(desk('/support-desk/settings/blocklist'));
+    await page.goto(desk('/support-desk/settings/blocklist?new=1'));
     await page.fill('#bl-pattern', address);
     await page.click('form:has(#bl-pattern) button[type=submit]');
   }

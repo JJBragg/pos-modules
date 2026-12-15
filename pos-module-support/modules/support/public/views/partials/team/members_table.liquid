@@ -4,13 +4,26 @@
   @param {object[]} rows - team_member records of this page
   @param {object} profiles - Profiles by id
   @param {object[]} departments - All departments
-  @param {string} tab - The open tab, kept by the Edit links
+  @param {string} tab - The open tab
+  @param {string} query - The open list's query string, kept by the Edit buttons
+  @param {string} [edit_id] - Member open in the side panel
+  @param {string} [saved_id] - Member just saved
 {% enddoc %}
 <div class="pos-support-table-wrap">
   <table class="pos-support-table pos-support-team-table" data-support-team-list="{{ tab | raw_escape_string }}">
-    <thead><tr><th scope="col">{{ 'modules/support/settings.name' | t }}</th><th scope="col">{{ 'modules/support/team.role' | t }}</th><th scope="col">{{ 'modules/support/team.departments' | t }}</th><th scope="col">{{ 'modules/support/settings.state' | t }}</th><th scope="col">{{ 'modules/support/profile.availability' | t }}</th><th scope="col">{{ 'modules/support/team.source' | t }}</th><th scope="col"><span class="pos-support-sr-only">{{ 'modules/support/settings.edit' | t }}</span></th></tr></thead>
+    <thead><tr><th scope="col">{{ 'modules/support/settings.name' | t }}</th><th scope="col">{{ 'modules/support/team.role' | t }}</th><th scope="col">{{ 'modules/support/team.departments' | t }}</th><th scope="col">{{ 'modules/support/settings.state' | t }}</th><th scope="col">{{ 'modules/support/profile.availability' | t }}</th><th scope="col">{{ 'modules/support/team.source' | t }}</th><th scope="col"><span class="pos-support-sr-only">{{ 'modules/support/settings.actions' | t }}</span></th></tr></thead>
     <tbody>
-      {% for member in rows %}{% render 'modules/support/team/member_row', member: member, person: profiles[member.profile_id], departments: departments, tab: tab %}{% endfor %}
+      {% for member in rows %}
+        {% liquid
+          assign row_state = null
+          if edit_id != blank and edit_id == member.id
+            assign row_state = 'editing'
+          elsif saved_id != blank and saved_id == member.id
+            assign row_state = 'saved'
+          endif
+        %}
+        {% render 'modules/support/team/member_row', member: member, person: profiles[member.profile_id], departments: departments, query: query, row_state: row_state %}
+      {% endfor %}
     </tbody>
   </table>
 </div>

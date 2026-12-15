@@ -66,7 +66,7 @@ test('15. dragging a card changes the status and other boards and the list follo
 test('16. a blocked domain creates nothing, and after Mark as spam the next email from that address creates nothing', async ({ browser }) => {
   const admin = await contextFor(browser, users.superadmin);
   const domain = `${unique('blk')}.example`;
-  await admin.page.goto(desk('/support-desk/settings/blocklist'));
+  await admin.page.goto(desk('/support-desk/settings/blocklist?new=1'));
   await admin.page.fill('#bl-pattern', domain);
   await admin.page.fill('#bl-reason', 'E2E');
   await admin.page.click('form:has(#bl-pattern) button[type=submit]');

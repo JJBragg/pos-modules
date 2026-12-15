@@ -20,13 +20,13 @@
               <span class="pos-support-badge pos-support-team-pill-pending">{{ 'modules/support/team.invite_expires' | t }} {% render 'modules/support/time', time: invite.expires_at, style: 'relative' %}</span>
             {% endif %}
           </td>
-          <td>
-            <form action="/support-desk/settings/team" method="post" class="pos-support-actions">
+          <td class="pos-support-cell-actions">
+            <form action="/support-desk/settings/team" method="post">
               <input type="hidden" name="authenticity_token" value="{{ context.authenticity_token }}">
               <input type="hidden" name="invite_id" value="{{ invite.id }}">
               <input type="hidden" name="tab" value="invitations">
-              <button type="submit" name="op" value="resend" class="pos-button pos-button-small">{{ 'modules/support/team.resend' | t }}</button>
-              <button type="submit" name="op" value="revoke" class="pos-button pos-button-small pos-button-danger" data-support-confirm="{{ 'modules/support/team.revoke_confirm' | t }}">{{ 'modules/support/team.revoke' | t }}</button>
+              <button type="submit" name="op" value="resend" class="pos-button pos-button-small">{{ 'modules/support/team.resend' | t }}<span class="pos-support-sr-only">: {{ invite.email | raw_escape_string }}</span></button>
+              <button type="submit" name="op" value="revoke" class="pos-button pos-button-small pos-button-danger" data-support-confirm="{{ 'modules/support/team.revoke_confirm' | t }}">{{ 'modules/support/team.revoke' | t }}<span class="pos-support-sr-only">: {{ invite.email | raw_escape_string }}</span></button>
             </form>
           </td>
         </tr>

@@ -1,7 +1,7 @@
 {% doc %}
   Creates or updates a status (labels over the fixed categories, D-5). A
   status's category is locked once a ticket used it; system statuses (New,
-  Closed, Spam) stay active. Returns { valid, error, notice }.
+  Closed, Spam) stay active. Returns { valid, error, notice, id }.
   @param {object} params - id?, key (new only), label, customer_label, category, position, active, icon (one of helpers/status_icons allowed; blank = the category's icon)
 {% enddoc %}
 {% liquid
@@ -59,6 +59,7 @@
     endif
     function props = 'modules/support/helpers/props', values: values
     graphql r = 'modules/support/records/update', id: current.id, properties: props
+    assign result.id = current.id
   else
     assign key = params.key | downcase | strip
     assign key_ok = key | matches: '\A[a-z][a-z_]{1,19}\z'
@@ -81,6 +82,7 @@
     assign values.system = false
     function props = 'modules/support/helpers/props', values: values
     graphql r = 'modules/support/records/create_one', table: 'modules/support/status', properties: props
+    assign result.id = r.record.id
   endif
   assign result.valid = true
   return result

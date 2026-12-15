@@ -258,51 +258,12 @@
     }
   });
 
-  // Side panels (Settings → Team "Add or invite"): a <dialog> opened as a
-  // modal by its button; Escape, Close and Cancel (form method="dialog")
-  // close it and the focus returns to the button. A panel the server
-  // rendered open (a refused add came back) is reopened as a modal.
-  const openPanel = (dialog, opener) => {
-    if (dialog.open) dialog.close();
-    dialog.showModal();
-    const first = dialog.querySelector('.pos-support-sidepanel-body :is(input:not([type="hidden"]), select, button, textarea)');
-    const field = first && first.dataset.supportEnhanced ? document.getElementById(`${first.id}-combobox`) : first;
-    if (field) field.focus();
-    if (opener) dialog.addEventListener('close', () => opener.focus(), { once: true });
-  };
-  document.querySelectorAll('[data-support-dialog-open]').forEach((opener) => {
-    const dialog = document.getElementById(opener.dataset.supportDialogOpen);
-    if (!dialog || typeof dialog.showModal !== 'function') return;
-    opener.addEventListener('click', (event) => {
-      event.preventDefault();
-      openPanel(dialog, opener);
-    });
-    if (dialog.open) openPanel(dialog, opener);
-  });
-  // a click on the backdrop (outside the panel's box) closes it
-  document.querySelectorAll('dialog[data-support-dialog]').forEach((dialog) => {
-    dialog.addEventListener('click', (event) => {
-      if (event.target !== dialog) return;
-      const box = dialog.getBoundingClientRect();
-      const inside = event.clientX >= box.left && event.clientX <= box.right && event.clientY >= box.top && event.clientY <= box.bottom;
-      if (!inside) dialog.close();
-    });
-  });
-
   // GET filter forms (Settings → Team search, role, rows per page) apply a
   // changed select at once
   document.addEventListener('change', (event) => {
     const field = event.target;
     if (field.matches && field.matches('[data-support-submit-on-change] select')) field.form.requestSubmit();
   });
-
-  // a section opened by a link to it (Settings → Team "Edit") takes the focus,
-  // so the form is in view and screen readers start there
-  const jump = document.querySelector('[data-support-focus-on-load]');
-  if (jump && window.location.hash === `#${jump.id}`) {
-    jump.scrollIntoView({ block: 'start' });
-    jump.focus({ preventScroll: true });
-  }
 
   // the brand logo follows the background it actually sits on: a brand-coloured
   // (dark) rail gets the dark-background logo in either colour scheme. A canvas
@@ -550,9 +511,9 @@
     else window.addEventListener('load', focusRow, { once: true });
   }
 
-  // Side panel ([data-support-drawer], Settings → Saved replies): the server
+  // Side panel ([data-support-drawer], every Settings table): the server
   // renders it open for ?edit= or ?new=, with links back to the list. Here it
-  // becomes modal (the rest of the page inert), Title takes the focus, and
+  // becomes modal (the rest of the page inert), the first field takes the focus, and
   // Escape, Cancel, × or a click beside it close it in place: the URL goes
   // back to the list's, the row loses its "Editing" mark and the focus
   // returns to the link that opened it. Unsaved changes are confirmed first,
@@ -572,8 +533,18 @@
     const others = Array.from(document.body.children).filter((el) => el !== drawer && !el.inert);
     others.forEach((el) => { el.inert = true; });
     dialog.setAttribute('aria-modal', 'true');
-    const first = drawer.querySelector('input:not([type="hidden"]), textarea');
-    if (first) first.focus();
+    // the first labelled field takes the focus, also when it is a dropdown:
+    // once the deferred pos-support-select.js has pointed its label at the
+    // dropdown's button (DOMContentLoaded comes after every deferred script;
+    // this one runs before it, so the state is still "interactive" here)
+    const focusFirst = () => {
+      const label = dialog.querySelector('.pos-support-drawer-body label[for]');
+      const field = label && document.getElementById(label.htmlFor);
+      const target = field && field.getClientRects().length ? field : drawer.querySelector('input:not([type="hidden"]), textarea');
+      if (target && drawer.isConnected && !drawer.contains(document.activeElement)) target.focus();
+    };
+    if (document.readyState === 'complete') focusFirst();
+    else window.addEventListener('load', focusFirst, { once: true });
     const close = () => {
       if (dirty() && !window.confirm(drawer.dataset.unsaved)) return;
       others.forEach((el) => { el.inert = false; });

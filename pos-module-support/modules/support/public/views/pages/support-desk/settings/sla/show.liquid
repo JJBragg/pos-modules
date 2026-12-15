@@ -9,16 +9,8 @@ metadata:
   include 'modules/support/helpers/require_member', permission: context.page.metadata.permission, ticket: null
   # platformos-check-enable ConvertIncludeToRender, UnreachableCode
 
-  if context.params.id == blank
-    response_status 404
-    render 'modules/support/forbidden'
-    break
-  endif
-  function data = 'modules/support/queries/settings/section_data', section: 'sla', edit_id: context.params.id
-  if data.edit == blank
-    response_status 404
-    render 'modules/support/forbidden'
-    break
-  endif
-  render 'modules/support/settings/sla_policy', data: data
+  # old links: a policy is edited in the side panel over the policy list
+  assign id = context.params.id | url_encode
+  assign target = '/support-desk/settings/sla?edit=' | append: id
+  redirect_to target
 %}

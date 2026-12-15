@@ -111,15 +111,15 @@ test('Q6. a note offers colleagues after "@" and writes the chosen full name; st
   await admin.context.close();
 });
 
-test('Q7. team settings: Edit opens the form in view, and an admin role hides the department list', async ({ browser }) => {
+test('Q7. team settings: Edit opens the form in the side panel, and an admin role hides the department list', async ({ browser }) => {
   const admin = await contextFor(browser, users.superadmin);
   const page = admin.page;
   await page.goto(desk('/support-desk/settings/team'));
   await page.locator('a[href*="&edit="]').first().click();
-  await expect(page).toHaveURL(/#tm-edit-section$/);
-  await expect(page.locator('#tm-edit-section')).toBeFocused();
-  await expect(page.locator('#tm-edit-section')).toBeInViewport();
-  await page.click('[data-support-dialog-open="tm-add-panel"]');
+  await expect(page.getByRole('dialog', { name: 'Edit team member' })).toBeInViewport();
+  expect(await page.evaluate(() => document.getElementById('tm-edit-section')!.contains(document.activeElement))).toBe(true);
+  await page.keyboard.press('Escape');
+  await page.click('#tm-add-open');
   const departments = page.locator('#tm-new-role').locator('xpath=ancestor::form').locator('[data-support-departments]');
   await choose(page, '#tm-new-role', 'admin');
   await expect(departments).toBeHidden();

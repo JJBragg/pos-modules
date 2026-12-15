@@ -1,0 +1,7 @@
+{% doc %}
+  The mark after a Settings row's name while it is open in the side panel
+  ("Editing", removed by pos-support-ui.js when the panel closes) or just
+  after it was saved ("Saved").
+  @param {string} [state] - 'editing' | 'saved'
+{% enddoc %}
+{% if state == 'editing' %}<span class="pos-support-badge pos-support-badge-editing" data-support-drawer-badge>{{ 'modules/support/settings.drawer.editing' | t }}</span>{% elsif state == 'saved' %}<span class="pos-support-badge pos-support-badge-saved">{% render 'modules/support/icon', name: 'check', size: 'sm' %}{{ 'modules/support/settings.drawer.saved' | t }}</span>{% endif %}

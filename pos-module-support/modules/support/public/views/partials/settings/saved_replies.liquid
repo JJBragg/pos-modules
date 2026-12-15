@@ -44,7 +44,7 @@
   {% if data.saved_replies.size > 0 %}
     <div class="pos-support-table-wrap">
       <table class="pos-support-table pos-support-saved-replies">
-        <thead><tr><th scope="col">{{ 'modules/support/settings.title_field' | t }}</th><th scope="col">{{ 'modules/support/queue.department' | t }}</th><th scope="col"><span class="pos-support-sr-only">{{ 'modules/support/settings.edit' | t }}</span></th></tr></thead>
+        <thead><tr><th scope="col">{{ 'modules/support/settings.title_field' | t }}</th><th scope="col">{{ 'modules/support/queue.department' | t }}</th><th scope="col"><span class="pos-support-sr-only">{{ 'modules/support/settings.actions' | t }}</span></th></tr></thead>
         <tbody>
           {% for r in data.saved_replies %}
             {% liquid
@@ -61,11 +61,10 @@
             <tr id="sr-row-{{ r.id }}" class="pos-support-saved-reply-row{% if row_state %} pos-support-row-{{ row_state | raw_escape_string }}{% endif %}" data-support-drawer-row{% if row_state == 'editing' %} aria-current="true"{% endif %}>
               <td>
                 {{ r.title | raw_escape_string }}
-                {% if row_state == 'editing' %}<span class="pos-support-badge pos-support-badge-editing" data-support-drawer-badge>{{ 'modules/support/settings.saved_replies.editing' | t }}</span>{% endif %}
-                {% if row_state == 'saved' %}<span class="pos-support-badge pos-support-badge-saved">{% render 'modules/support/icon', name: 'check', size: 'sm' %}{{ 'modules/support/settings.saved_replies.saved' | t }}</span>{% endif %}
+                {% render 'modules/support/settings/row_badge', state: row_state %}
               </td>
               <td>{% if reply_department %}{% render 'modules/support/badges/department', department: reply_department, variant: null %} {{ reply_department.name | raw_escape_string }}{% else %}{{ 'modules/support/settings.all_departments' | t }}{% endif %}</td>
-              <td class="pos-support-cell-action"><a id="sr-edit-{{ r.id }}" class="pos-support-row-action" href="{{ edit_url | raw_escape_string }}" data-support-row-focus>{{ 'modules/support/settings.edit' | t }}<span class="pos-support-sr-only">: {{ r.title | raw_escape_string }}</span></a></td>
+              <td class="pos-support-cell-actions"><a id="sr-edit-{{ r.id }}" class="pos-button pos-button-small" href="{{ edit_url | raw_escape_string }}" data-support-row-focus>{{ 'modules/support/settings.edit' | t }}<span class="pos-support-sr-only">: {{ r.title | raw_escape_string }}</span></a></td>
             </tr>
           {% endfor %}
         </tbody>

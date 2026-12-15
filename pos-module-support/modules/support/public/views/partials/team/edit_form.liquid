@@ -1,29 +1,46 @@
 {% doc %}
   Settings → Team: edit one membership (role, departments, job title,
-  on-duty flag, enable or disable). The Edit links jump here; focus moves
-  into it (pos-support-ui.js).
+  on-duty flag, enable or disable) in the side panel over the list
+  (?edit=<member id>), like every other Settings table.
   @param {object} member - The team_member
   @param {object} [person] - Its profile; none when the user was deleted
   @param {object[]} departments - All departments
-  @param {string} tab - The open tab, to come back to
+  @param {string} query - The open list's query string, to come back to
 {% enddoc %}
-{% assign roles = "agent,manager,admin" | split: ',' %}
-<section class="pos-card pos-support-step pos-support-jump-target" id="tm-edit-section" tabindex="-1" aria-labelledby="tm-edit" data-support-focus-on-load>
-  <h2 id="tm-edit" class="pos-heading-3">{{ 'modules/support/settings.edit' | t }}: {% if person %}{{ person.name | default: person.email | raw_escape_string }}{% else %}{{ 'modules/support/team.deleted_user' | t }}{% endif %}</h2>
-  <form action="/support-desk/settings/team" method="post" class="pos-form pos-support-settings-form">
-    <input type="hidden" name="authenticity_token" value="{{ context.authenticity_token }}">
-    <input type="hidden" name="op" value="update">
-    <input type="hidden" name="member_id" value="{{ member.id }}">
-    <input type="hidden" name="tab" value="{{ tab | raw_escape_string }}">
-    <fieldset><label for="tm-role">{{ 'modules/support/team.role' | t }}</label><select id="tm-role" name="role" data-support-role>{% for r in roles %}<option value="{{ r | raw_escape_string }}" {% if member.role == r %}selected{% endif %}>{{ 'modules/support/team.roles.' | append: r | t }}</option>{% endfor %}</select></fieldset>
-    <fieldset data-support-departments><legend>{{ 'modules/support/team.departments' | t }}</legend>{% render 'modules/support/team/departments_help' %}{% render 'modules/support/team/department_choices', departments: departments, checked_ids: member.department_ids, active_only: false, form_id: null %}</fieldset>
-    <p class="pos-supplementary" data-support-admin-note hidden>{{ 'modules/support/team.admin_departments' | t }}</p>
-    <fieldset><label for="tm-title">{{ 'modules/support/team.job_title' | t }}</label><input id="tm-title" name="job_title" value="{{ member.job_title | raw_escape_string }}"></fieldset>
-    <fieldset><label><input type="checkbox" name="on_duty_manager" value="true" {% if member.on_duty_manager %}checked{% endif %}> {{ 'modules/support/team.on_duty_help' | t }}</label></fieldset>
-    <fieldset><label for="tm-state">{{ 'modules/support/settings.state' | t }}</label><select id="tm-state" name="state"><option value="active" {% if member.state != 'disabled' %}selected{% endif %}>{{ 'modules/support/team.states.active' | t }}</option><option value="disabled" {% if member.state == 'disabled' %}selected{% endif %}>{{ 'modules/support/team.states.disabled' | t }}</option></select></fieldset>
-    <div class="pos-support-actions">
-      <button type="submit" class="pos-button pos-button-primary">{{ 'modules/support/settings.save' | t }}</button>
-      <a class="pos-button" href="/support-desk/settings/team?tab={{ tab | raw_escape_string }}">{{ 'modules/support/team.cancel' | t }}</a>
-    </div>
-  </form>
-</section>
+{% liquid
+  assign roles = "agent,manager,admin" | split: ','
+  assign close_url = '/support-desk/settings/team?' | append: query | append: '#tm-row-' | append: member.id
+  assign return_focus = 'tm-edit-' | append: member.id
+  assign heading = 'modules/support/team.edit_member' | t
+  if person
+    assign subheading = person.name | default: person.email
+  else
+    assign subheading = 'modules/support/team.deleted_user' | t
+  endif
+%}
+<div class="pos-support-drawer-layer" data-support-drawer data-close-url="{{ close_url | raw_escape_string }}" data-return-focus="{{ return_focus | raw_escape_string }}" data-return-focus-fallback="tm-add-open" data-unsaved="{{ 'modules/support/settings.drawer.unsaved' | t }}">
+  <a class="pos-support-drawer-backdrop" href="{{ close_url | raw_escape_string }}" tabindex="-1" aria-hidden="true" data-support-drawer-close></a>
+  <section id="tm-edit-section" class="pos-support-drawer" role="dialog" aria-labelledby="pos-support-drawer-title">
+    {% render 'modules/support/settings/drawer_head', heading: heading, subheading: subheading, close_url: close_url %}
+    <form action="/support-desk/settings/team" method="post" class="pos-form pos-support-settings-form pos-support-drawer-form" data-support-drawer-form data-support-role-scope>
+      <input type="hidden" name="authenticity_token" value="{{ context.authenticity_token }}">
+      <input type="hidden" name="op" value="update">
+      <input type="hidden" name="member_id" value="{{ member.id }}">
+      <input type="hidden" name="return_query" value="{{ query | raw_escape_string }}">
+      <div class="pos-support-drawer-body">
+        <fieldset><label for="tm-role">{{ 'modules/support/team.role' | t }}</label><select id="tm-role" name="role" data-support-role>{% for r in roles %}<option value="{{ r | raw_escape_string }}" {% if member.role == r %}selected{% endif %}>{{ 'modules/support/team.roles.' | append: r | t }}</option>{% endfor %}</select></fieldset>
+        <fieldset data-support-departments><legend>{{ 'modules/support/team.departments' | t }}</legend>{% render 'modules/support/team/departments_help' %}{% render 'modules/support/team/department_choices', departments: departments, checked_ids: member.department_ids, active_only: false, form_id: null %}</fieldset>
+        <p class="pos-supplementary" data-support-admin-note hidden>{{ 'modules/support/team.admin_departments' | t }}</p>
+        <fieldset><label for="tm-title">{{ 'modules/support/team.job_title' | t }}</label><input id="tm-title" name="job_title" value="{{ member.job_title | raw_escape_string }}"></fieldset>
+        <fieldset><label><input type="checkbox" name="on_duty_manager" value="true" {% if member.on_duty_manager %}checked{% endif %}> {{ 'modules/support/team.on_duty_help' | t }}</label></fieldset>
+        <fieldset><label for="tm-state">{{ 'modules/support/settings.state' | t }}</label><select id="tm-state" name="state"><option value="active" {% if member.state != 'disabled' %}selected{% endif %}>{{ 'modules/support/team.states.active' | t }}</option><option value="disabled" {% if member.state == 'disabled' %}selected{% endif %}>{{ 'modules/support/team.states.disabled' | t }}</option></select></fieldset>
+      </div>
+      <div class="pos-support-drawer-foot">
+        <div class="pos-support-drawer-foot-end">
+          <a class="pos-button" href="{{ close_url | raw_escape_string }}" data-support-drawer-close>{{ 'modules/support/team.cancel' | t }}</a>
+          <button type="submit" class="pos-button pos-button-primary">{{ 'modules/support/settings.save' | t }}</button>
+        </div>
+      </div>
+    </form>
+  </section>
+</div>

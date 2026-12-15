@@ -1,24 +1,39 @@
 {% doc %}
-  Settings → Statuses: labels over the fixed categories (D-5).
+  Settings → Statuses: labels over the fixed categories (D-5). The list, the
+  confirmation setting, and the add/edit form in the side panel (?edit=<id>
+  or ?new=1) laid over the page.
   @param {object} data - From queries/settings/section_data
+  @param {boolean} creating - The panel is open for a new status (?new=1)
+  @param {string} [saved_id] - Status just saved: marked in the list
 {% enddoc %}
 {% assign edit = data.edit %}
 {% assign categories = "open,pending,on_hold,solved,closed" | split: ',' %}
 {% render 'modules/support/settings/nav', current: 'statuses' %}
 <div class="pos-support-steps">
-  <h1 class="pos-heading-2">{{ 'modules/support/settings.sections.statuses' | t }}</h1>
+  <div class="pos-support-page-head">
+    <h1 class="pos-heading-2">{{ 'modules/support/settings.sections.statuses' | t }}</h1>
+    <a id="settings-new" class="pos-button pos-button-primary" href="/support-desk/settings/statuses?new=1">{% render 'modules/support/icon', name: 'plus', size: 'sm' %}{{ 'modules/support/settings.add_status' | t }}</a>
+  </div>
   <p class="pos-supplementary">{{ 'modules/support/settings.statuses_help' | t }}</p>
   <div class="pos-support-table-wrap">
     <table class="pos-support-table">
-      <thead><tr><th scope="col">{{ 'modules/support/settings.label' | t }}</th><th scope="col">{{ 'modules/support/settings.customer_label' | t }}</th><th scope="col">{{ 'modules/support/settings.category' | t }}</th><th scope="col">{{ 'modules/support/settings.state' | t }}</th><th scope="col"><span class="pos-support-sr-only">{{ 'modules/support/settings.edit' | t }}</span></th></tr></thead>
+      <thead><tr><th scope="col">{{ 'modules/support/settings.label' | t }}</th><th scope="col">{{ 'modules/support/settings.customer_label' | t }}</th><th scope="col">{{ 'modules/support/settings.category' | t }}</th><th scope="col">{{ 'modules/support/settings.state' | t }}</th><th scope="col"><span class="pos-support-sr-only">{{ 'modules/support/settings.actions' | t }}</span></th></tr></thead>
       <tbody>
         {% for s in data.statuses %}
-          <tr>
-            <td>{% render 'modules/support/badges/status', status: s %}</td>
+          {% liquid
+            assign row_state = null
+            if edit and edit.id == s.id
+              assign row_state = 'editing'
+            elsif saved_id != blank and saved_id == s.id
+              assign row_state = 'saved'
+            endif
+          %}
+          <tr id="settings-row-{{ s.id }}"{% if row_state %} class="pos-support-row-{{ row_state | raw_escape_string }}"{% endif %} data-support-drawer-row{% if row_state == 'editing' %} aria-current="true"{% endif %}>
+            <td>{% render 'modules/support/badges/status', status: s %}{% render 'modules/support/settings/row_badge', state: row_state %}</td>
             <td>{{ s.customer_label | default: '—' | raw_escape_string }}</td>
             <td>{{ 'modules/support/categories.' | append: s.category | t }}</td>
             <td>{% if s.active %}{{ 'modules/support/settings.active' | t }}{% else %}{{ 'modules/support/settings.inactive' | t }}{% endif %}</td>
-            <td><a href="/support-desk/settings/statuses?edit={{ s.id }}">{{ 'modules/support/settings.edit' | t }}</a></td>
+            <td class="pos-support-cell-actions"><a id="settings-edit-{{ s.id }}" class="pos-button pos-button-small" href="/support-desk/settings/statuses?edit={{ s.id }}" data-support-row-focus>{{ 'modules/support/settings.edit' | t }}<span class="pos-support-sr-only">: {{ s.label | raw_escape_string }}</span></a></td>
           </tr>
         {% endfor %}
       </tbody>
@@ -40,34 +55,60 @@
       <button type="submit" class="pos-button pos-button-primary">{{ 'modules/support/settings.save' | t }}</button>
     </form>
   </section>
+</div>
 
-  <section class="pos-card pos-support-step">
-    <h2 class="pos-heading-3">{% if edit %}{{ 'modules/support/settings.edit' | t }}: {{ edit.label | raw_escape_string }}{% else %}{{ 'modules/support/settings.add_status' | t }}{% endif %}</h2>
-    <form action="/support-desk/settings/save" method="post" class="pos-form pos-support-settings-form">
+{% if edit or creating %}
+  {% liquid
+    if edit
+      assign heading = 'modules/support/settings.edit_status' | t
+      assign subheading = edit.label
+      assign return_focus = 'settings-edit-' | append: edit.id
+      assign close_url = '/support-desk/settings/statuses#settings-row-' | append: edit.id
+    else
+      assign heading = 'modules/support/settings.add_status' | t
+      assign subheading = null
+      assign return_focus = 'settings-new'
+      assign close_url = '/support-desk/settings/statuses'
+    endif
+  %}
+  <div class="pos-support-drawer-layer" data-support-drawer data-close-url="{{ close_url | raw_escape_string }}" data-return-focus="{{ return_focus | raw_escape_string }}" data-return-focus-fallback="settings-new" data-unsaved="{{ 'modules/support/settings.drawer.unsaved' | t }}">
+  <a class="pos-support-drawer-backdrop" href="{{ close_url | raw_escape_string }}" tabindex="-1" aria-hidden="true" data-support-drawer-close></a>
+  <section class="pos-support-drawer" role="dialog" aria-labelledby="pos-support-drawer-title">
+    {% render 'modules/support/settings/drawer_head', heading: heading, subheading: subheading, close_url: close_url %}
+    <form action="/support-desk/settings/save" method="post" class="pos-form pos-support-settings-form pos-support-drawer-form" data-support-drawer-form>
       <input type="hidden" name="authenticity_token" value="{{ context.authenticity_token }}">
       <input type="hidden" name="section" value="statuses">
-      {% if edit %}<input type="hidden" name="id" value="{{ edit.id }}">{% else %}
-        <fieldset><label for="st-key">{{ 'modules/support/settings.status_key' | t }}</label><input id="st-key" name="key" pattern="[a-z][a-z_]{1,19}" required></fieldset>
-      {% endif %}
-      <fieldset><label for="st-label">{{ 'modules/support/settings.label' | t }}</label><input id="st-label" name="label" value="{{ edit.label | raw_escape_string }}" required></fieldset>
-      <fieldset><label for="st-customer">{{ 'modules/support/settings.customer_label' | t }}</label><input id="st-customer" name="customer_label" value="{{ edit.customer_label | raw_escape_string }}"></fieldset>
-      <fieldset>
-        <label for="st-category">{{ 'modules/support/settings.category' | t }}</label>
-        <select id="st-category" name="category" {% if edit.system %}disabled{% endif %}>
-          {% for c in categories %}<option value="{{ c | raw_escape_string }}" {% if edit.category == c %}selected{% endif %}>{{ 'modules/support/categories.' | append: c | t }}</option>{% endfor %}
-        </select>
-        <p class="pos-supplementary">{{ 'modules/support/settings.category_lock' | t }}</p>
-      </fieldset>
-      <fieldset class="pos-support-icon-picker">
-        <legend>{{ 'modules/support/settings.status_icon' | t }}</legend>
-        <label><input type="radio" name="icon" value="" {% if edit.icon == blank %}checked{% endif %}>{{ 'modules/support/settings.status_icon_default' | t }}</label>
-        {% for name in data.status_icons.allowed %}
-          <label title="{{ name | raw_escape_string }}"><input type="radio" name="icon" value="{{ name | raw_escape_string }}" {% if edit.icon == name %}checked{% endif %}>{% render 'modules/support/icon', name: name, size: null %}<span class="pos-support-sr-only">{{ name | replace: '-', ' ' | raw_escape_string }}</span></label>
-        {% endfor %}
-      </fieldset>
-      <fieldset><label for="st-position">{{ 'modules/support/settings.position' | t }}</label><input id="st-position" type="number" name="position" value="{{ edit.position | default: 50 | raw_escape_string }}" min="1" max="99"></fieldset>
-      <fieldset><label><input type="checkbox" name="active" value="true" {% if edit == blank or edit.active %}checked{% endif %} {% if edit.system %}disabled{% endif %}> {{ 'modules/support/settings.active' | t }}</label>{% if edit.system %}<input type="hidden" name="active" value="true">{% endif %}</fieldset>
-      <button type="submit" class="pos-button pos-button-primary">{{ 'modules/support/settings.save' | t }}</button>
+      {% if edit %}<input type="hidden" name="id" value="{{ edit.id }}">{% endif %}
+      <div class="pos-support-drawer-body">
+        {% unless edit %}
+          <fieldset><label for="st-key">{{ 'modules/support/settings.status_key' | t }}</label><input id="st-key" name="key" pattern="[a-z][a-z_]{1,19}" required></fieldset>
+        {% endunless %}
+        <fieldset><label for="st-label">{{ 'modules/support/settings.label' | t }}</label><input id="st-label" name="label" value="{{ edit.label | raw_escape_string }}" required></fieldset>
+        <fieldset><label for="st-customer">{{ 'modules/support/settings.customer_label' | t }}</label><input id="st-customer" name="customer_label" value="{{ edit.customer_label | raw_escape_string }}"></fieldset>
+        <fieldset>
+          <label for="st-category">{{ 'modules/support/settings.category' | t }}</label>
+          <select id="st-category" name="category" {% if edit.system %}disabled{% endif %}>
+            {% for c in categories %}<option value="{{ c | raw_escape_string }}" {% if edit.category == c %}selected{% endif %}>{{ 'modules/support/categories.' | append: c | t }}</option>{% endfor %}
+          </select>
+          <p class="pos-supplementary">{{ 'modules/support/settings.category_lock' | t }}</p>
+        </fieldset>
+        <fieldset class="pos-support-icon-picker">
+          <legend>{{ 'modules/support/settings.status_icon' | t }}</legend>
+          <label><input type="radio" name="icon" value="" {% if edit.icon == blank %}checked{% endif %}>{{ 'modules/support/settings.status_icon_default' | t }}</label>
+          {% for name in data.status_icons.allowed %}
+            <label title="{{ name | raw_escape_string }}"><input type="radio" name="icon" value="{{ name | raw_escape_string }}" {% if edit.icon == name %}checked{% endif %}>{% render 'modules/support/icon', name: name, size: null %}<span class="pos-support-sr-only">{{ name | replace: '-', ' ' | raw_escape_string }}</span></label>
+          {% endfor %}
+        </fieldset>
+        <fieldset><label for="st-position">{{ 'modules/support/settings.position' | t }}</label><input id="st-position" type="number" name="position" value="{{ edit.position | default: 50 | raw_escape_string }}" min="1" max="99"></fieldset>
+        <fieldset><label><input type="checkbox" name="active" value="true" {% if edit == blank or edit.active %}checked{% endif %} {% if edit.system %}disabled{% endif %}> {{ 'modules/support/settings.active' | t }}</label>{% if edit.system %}<input type="hidden" name="active" value="true">{% endif %}</fieldset>
+      </div>
+      <div class="pos-support-drawer-foot">
+        <div class="pos-support-drawer-foot-end">
+          <a class="pos-button" href="{{ close_url | raw_escape_string }}" data-support-drawer-close>{{ 'modules/support/settings.cancel' | t }}</a>
+          <button type="submit" class="pos-button pos-button-primary">{{ 'modules/support/settings.save' | t }}</button>
+        </div>
+      </div>
     </form>
   </section>
-</div>
+  </div>
+{% endif %}

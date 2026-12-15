@@ -1,10 +1,12 @@
 {% doc %}
   Settings → Blocklist (D-27): blocked addresses and domains with hits and
-  unblock, 25 per page with a search; adding a free-mail domain asks for
-  confirmation first.
+  unblock, 25 per page with a search. "Block a sender" (?new=1) opens in the
+  side panel over the list, like adding anywhere else in Settings; adding a
+  free-mail domain asks for confirmation first.
   @param {object} list - From queries/blocklist/all
   @param {string} [confirm_pattern] - Free-mail domain waiting for confirmation
   @param {string} [reason] - Reason typed before the confirmation
+  @param {boolean} creating - The "Block a sender" panel is open
 {% enddoc %}
 {% liquid
   assign rows = list.results
@@ -21,7 +23,10 @@
 %}
 {% render 'modules/support/settings/nav', current: 'blocklist' %}
 <div class="pos-support-steps">
-  <h1 class="pos-heading-2">{{ 'modules/support/settings.sections.blocklist' | t }} <span class="pos-supplementary">{{ list.total_entries | raw_escape_string }}</span></h1>
+  <div class="pos-support-page-head">
+    <h1 class="pos-heading-2">{{ 'modules/support/settings.sections.blocklist' | t }} <span class="pos-supplementary">{{ list.total_entries | raw_escape_string }}</span></h1>
+    <a id="settings-new" class="pos-button pos-button-primary" href="{{ base | raw_escape_string }}?new=1">{% render 'modules/support/icon', name: 'plus', size: 'sm' %}{{ 'modules/support/blocklist.add' | t }}</a>
+  </div>
   <p class="pos-supplementary">{{ 'modules/support/blocklist.intro' | t }}</p>
 
   {% if confirm_pattern %}
@@ -38,20 +43,6 @@
       </form>
     </section>
   {% endif %}
-
-  <section class="pos-card pos-support-step">
-    <h2 class="pos-heading-3">{{ 'modules/support/blocklist.add' | t }}</h2>
-    <form action="/support-desk/settings/blocklist" method="post" class="pos-form pos-support-settings-form">
-      <input type="hidden" name="authenticity_token" value="{{ context.authenticity_token }}">
-      <fieldset>
-        <label for="bl-pattern">{{ 'modules/support/blocklist.pattern' | t }}</label>
-        <input id="bl-pattern" name="pattern" required placeholder="spammer@example.com / example.com" aria-describedby="bl-pattern-help">
-        <p id="bl-pattern-help" class="pos-supplementary">{{ 'modules/support/blocklist.pattern_help' | t }}</p>
-      </fieldset>
-      <fieldset><label for="bl-reason">{{ 'modules/support/blocklist.reason' | t }}</label><input id="bl-reason" name="reason" maxlength="200"></fieldset>
-      <button type="submit" class="pos-button pos-button-primary">{{ 'modules/support/blocklist.block' | t }}</button>
-    </form>
-  </section>
 
   {% if rows.size > 0 or list.q != blank %}
     <form action="{{ base | raw_escape_string }}" method="get" role="search" class="pos-support-inline-form pos-support-blocklist-search" data-support-blocklist-search>
@@ -71,7 +62,7 @@
             <th scope="col">{{ 'modules/support/blocklist.reason' | t }}</th>
             <th scope="col">{{ 'modules/support/blocklist.hits' | t }}</th>
             <th scope="col">{{ 'modules/support/blocklist.last_hit' | t }}</th>
-            <th scope="col"><span class="pos-support-sr-only">{{ 'modules/support/blocklist.unblock' | t }}</span></th>
+            <th scope="col"><span class="pos-support-sr-only">{{ 'modules/support/settings.actions' | t }}</span></th>
           </tr>
         </thead>
         <tbody>
@@ -87,7 +78,7 @@
               </td>
               <td>{{ row.hits | default: 0 | raw_escape_string }}</td>
               <td>{% if row.last_hit_at != blank %}{% render 'modules/support/time', time: row.last_hit_at, style: 'relative' %}{% else %}—{% endif %}</td>
-              <td>
+              <td class="pos-support-cell-actions">
                 <form action="/support-desk/settings/blocklist" method="post">
                   <input type="hidden" name="authenticity_token" value="{{ context.authenticity_token }}">
                   <input type="hidden" name="remove_id" value="{{ row.id }}">
@@ -139,3 +130,30 @@
     <div class="pos-support-table-wrap">{% render 'modules/support/empty', icon: 'shield-ban', title: empty_title, text: empty_text, action_url: null, action_label: null %}</div>
   {% endif %}
 </div>
+
+{% if creating %}
+  {% assign heading = 'modules/support/blocklist.add' | t %}
+  <div class="pos-support-drawer-layer" data-support-drawer data-close-url="{{ base | raw_escape_string }}" data-return-focus="settings-new" data-return-focus-fallback="settings-new" data-unsaved="{{ 'modules/support/settings.drawer.unsaved' | t }}">
+    <a class="pos-support-drawer-backdrop" href="{{ base | raw_escape_string }}" tabindex="-1" aria-hidden="true" data-support-drawer-close></a>
+    <section class="pos-support-drawer" role="dialog" aria-labelledby="pos-support-drawer-title">
+      {% render 'modules/support/settings/drawer_head', heading: heading, subheading: null, close_url: base %}
+      <form action="/support-desk/settings/blocklist" method="post" class="pos-form pos-support-settings-form pos-support-drawer-form" data-support-drawer-form>
+        <input type="hidden" name="authenticity_token" value="{{ context.authenticity_token }}">
+        <div class="pos-support-drawer-body">
+          <fieldset>
+            <label for="bl-pattern">{{ 'modules/support/blocklist.pattern' | t }}</label>
+            <input id="bl-pattern" name="pattern" required placeholder="spammer@example.com / example.com" aria-describedby="bl-pattern-help">
+            <p id="bl-pattern-help" class="pos-supplementary">{{ 'modules/support/blocklist.pattern_help' | t }}</p>
+          </fieldset>
+          <fieldset><label for="bl-reason">{{ 'modules/support/blocklist.reason' | t }}</label><input id="bl-reason" name="reason" maxlength="200"></fieldset>
+        </div>
+        <div class="pos-support-drawer-foot">
+          <div class="pos-support-drawer-foot-end">
+            <a class="pos-button" href="{{ base | raw_escape_string }}" data-support-drawer-close>{{ 'modules/support/blocklist.cancel' | t }}</a>
+            <button type="submit" class="pos-button pos-button-primary">{{ 'modules/support/blocklist.block' | t }}</button>
+          </div>
+        </div>
+      </form>
+    </section>
+  </div>
+{% endif %}

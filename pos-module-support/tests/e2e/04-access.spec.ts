@@ -27,7 +27,7 @@ test.describe.serial('access', () => {
     const admin = await contextFor(browser, users.superadmin);
     await admin.page.goto(desk('/support-desk/settings/team'));
     // the add form is in the "Add or invite" side panel
-    await admin.page.click('[data-support-dialog-open="tm-add-panel"]');
+    await admin.page.click('#tm-add-open');
     await admin.page.fill('#tm-email', outsider.email);
     await choose(admin.page, '#tm-new-role', 'agent');
     await admin.page.locator('form:has(#tm-email) input[name="department_ids[]"]').filter({ has: admin.page.locator(`xpath=self::*[@value="${state().department_id}"]`) }).check();
@@ -59,7 +59,7 @@ test.describe.serial('access', () => {
     await expect(entry).toBeVisible();
     await Promise.all([admin.page.waitForURL(/\/support-desk/), entry.click()]);
     const staff = createHostUser(`${unique('superadmin')}@e2e.example`, ['superadmin']);
-    await admin.page.goto(desk('/support-desk/settings/team'));
+    await admin.page.goto(desk('/support-desk/settings/team?add=1'));
     await expect(admin.page.locator('#tm-pick option', { hasText: staff.email })).toHaveCount(1);
     await admin.context.close();
 

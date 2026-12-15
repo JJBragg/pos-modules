@@ -61,7 +61,7 @@ async function saveAtBottomLeft(form: Locator) {
   expect(placement.belowIt).toBeLessThanOrEqual(1);
 }
 
-test('S3. Save is at the bottom-left of its card on every settings page, Appearance included', async ({ browser }) => {
+test('S3. Save is at the bottom-left of its card on every settings page, Appearance included (row editors use the side panel, 18-settings-consistency)', async ({ browser }) => {
   const { context, page } = await contextFor(browser, users.superadmin);
   await page.goto(desk('/support-desk/settings/branding'));
   const appearance = page.locator('form:has([data-support-appearance-save])');
@@ -74,9 +74,7 @@ test('S3. Save is at the bottom-left of its card on every settings page, Appeara
     ['/support-desk/settings/assignment', 'form:has([name=unassigned_alert_minutes])'],
     ['/support-desk/settings/branding', 'form:has(#br-use-host)'],
     ['/support-desk/settings/statuses', 'form:has([name=confirmation_mode])'],
-    ['/support-desk/settings/departments', 'form:has([name=section][value=departments])'],
     ['/support-desk/settings/integrations', 'form:has([name=base_url])'],
-    ['/support-desk/settings/blocklist', 'form:has(#bl-pattern)'],
   ];
   for (const [path, selector] of pages) {
     await page.goto(desk(path));

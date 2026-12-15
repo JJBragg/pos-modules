@@ -49,6 +49,9 @@ metadata:
       assign query.reason = context.params.reason
       assign query_string = query | www_form_encode
       assign target = target | append: '?' | append: query_string
+    elsif result.valid != true
+      # any other refusal opens the "Block a sender" panel again
+      assign target = target | append: '?new=1'
     endif
   endif
   if result.valid

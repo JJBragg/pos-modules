@@ -1,15 +1,22 @@
 {% doc %}
   Settings → Team (09 §1.3-1.5): one tab per list (members, access requests,
   open invitations, disabled, without account) with counts, each with search,
-  filters and paging; "Add or invite" opens the add panel; the member edit
-  form opens above the list.
+  filters and paging. "Add or invite" (?add=1) and a member's Edit
+  (?edit=<id>) open in the side panel over the list, like every other
+  Settings table.
   @param {object} data - From queries/team/page_data
-  @param {boolean} [open_add] - Show the add panel open (a refused add came back)
+  @param {boolean} [open_add] - Show the add panel
+  @param {string} [saved_id] - Member just saved: marked in the list
 {% enddoc %}
 {% liquid
   assign tab = data.tab
   assign counts = data.counts
   assign tab_keys = "members,requests,invitations,disabled,noaccount" | split: ','
+  # the open list with its page, kept by Edit and Add and by saving or closing the panel
+  assign list_query = data.query
+  if data.list.page > 1
+    assign list_query = list_query | append: '&page=' | append: data.list.page
+  endif
 %}
 {% render 'modules/support/settings/nav', current: 'team' %}
 <div class="pos-support-steps pos-support-team">
@@ -18,7 +25,7 @@
       <h1 class="pos-heading-2">{{ 'modules/support/settings.sections.team' | t }}</h1>
       <p class="pos-supplementary">{{ 'modules/support/team.intro' | t }}</p>
     </div>
-    <a class="pos-button pos-button-primary pos-support-team-add" href="/support-desk/settings/team?tab={{ tab | raw_escape_string }}&add=1#tm-add-panel" aria-haspopup="dialog" data-support-dialog-open="tm-add-panel">{% render 'modules/support/icon', name: 'plus', size: null %}{{ 'modules/support/team.add' | t }}</a>
+    <a id="tm-add-open" class="pos-button pos-button-primary pos-support-team-add" href="/support-desk/settings/team?{{ list_query | raw_escape_string }}&add=1">{% render 'modules/support/icon', name: 'plus', size: null %}{{ 'modules/support/team.add' | t }}</a>
   </div>
 
   {% if counts.requests > 0 and tab != 'requests' %}
@@ -49,10 +56,6 @@
     {% endfor %}
   </nav>
 
-  {% if data.edit %}
-    {% render 'modules/support/team/edit_form', member: data.edit, person: data.profiles[data.edit.profile_id], departments: data.departments, tab: tab %}
-  {% endif %}
-
   <section class="pos-support-team-panel" aria-labelledby="tm-list-title">
     <h2 id="tm-list-title" class="pos-support-sr-only">{{ 'modules/support/team.tabs.' | append: tab | t }}</h2>
     {% render 'modules/support/team/toolbar', data: data %}
@@ -74,11 +77,15 @@
         {% when 'invitations' %}
           {% render 'modules/support/team/invites_table', rows: data.list.rows %}
         {% else %}
-          {% render 'modules/support/team/members_table', rows: data.list.rows, profiles: data.profiles, departments: data.departments, tab: tab %}
+          {% render 'modules/support/team/members_table', rows: data.list.rows, profiles: data.profiles, departments: data.departments, tab: tab, query: list_query, edit_id: data.edit.id, saved_id: saved_id %}
       {% endcase %}
       {% render 'modules/support/team/pager', list: data.list, query: data.query, data: data %}
     {% endif %}
   </section>
 
-  {% render 'modules/support/team/add_panel', candidates: data.candidates, departments: data.departments, tab: tab, open: open_add %}
 </div>
+{% if data.edit %}
+  {% render 'modules/support/team/edit_form', member: data.edit, person: data.profiles[data.edit.profile_id], departments: data.departments, query: list_query %}
+{% elsif open_add %}
+  {% render 'modules/support/team/add_panel', candidates: data.candidates, departments: data.departments, query: list_query %}
+{% endif %}

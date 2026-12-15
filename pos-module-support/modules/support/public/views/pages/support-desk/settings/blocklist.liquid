@@ -16,5 +16,9 @@ metadata:
   if settings.free_mail_domains contains typed
     assign confirm_pattern = typed
   endif
-  render 'modules/support/settings/blocklist', list: blocked, confirm_pattern: confirm_pattern, reason: context.params.reason
+  assign creating = false
+  if context.params.new == '1'
+    assign creating = true
+  endif
+  render 'modules/support/settings/blocklist', list: blocked, confirm_pattern: confirm_pattern, reason: context.params.reason, creating: creating
 %}
