@@ -1,10 +1,11 @@
-// UX review (Dec 2026): the framed account email (password reset; the join
+// UX review (Dec 2026): the framed account email (password reset, with its
+// "What happens next" steps from #26; the join
 // confirmation it was first checked on was removed in #12), "Signed in as" next to
 // Sign out on the gate pages, and the Install button on My profile.
 import { test, expect } from '@playwright/test';
 import { contentOf, contextFor, createHostUser, desk, recipients, unique, users, waitForStub } from './helpers';
 
-test('U1. the password reset email is framed: fallback link, expiry, reason, and a text part', async ({ page }) => {
+test('U1. the password reset email is framed: steps, fallback link, expiry, reason, and a text part', async ({ page }) => {
   const email = `${unique('framed')}@e2e.example`;
   createHostUser(email, []);
   await page.goto(desk('/support-desk/password'));
@@ -16,6 +17,10 @@ test('U1. the password reset email is framed: fallback link, expiry, reason, and
   const html = (mail.content || []).find((c: any) => c.type === 'text/html')?.value || '';
   const text = (mail.content || []).find((c: any) => c.type === 'text/plain')?.value || '';
   expect(html).toContain('role="presentation"');
+  // "What happens next" (#26)
+  expect(html).toContain('What happens next');
+  expect(html).toContain('Choose a new password with the button below.');
+  expect(text).toMatch(/1\. Choose a new password with the button below\.\n2\. Sign in to the support desk with your new password\./);
   expect(html).toMatch(/word-break:break-all;">https:\/\/[^<]+\/support-desk\/password\/new\?token=/);
   expect(html).toContain('one hour');
   expect(html).toMatch(/If it wasn(&#39;|')t you/);

@@ -10,4 +10,5 @@ All notable changes to this project will be documented in this file. Dates are d
 - Team: an agent or manager needs at least one department, checked on the server when inviting and when editing a member, not only in the browser (board #17). "Remove all" on Without account stays a delete.
 - Saved replies (board #19): the department filter in Settings → Saved replies also lists the replies for all departments, since that department's agents can use them. Search still covers the first 500 replies.
 - Emails (board #20): the logo in the branded frame has a fixed `width` (140) and no height, so Outlook desktop no longer shows it at full size; agent alert emails use the same branded frame (brand bar, Open ticket button, fallback link, settings footer).
+- Emails (board #26): the password reset and invite emails list two "What happens next" steps (an invite to an existing account says to sign in first, then accept).
 - First version of the support desk (email tickets, queue and board, assignment, SLA, notifications, PWA, white-label). The full list is generated from the commits when 0.1.0 is released (`npm run version`).

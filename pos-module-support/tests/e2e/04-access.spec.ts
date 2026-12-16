@@ -34,6 +34,10 @@ test.describe.serial('access', () => {
     await admin.page.click('form:has(#tm-email) button[type=submit]:not([formmethod])');
     const email = await waitForStub((b) => recipients(b).includes(outsider.email));
     const link = linkIn(email, /https?:\/\/[^\s"'<>]+\/support-desk\/invites\/[^\s"'<>]+/);
+    // "What happens next" (#26)
+    expect(contentOf(email)).toContain('What happens next');
+    expect(contentOf(email)).toContain('Accept the invitation with the button below and set your password.');
+    expect(contentOf(email)).toContain('Sign in to see the tickets of your departments.');
     await admin.context.close();
 
     const context = await browser.newContext();

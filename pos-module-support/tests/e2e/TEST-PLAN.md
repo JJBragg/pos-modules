@@ -228,12 +228,13 @@ Validation:
 Old IDs: —
 Steps: trigger a password reset, team invite, an acknowledgement and an agent alert; read the stub bodies.
 Expected:
-- [ ] Account emails use the branded frame: brand bar with the escaped brand name, heading, "What happens next" steps, button plus plain fallback link, expiry, reason footer; table layout for Gmail/Outlook; a plain-text part that is not HTML-escaped.
+- [ ] Account emails use the branded frame: brand bar with the escaped brand name, heading, "What happens next" steps (reset: choose a password, sign in; invite: accept and set a password, sign in; invite to an existing account: sign in, accept) (#26), button plus plain fallback link, expiry, reason footer; table layout for Gmail/Outlook; a plain-text part that is not HTML-escaped.
 - [ ] Customer and agent emails carry the brand name and sender name from branding; agent alerts use the branded frame (brand bar, Open ticket button, fallback link, settings footer) (#20).
 - [ ] The logo in the frame has `width="140"` and no height attribute, so Outlook desktop shows it at that width in its own proportions (#20).
 - [ ] Rendering in real clients: EML-12.
 Validation:
-- E2E 18-ux-review › U1.
+- E2E 18-ux-review › U1. (reset email steps, #26)
+- E2E 04-access › 12. (invite email steps, #26)
 - Unit account_emails_test, branding_test (email sender name)
 - E2E: `19-golive-desk.spec.ts` (DES-8): request a password reset and send a team invite, then assert both stub bodies have the brand bar, steps, fallback link, expiry and a `text/plain` part (U1 covers the reset email).
 

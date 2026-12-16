@@ -185,6 +185,9 @@ en:
     email_body: Someone asked to reset the password for this address. If it was you, use the button below to choose a new one.
     email_button: Set a new password
     email_expiry: The link works for one hour. After that, ask for a new one on the sign-in page.
+    email_steps:
+      choose: Choose a new password with the button below.
+      sign_in: Sign in to the support desk with your new password.
     email_reason: "You're getting this email because a password reset was requested for your %{brand} Support account. If it wasn't you, ignore it: your password stays the same."
     new_title: Set a new password
     new_password: New password
@@ -317,6 +320,12 @@ en:
       invite_button: Accept invitation
       invite_body_existing: Open the link while signed in to your account with this address to join.
       invite_expiry: The link works for 7 days. After that, ask a support admin to send a new one.
+      invite_steps:
+        accept: Accept the invitation with the button below and set your password.
+        sign_in: Sign in to see the tickets of your departments.
+      invite_steps_existing:
+        sign_in: Sign in to your account with this address.
+        accept: Accept the invitation with the button below to join the team.
       invite_reason: "You're getting this email because a %{brand} Support admin invited this address to the support team. If you weren't expecting it, you can ignore it."
     errors:
       already_member: is already on the support team
