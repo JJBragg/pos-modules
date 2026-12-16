@@ -1,6 +1,6 @@
 {% doc %}
-  Settings → Team (09 §1.3-1.5): one tab per list (members, access requests,
-  open invitations, disabled, without account) with counts, each with search,
+  Settings → Team (09 §1.3-1.5): one tab per list (members, open invitations,
+  disabled, without account) with counts, each with search,
   filters and paging; "Add or invite" opens the add panel; the member edit
   form opens above the list.
   @param {object} data - From queries/team/page_data
@@ -9,7 +9,7 @@
 {% liquid
   assign tab = data.tab
   assign counts = data.counts
-  assign tab_keys = "members,requests,invitations,disabled,noaccount" | split: ','
+  assign tab_keys = "members,invitations,disabled,noaccount" | split: ','
 %}
 {% render 'modules/support/settings/nav', current: 'team' %}
 <div class="pos-support-steps pos-support-team">
@@ -21,30 +21,12 @@
     <a class="pos-button pos-button-primary pos-support-team-add" href="/support-desk/settings/team?tab={{ tab | raw_escape_string }}&add=1#tm-add-panel" aria-haspopup="dialog" data-support-dialog-open="tm-add-panel">{% render 'modules/support/icon', name: 'plus', size: null %}{{ 'modules/support/team.add' | t }}</a>
   </div>
 
-  {% if counts.requests > 0 and tab != 'requests' %}
-    <div class="pos-support-callout pos-support-callout-warning pos-support-team-banner" role="note">
-      {% render 'modules/support/icon', name: 'user-plus', size: null %}
-      <p>
-        <strong>{% if counts.requests == 1 %}{{ 'modules/support/team.banner_one' | t }}{% else %}{{ 'modules/support/team.banner_many' | t: count: counts.requests | raw_escape_string }}{% endif %}</strong>
-        {{ 'modules/support/team.banner_help' | t }}
-      </p>
-      <a class="pos-button pos-button-small" href="/support-desk/settings/team?tab=requests">{{ 'modules/support/team.review_requests' | t }}</a>
-    </div>
-  {% endif %}
 
   <nav class="pos-support-team-tabs" aria-label="{{ 'modules/support/team.tabs_label' | t }}">
     {% for key in tab_keys %}
-      {% liquid
-        assign count = counts[key]
-        assign alert = false
-        if key == 'requests' and count > 0
-          assign alert = true
-        endif
-      %}
       <a href="/support-desk/settings/team?tab={{ key | raw_escape_string }}" {% if key == tab %}aria-current="page"{% endif %}>
         {{ 'modules/support/team.tabs.' | append: key | t }}
-        <span class="pos-support-team-count{% if alert %} pos-support-team-count-alert{% endif %}">{{ count | raw_escape_string }}</span>
-        {%- if alert %}<span class="pos-support-sr-only">{{ 'modules/support/team.waiting_review' | t }}</span>{% endif %}
+        <span class="pos-support-team-count">{{ counts[key] | raw_escape_string }}</span>
       </a>
     {% endfor %}
   </nav>
@@ -69,8 +51,6 @@
       <p class="pos-support-team-empty" data-support-team-empty>{{ empty_title | raw_escape_string }}</p>
     {% else %}
       {% case tab %}
-        {% when 'requests' %}
-          {% render 'modules/support/team/requests_table', rows: data.list.rows, profiles: data.profiles, departments: data.departments %}
         {% when 'invitations' %}
           {% render 'modules/support/team/invites_table', rows: data.list.rows %}
         {% else %}

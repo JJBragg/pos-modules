@@ -328,7 +328,7 @@ test('SET-11 every Settings page and the pages built since 28 Oct: no missing tr
   // signed-out pages, and an invite link that does not work (the generic page)
   const anonymous = await browser.newContext();
   const anon = await anonymous.newPage();
-  for (const url of ['/support-desk/join', '/support-desk/password', '/support-desk/sign-in', '/support-desk/invites/1?token=nope']) {
+  for (const url of ['/support-desk/password', '/support-desk/sign-in', '/support-desk/invites/1?token=nope']) {
     const response = await anon.goto(desk(url));
     if (response!.status() >= 500) problems.push(`${url}: HTTP ${response!.status()}`);
     if ((await anon.locator('body').innerText()).includes('translation missing')) problems.push(`${url}: translation missing`);
@@ -630,41 +630,22 @@ for (const scheme of ['light', 'dark'] as const) {
     await audit(page, 'composer with reply and note');
     await context.close();
 
-    // signed out: join; signed-in non-member: the request-sent page
+    // signed out: sign-in; signed-in non-member: the no-access page
     const anonymous = await browser.newContext({ colorScheme: scheme });
     const anon = await anonymous.newPage();
-    await anon.goto(desk('/support-desk/join'));
-    await audit(anon, '/support-desk/join');
+    await anon.goto(desk('/support-desk/sign-in'));
+    await audit(anon, '/support-desk/sign-in');
     await anonymous.close();
 
-    const email = `${unique('asker')}@e2e.example`;
-    const outsider = createHostUser(email, []);
-    const profileId = profileOf(email);
-    liquid(`{% liquid
-  assign at = 'now' | to_time | strftime: '%Y-%m-%dT%H:%M:%SZ'
-  graphql _ = 'modules/user/profiles/mark_email_verified', id: '${profileId}', email_verified_at: at
-  echo '{}'
-%}`);
-    const asker = await browser.newContext({ colorScheme: scheme });
-    const askerPage = await asker.newPage();
+    const outsider = createHostUser(`${unique('outsider')}@e2e.example`, []);
+    const outsiderContext = await browser.newContext({ colorScheme: scheme });
+    const outsiderPage = await outsiderContext.newPage();
     try {
-      await signIn(askerPage, outsider);
-      await askerPage.goto(desk('/support-desk'));
-      await askerPage.fill('#ra-note', 'E2E A11Y-1 request');
-      await askerPage.locator('form[action="/support-desk/request-access"] button[type=submit]').click();
-      await expect(askerPage).toHaveURL(/\/support-desk\/request-access$/);
-      await audit(askerPage, 'request sent page');
+      await signIn(outsiderPage, outsider);
+      await outsiderPage.goto(desk('/support-desk'));
+      await audit(outsiderPage, 'no-access page');
     } finally {
-      liquid(`{% liquid
-  graphql r = 'modules/support/access_requests/search', profile_id: '${profileId}', limit: 5
-  assign values = { "state": "declined" }
-  function props = 'modules/support/helpers/props', values: values
-  for row in r.records.results
-    graphql _ = 'modules/support/records/update', id: row.id, properties: props
-  endfor
-  echo '{}'
-%}`);
-      await asker.close();
+      await outsiderContext.close();
     }
     expect(problems, problems.join('\n')).toEqual([]);
   });

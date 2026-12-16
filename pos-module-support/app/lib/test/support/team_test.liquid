@@ -102,27 +102,6 @@
   endif
   function contract = 'modules/tests/assertions/true', contract: contract, value: has_editor, field_name: 'editor role holder is a candidate', object: null
 
-  # access request: approve gives the chosen role and departments
-  assign requester = { "email": "requester@example.com", "email_verified_at": null }
-  assign requester.id = 'test-req-' | append: suffix
-  function unconfirmed = 'modules/support/commands/team/request_access', profile: requester, note: 'please'
-  function contract = 'modules/tests/assertions/equal', contract: contract, given: unconfirmed.error, expected: 'modules/support/no_access.unverified', field_name: 'unconfirmed address cannot ask for access'
-  assign requester.email_verified_at = 'now' | to_time
-  function req = 'modules/support/commands/team/request_access', profile: requester, note: 'please'
-  function contract = 'modules/tests/assertions/equal', contract: contract, given: req.valid, expected: true, field_name: 'request created'
-  function dup = 'modules/support/commands/team/request_access', profile: requester, note: 'again'
-  function contract = 'modules/tests/assertions/equal', contract: contract, given: dup.error, expected: 'modules/support/team.errors.request_pending', field_name: 'one pending request'
-  graphql rq = 'modules/support/access_requests/search', profile_id: requester.id, limit: 1
-  graphql d = 'modules/support/departments/search', inbound_local_part: 'testfixtures', limit: 1
-  assign chosen = []
-  assign chosen << d.records.results.first.id
-  function decided = 'modules/support/commands/team/decide_request', request: rq.records.results.first, decision: 'approve', role: 'manager', department_ids: chosen, actor: actor
-  function member = 'modules/support/queries/team_members/find', profile_id: requester.id
-  function contract = 'modules/tests/assertions/equal', contract: contract, given: member.role, expected: 'manager', field_name: 'approved role'
-  function contract = 'modules/tests/assertions/equal', contract: contract, given: member.source, expected: 'request', field_name: 'approved source'
-  graphql _ = 'modules/support/records/update', id: member.id, properties: disabled_props
-  function _ = 'modules/support/commands/team_members/forget'
-
   # the last active admin cannot be disabled or demoted
   graphql admins = 'modules/support/team_members/search', role: 'admin', state: 'active', limit: 2
   if admins.records.total_entries == 1

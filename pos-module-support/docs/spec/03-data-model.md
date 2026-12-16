@@ -256,18 +256,6 @@ properties:
   - { name: invited_by_id, type: string }
 ```
 
-### access_request.yml — "Request access" from a signed-in non-member (D-24)
-```yaml
-name: access_request
-properties:
-  - { name: profile_id, type: string }
-  - { name: note, type: text }                   # optional, max 500 chars
-  - { name: state, type: string }                # pending|approved|declined
-  - { name: decided_by_id, type: string }
-  - { name: decided_at, type: datetime }
-```
-One pending request per profile; a new request within 24 h of a decline is refused.
-
 ### blocked_sender.yml — blocklist (D-27)
 ```yaml
 name: blocked_sender

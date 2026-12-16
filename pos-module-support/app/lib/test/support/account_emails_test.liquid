@@ -6,7 +6,7 @@
   function brand = 'modules/support/helpers/branding'
   assign brand = brand | hash_merge: app_name: 'Harbor <b>City</b>', initial: 'H', logo_url: null
   assign steps = 'First step,Second step' | split: ','
-  assign link = 'https://desk.example.com/support-desk/join/verify?token=abc&email=a%40example.com'
+  assign link = 'https://desk.example.com/support-desk/invites/abc?token=abc&email=a%40example.com'
   capture out
     render 'modules/support/emails/team', brand: brand, heading: 'Confirm <script>x</script>', body: 'Body text', link: link, link_label: 'Confirm my email', steps: steps, expiry: 'Works for 24 hours.', reason: 'Because you signed up.'
   endcapture
@@ -26,7 +26,7 @@
     assign ok = true
   endif
   function contract = 'modules/tests/assertions/equal', contract: contract, given: ok, expected: true, field_name: 'what happens next lists the steps'
-  assign fallback = 'word-break:break-all;">https://desk.example.com/support-desk/join/verify?token=abc' | append: amp | append: 'email='
+  assign fallback = 'word-break:break-all;">https://desk.example.com/support-desk/invites/abc?token=abc' | append: amp | append: 'email='
   assign ok = false
   if out contains fallback
     assign ok = true

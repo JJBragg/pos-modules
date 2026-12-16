@@ -22,7 +22,7 @@
   endunless
 
   assign values = {}
-  assign events = ["new", "assigned", "reply", "mention", "sla_due", "sla_breach", "unassigned", "confirm_wait", "p0", "access_requested"]
+  assign events = ["new", "assigned", "reply", "mention", "sla_due", "sla_breach", "unassigned", "confirm_wait", "p0"]
   case change
   when 'availability'
     assign states = ["available", "away", "off"]

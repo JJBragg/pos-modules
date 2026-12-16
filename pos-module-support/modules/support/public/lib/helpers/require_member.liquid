@@ -26,9 +26,8 @@
     if context.session.original_user_id != blank
       assign impersonated = true
     endif
-    function request_pending = 'modules/support/queries/team/request_pending', profile_id: current_profile.id
     response_status 403
-    render 'modules/support/no_access', member: support_member, current_profile: current_profile, impersonated: impersonated, request_pending: request_pending
+    render 'modules/support/no_access', member: support_member, current_profile: current_profile, impersonated: impersonated
     break
   endif
 

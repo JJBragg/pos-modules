@@ -1,20 +1,16 @@
 {% doc %}
   Profile ids to notify for an event (07 §1).
-  @param {string} event_key - new | assigned | reply | mention | reassigned | sla_due | sla_breach | unassigned | confirm_wait | p0 | access_requested
+  @param {string} event_key - new | assigned | reply | mention | reassigned | sla_due | sla_breach | unassigned | confirm_wait | p0
   @param {object} [ticket] - The ticket
   @param {string[]} [mentioned_ids] - For mention, and the previous assignee for reassigned
 {% enddoc %}
 {% liquid
   function members = 'modules/support/queries/team_members/all_active'
   assign managers = []
-  assign admins = []
   assign department = []
   for member in members
     if member.role == 'manager' or member.role == 'admin'
       assign managers << member.profile_id
-    endif
-    if member.role == 'admin'
-      assign admins << member.profile_id
     endif
     if member.role == 'agent' and member.department_ids contains ticket.department_id
       assign department << member.profile_id
@@ -51,8 +47,6 @@
       endif
     when 'unassigned'
       assign ids = managers
-    when 'access_requested'
-      assign ids = admins
   endcase
   assign ids = ids | uniq | array_compact
   return ids

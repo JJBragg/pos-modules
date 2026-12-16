@@ -4,7 +4,6 @@
   @param {object} [member] - The disabled or invited membership, if any
   @param {object} current_profile - The signed-in profile
   @param {boolean} [impersonated] - An impersonated session (pos-module-user)
-  @param {boolean} [request_pending] - An access request is waiting for an admin
 {% enddoc %}
 <section class="pos-card pos-support-gate" aria-labelledby="pos-support-no-access-title">
   <h1 id="pos-support-no-access-title" class="pos-heading-2">{{ 'modules/support/no_access.title' | t }}</h1>
@@ -19,21 +18,8 @@
     <p>{{ 'modules/support/no_access.disabled' | t }}</p>
   {% elsif member.state == 'invited' %}
     <p>{{ 'modules/support/no_access.invited' | t }}</p>
-  {% elsif request_pending %}
-    <p>{{ 'modules/support/no_access.pending' | t: email: current_profile.email | raw_escape_string }}</p>
-  {% elsif current_profile.email_verified_at == blank %}
-    <p>{{ 'modules/support/no_access.confirm_first' | t: email: current_profile.email | raw_escape_string }}</p>
-    <form action="/support-desk/join/resend" method="post">
-      <input type="hidden" name="authenticity_token" value="{{ context.authenticity_token }}">
-      <button type="submit" class="pos-button pos-button-primary">{% render 'modules/support/icon', name: 'mail', size: 'sm' %}{{ 'modules/support/no_access.send_confirmation' | t }}</button>
-    </form>
   {% else %}
     <p>{{ 'modules/support/no_access.body' | t: email: current_profile.email | raw_escape_string }}</p>
-    <form action="/support-desk/request-access" method="post" class="pos-form pos-support-settings-form">
-      <input type="hidden" name="authenticity_token" value="{{ context.authenticity_token }}">
-      <fieldset><label for="ra-note">{{ 'modules/support/no_access.note' | t }}</label><textarea id="ra-note" name="note" rows="2" maxlength="500"></textarea></fieldset>
-      <button type="submit" class="pos-button pos-button-primary">{{ 'modules/support/no_access.request_access' | t }}</button>
-    </form>
   {% endif %}
   {% render 'modules/support/auth/sign_out_form', email: current_profile.email %}
 </section>

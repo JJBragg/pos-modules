@@ -1,6 +1,6 @@
 {% doc %}
   Routes a Settings → Team form to its command. Returns { valid, error, notice }.
-  @param {object} params - The posted form: op = invite | resend | revoke | resend_expired | remove_orphans | update | approve | decline
+  @param {object} params - The posted form: op = invite | resend | revoke | resend_expired | remove_orphans | update
   @param {object} actor - { id, member }
 {% enddoc %}
 {% liquid
@@ -97,20 +97,6 @@
     assign changes.department_ids = params.department_ids | default: []
     assign changes.on_duty_manager = params.on_duty_manager | default: 'false'
     function r = 'modules/support/commands/team/update_member', member: member, params: changes, actor: actor
-    assign result.valid = r.valid
-    assign result.error = r.error
-  when 'approve', 'decline'
-    if params.request_id == blank
-      assign result.error = 'modules/support/settings.errors.not_found'
-      return result
-    endif
-    graphql found = 'modules/support/access_requests/search', id: params.request_id, limit: 1
-    assign request = found.records.results.first
-    if request == blank
-      assign result.error = 'modules/support/settings.errors.not_found'
-      return result
-    endif
-    function r = 'modules/support/commands/team/decide_request', request: request, decision: params.op, role: params.role, department_ids: params.department_ids, actor: actor
     assign result.valid = r.valid
     assign result.error = r.error
   else

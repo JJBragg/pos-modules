@@ -15,7 +15,6 @@ Consumer `lib/consumers/<event>/notify_agents.liquid` calls `commands/notificati
 | `sla_due` | `support_sla_due_soon` | assignee; unassigned → managers |
 | `sla_breach` | `support_sla_breached` | assignee + managers |
 | `unassigned` | escalation stage `alert` | managers |
-| `access_requested` | `support_access_requested` | support admins |
 | `p0` | `support_ticket_created` with priority p0 | managers + department (Should; plus optional Slack webhook from settings) |
 | `confirm_wait` | `support_confirmation_waiting` (keep-open mode only, once per ticket) | assignee; unassigned → managers |
 

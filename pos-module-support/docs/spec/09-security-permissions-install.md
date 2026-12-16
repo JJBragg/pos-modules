@@ -47,13 +47,13 @@ can = modules/user/helpers/can_do_or_unauthorized, requester: profile, do: <page
 2. `/support-desk/invites/:id` GET checks token digest (constant-time compare), not expired, not accepted, not revoked → set-password form (name, password ≥ 12 chars). POST (CSRF) sets the password with `modules/user/user/update`, marks accepted, membership `active`, creates the session with `modules/user/commands/session/create`, redirects to `/support-desk`. Any failure → the same generic "This invitation link is no longer valid" page.
 3. Resend creates a new token and revokes the old; Revoke cancels the invite and disables the invited membership.
 
-### 1.5 Request access, disable, offboarding
+### 1.5 Disable, offboarding
 
-- Request access: `commands/team/request_access(profile, note)` → `access_request` pending → notify support admins (push + email, event `access_requested`). Approve = choose role + departments → membership `{source: request}`; Decline notifies the requester.
+- There is no request-access or self-service sign-up flow (removed 2026-12, board #12): people join only by invitation. Memberships created earlier by an approved request keep `source: request`.
 - Disable: `state: disabled` takes effect on the next request (the gate reads the record every time); open tickets are re-assigned by least-loaded (06 §2) with reason "previous assignee disabled"; their push subscriptions for the desk are deleted; history keeps their name.
 - The last active admin cannot be disabled or demoted.
-- Settings → Team lists each group on its own tab with a count (`?tab=members|requests|invitations|disabled|noaccount`), each with search, a role filter and server-side paging (10/25/50 rows). An invited person is listed only under Open invitations. "Resend all expired" renews every expired open invite (at most 50 a click); "Without account" → Remove all deletes the memberships whose user was deleted (`commands/team/remove_orphans`; an active one is offboarded first).
-- Every team change writes an audit row in `ticket_event` with blank `ticket_id` and `event_type` `team_invited|team_joined|team_role_changed|team_disabled|team_removed|team_request_*`.
+- Settings → Team lists each group on its own tab with a count (`?tab=members|invitations|disabled|noaccount`), each with search, a role filter and server-side paging (10/25/50 rows). An invited person is listed only under Open invitations. "Resend all expired" renews every expired open invite (at most 50 a click); "Without account" → Remove all deletes the memberships whose user was deleted (`commands/team/remove_orphans`; an active one is offboarded first).
+- Every team change writes an audit row in `ticket_event` with blank `ticket_id` and `event_type` `team_invited|team_joined|team_role_changed|team_disabled|team_removed`.
 
 ### 1.6 Other enforcement
 

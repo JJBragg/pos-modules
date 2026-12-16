@@ -73,33 +73,19 @@ test.describe.serial('access', () => {
     await context.close();
   });
 
-  test('14. a host admin without membership requests access; a support admin approves; the requester gets access and a notification', async ({ browser }) => {
+  test('14. a host admin without membership is told to ask for an invitation; there is no request-to-join flow (#12)', async ({ browser }) => {
     const host = createHostUser(`${unique('editor')}@e2e.example`, ['editor']);
     const context = await browser.newContext();
     const page = await context.newPage();
     await signIn(page, host).catch(() => undefined);
-    await page.goto(desk('/support-desk'));
-    // an unconfirmed address confirms itself first (QA round 2): admins approve an address the requester holds
-    await page.click('form[action="/support-desk/join/resend"] button[type=submit]');
-    const confirmation = await waitForStub((b) => recipients(b).includes(host.email) && contentOf(b).includes('/support-desk/join/verify'));
-    const link = contentOf(confirmation).match(/https:\/\/[^"\s<]+\/support-desk\/join\/verify\?token=[^"\s<]+/)![0];
-    await page.goto(link.replace(/&amp;/g, '&'));
-    await page.fill('#ra-note', 'E2E: please let me in');
-    await page.click('form[action="/support-desk/request-access"] button[type=submit]');
-
-    const admin = await contextFor(browser, users.superadmin);
-    await admin.page.goto(desk('/support-desk/settings/team?tab=requests'));
-    // one table row per request; its fields belong to the row's form (form="…")
-    const row = admin.page.locator('tr[data-support-request]', { hasText: host.email });
-    await choose(admin.page, row.locator('select[name=role]'), 'agent');
-    await expect(row.locator('button[value=approve]')).toBeDisabled();
-    await row.locator(`input[name="department_ids[]"][value="${state().department_id}"]`).check();
-    await row.locator('button[value=approve]').click();
-    await admin.context.close();
-
-    await waitForStub((b) => recipients(b).includes(host.email) && !contentOf(b).includes("/support-desk/join/verify"));
-    await page.goto(desk('/support-desk'));
-    await expect(page.locator('.pos-support-queue')).toBeVisible();
+    const gate = await page.goto(desk('/support-desk'));
+    expect(gate!.status()).toBe(403);
+    await expect(page.locator('#pos-support-no-access-title')).toBeVisible();
+    await expect(page.locator('.pos-support-gate')).toContainText('Ask a support admin to invite you.');
+    await expect(page.locator('form[action="/support-desk/request-access"], form[action="/support-desk/join/resend"]')).toHaveCount(0);
+    for (const url of ['/support-desk/join', '/support-desk/join/verify']) {
+      expect((await page.request.get(desk(url), { maxRedirects: 0 })).status(), url).toBe(404);
+    }
     await context.close();
   });
 });

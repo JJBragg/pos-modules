@@ -174,6 +174,7 @@ en:
     submit: Sign in
     forgot: Forgot your password?
     invalid: The email or password is not correct.
+    invite_only: New to the support team? Ask a support admin to invite you.
   password:
     title: Reset your password
     lede: Enter your work email and we'll send you a link to set a new password.
@@ -197,39 +198,11 @@ en:
     again: Email me a new link
   no_access:
     title: You don't have access to Support
-    body: "You're signed in as %{email}, but you're not on the support team. Request access below or ask a support admin to add you."
-    note: Note for the admins (optional)
-    request_access: Request access
+    body: "You're signed in as %{email}, but you're not on the support team. Ask a support admin to invite you."
     disabled: Your access to Support has been turned off. Ask a support admin if you need it back.
     invited: You've been invited. Use the link in your invitation email to join.
-    pending: "Your request to join (as %{email}) is waiting for a support admin. You'll get an email when they decide."
-    confirm_first: "Before you can ask for access, confirm that %{email} is your address. We'll email you a link."
-    send_confirmation: Email me a confirmation link
-    unverified: Confirm your email address before asking for access.
     impersonated: You're impersonating another user. The support desk can't be used while impersonating.
     stop_impersonating: Stop impersonating
-  join:
-    title: Request to join Support
-    lede: Create your account. After you confirm your email, a support admin decides whether you get access.
-    submit: Create account
-    no_account: New to the support team?
-    link: Request to join
-    have_account: Already have an account?
-    sent_title: Check your email
-    sent: We've emailed you a link. Open it to confirm your address, then ask for access. If you already had an account, the email explains how to sign in.
-    expired: Confirmation links work for 24 hours. Sign in and ask for a new one.
-    email_heading: "Confirm your email for %{brand} Support"
-    email_body: "Thanks for signing up. Confirm that this address is yours so you can ask for access to %{brand} Support."
-    email_button: Confirm my email
-    email_steps:
-      confirm: Confirm your email with the button below.
-      request: Sign in and ask for access to the support desk.
-      decide: A support admin approves or declines your request.
-      notify: We'll email you as soon as they decide.
-    email_expiry: The link works for 24 hours. After that, sign in and ask for a new one.
-    email_reason: "You're getting this email because someone signed up for %{brand} Support with this address. If it wasn't you, ignore it: nobody can ask for access with this address until it is confirmed."
-    errors:
-      name: Enter your name.
   forbidden:
     title: You can't open this page
     body: Your support role doesn't include this page.
@@ -241,15 +214,9 @@ en:
     tabs_label: Team lists
     tabs:
       members: Members
-      requests: Access requests
       invitations: Open invitations
       disabled: Disabled
       noaccount: Without account
-    waiting_review: waiting for review
-    banner_one: 1 person is asking to join the team.
-    banner_many: "%{count} people are asking to join the team."
-    banner_help: Choose their role and departments before they get access.
-    review_requests: Review requests
     search: Search by name or email
     search_placeholder: Search name or email
     search_button: Search
@@ -266,13 +233,11 @@ en:
     remove_orphans: "Remove all %{count}"
     remove_orphans_confirm: "Remove all %{count} memberships without an account? This can't be undone."
     notes:
-      requests: People who asked to join. Pick a role and departments, then approve or decline.
       invitations: Invitations are valid for 7 days. Expired ones can be resent or revoked.
       disabled: Disabled members can't sign in or receive tickets. Open Edit and set the state to Active to enable someone again.
       noaccount: These memberships belong to user accounts that were deleted. Nobody can use them, so they're safe to remove.
     empty:
       members: No members yet.
-      requests: No access requests are waiting.
       invitations: No open invitations.
       disabled: No disabled members.
       noaccount: No memberships without an account.
@@ -284,19 +249,11 @@ en:
     page_n: "Page %{page}"
     previous_page: Previous page
     next_page: Next page
-    requester: Requester
-    decision: Decision
     actions: Actions
-    role_for: "Role for %{name}"
-    departments_for: "Departments for %{name}"
-    choose_department: Choose at least one department to approve.
     admin_departments: Admins see every department.
     or_invite: or invite by email
     close: Close
     cancel: Cancel
-    approve: Approve
-    decline: Decline
-    decline_confirm: Decline this access request?
     role: Role
     departments: Departments
     departments_agent: An agent sees only tickets in these departments and is auto-assigned tickets from them.
@@ -329,8 +286,6 @@ en:
     invite_other_account: "You're signed in as %{email}, but this invitation is for %{invited}. Sign out, then sign in to the invited account."
     invite_join_help: "Join the support team as %{invited}."
     sign_in: Sign in
-    request_sent: Request sent
-    request_sent_help: The support admins have been told. You'll get an email when they decide.
     reassigned_disabled: "re-assigned: previous assignee disabled"
     invited_last_name: (invited)
     roles:
@@ -363,16 +318,6 @@ en:
       invite_body_existing: Open the link while signed in to your account with this address to join.
       invite_expiry: The link works for 7 days. After that, ask a support admin to send a new one.
       invite_reason: "You're getting this email because a %{brand} Support admin invited this address to the support team. If you weren't expecting it, you can ignore it."
-      request_reason: "You're getting this email because you're an admin of %{brand} Support."
-      decided_reason: "You're getting this email because you asked for access to %{brand} Support."
-      open_desk: Open the support desk
-      request_heading: "%{name} asks for access to Support"
-      request_body: "%{email} would like to join the support team."
-      review: Review the request
-      approved_heading: "Your access to %{brand} Support is approved"
-      approved_body: Sign in to start working on tickets.
-      declined_heading: "Your request for %{brand} Support was declined"
-      declined_body: Ask a support admin if you think this is a mistake.
     errors:
       already_member: is already on the support team
       already_member_message: This person is already on the support team.
@@ -385,10 +330,6 @@ en:
       rate: Too many invitations in the last hour. Try again later.
       last_admin: The last active admin can't be disabled or demoted.
       password: Use at least 12 characters.
-      request_member: You already have a support account.
-      request_pending: Your request is waiting for an admin.
-      request_recent: Your last request was declined less than a day ago.
-      request_decided: That request was already decided.
       none_expired: No invitation has expired.
   contacts:
     tickets: Tickets
@@ -811,7 +752,6 @@ en:
     sla_breach: "SLA breached · %{priority}"
     unassigned: "Ticket waiting for an agent · %{priority}"
     confirm_wait: "Confirmation period ended"
-    access_requested: "Someone asked for access to Support"
     open_ticket: Open ticket
     footer: You get this because of your support desk notification settings.
   pwa:

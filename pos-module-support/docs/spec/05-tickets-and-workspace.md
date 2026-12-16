@@ -30,7 +30,7 @@ Each is `lib/commands/<resource>/<action>.liquid` with `build.liquid` and `check
 | `settings/*` | per section | not `support.settings.manage` | | — |
 | `blocklist/add` | value, kind, reason, actor | not admin; invalid address/domain; free-mail domain as `kind: domain` needs confirmation; duplicate | `blocked_sender` | — |
 | `blocklist/remove` | id, actor | not admin | delete row; clear `contact.blocked` for an address | — |
-| `team/invite`, `team/accept_invite`, `team/request_access`, `team/decide_request`, `team/update_member`, `team/disable` | see 09 §1 | see 09 §1 | `team_member`, `team_invite`, `access_request` | `support_team_changed` |
+| `team/invite`, `team/accept_invite`, `team/update_member`, `team/disable` | see 09 §1 | see 09 §1 | `team_member`, `team_invite` | `support_team_changed` |
 
 Events are validated by `lib/events/<name>.liquid` and carry ids only (`ticket_id`, `message_id`, `actor_id`), never bodies.
 
