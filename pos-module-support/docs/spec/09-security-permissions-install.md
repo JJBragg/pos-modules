@@ -52,6 +52,7 @@ can = modules/user/helpers/can_do_or_unauthorized, requester: profile, do: <page
 - There is no request-access or self-service sign-up flow (removed 2026-12, board #12): people join only by invitation. Memberships created earlier by an approved request keep `source: request`.
 - Disable: `state: disabled` takes effect on the next request (the gate reads the record every time); open tickets are re-assigned by least-loaded (06 §2) with reason "previous assignee disabled"; their push subscriptions for the desk are deleted; history keeps their name.
 - The last active admin cannot be disabled or demoted.
+- An active agent or manager needs at least one department: `team/invite` and `team/update_member` refuse otherwise (`team.errors.departments_required`), whatever the browser sent (#17). Admins need none; disabling needs none.
 - Settings → Team lists each group on its own tab with a count (`?tab=members|invitations|disabled|noaccount`), each with search, a role filter and server-side paging (10/25/50 rows). An invited person is listed only under Open invitations. "Resend all expired" renews every expired open invite (at most 50 a click); "Without account" → Remove all deletes the memberships whose user was deleted (`commands/team/remove_orphans`; an active one is offboarded first).
 - Every team change writes an audit row in `ticket_event` with blank `ticket_id` and `event_type` `team_invited|team_joined|team_role_changed|team_disabled|team_removed`.
 

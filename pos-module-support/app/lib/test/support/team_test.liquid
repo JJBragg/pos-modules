@@ -29,7 +29,11 @@
   assign email = 'invitee-' | append: suffix | append: '@example.com'
   assign departments = []
   function no_department = 'modules/support/commands/team/invite', email: email, role: 'agent', department_ids: departments, actor: actor
-  function contract = 'modules/tests/assertions/equal', contract: contract, given: no_department.error, expected: 'modules/support/team.errors.agent_departments', field_name: 'agent needs a department'
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: no_department.error, expected: 'modules/support/team.errors.departments_required', field_name: 'agent needs a department'
+  # #17: a manager needs one too, on the server and not only in the browser
+  assign manager_email = 'manager-invitee-' | append: suffix | append: '@example.com'
+  function manager_no_department = 'modules/support/commands/team/invite', email: manager_email, role: 'manager', department_ids: departments, actor: actor
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: manager_no_department.error, expected: 'modules/support/team.errors.departments_required', field_name: 'invite: manager needs a department'
   graphql fd = 'modules/support/departments/search', inbound_local_part: 'testfixtures', limit: 1
   assign departments << fd.records.results.first.id
   function invited = 'modules/support/commands/team/invite', email: email, role: 'agent', department_ids: departments, actor: actor
@@ -101,6 +105,31 @@
     assign has_editor = true
   endif
   function contract = 'modules/tests/assertions/true', contract: contract, value: has_editor, field_name: 'editor role holder is a candidate', object: null
+
+  # #17: an active manager (or agent) keeps at least one department when edited
+  assign object = { "role": "manager", "state": "active", "source": "invite", "availability": "away" }
+  assign object.profile_id = 'test-manager-' | append: suffix
+  assign object.department_ids = departments
+  function manager = 'modules/support/commands/team_members/create', object: object
+  assign no_departments = []
+  assign params = { "role": "manager", "department_ids": null }
+  assign params.department_ids = no_departments
+  function emptied = 'modules/support/commands/team/update_member', member: manager, params: params, actor: actor
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: emptied.error, expected: 'modules/support/team.errors.departments_required', field_name: 'update: manager cannot lose every department'
+  function kept = 'modules/support/queries/team_members/find', profile_id: manager.profile_id
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: kept.department_ids.size, expected: 1, field_name: 'refused update changes nothing'
+  assign params = { "role": "agent", "department_ids": null }
+  assign params.department_ids = no_departments
+  function to_agent = 'modules/support/commands/team/update_member', member: manager, params: params, actor: actor
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: to_agent.error, expected: 'modules/support/team.errors.departments_required', field_name: 'update: agent cannot lose every department'
+  assign params = { "role": "manager", "job_title": "Lead" }
+  function titled = 'modules/support/commands/team/update_member', member: manager, params: params, actor: actor
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: titled.valid, expected: true, field_name: 'update without department_ids keeps the stored ones'
+  assign params = { "state": "disabled", "department_ids": null }
+  assign params.department_ids = no_departments
+  function manager_disabled = 'modules/support/commands/team/update_member', member: manager, params: params, actor: actor
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: manager_disabled.valid, expected: true, field_name: 'disabling needs no department'
+  function _ = 'modules/support/commands/team_members/forget'
 
   # the last active admin cannot be disabled or demoted
   graphql admins = 'modules/support/team_members/search', role: 'admin', state: 'active', limit: 2

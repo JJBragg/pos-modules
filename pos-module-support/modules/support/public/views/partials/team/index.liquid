@@ -5,6 +5,7 @@
   form opens above the list.
   @param {object} data - From queries/team/page_data
   @param {boolean} [open_add] - Show the add panel open (a refused add came back)
+  @param {object} [refused] - A refused add or edit: op, error and the values that were sent
 {% enddoc %}
 {% liquid
   assign tab = data.tab
@@ -32,7 +33,13 @@
   </nav>
 
   {% if data.edit %}
-    {% render 'modules/support/team/edit_form', member: data.edit, person: data.profiles[data.edit.profile_id], departments: data.departments, tab: tab %}
+    {% liquid
+      assign edit_refused = null
+      if refused.op == 'update' and refused.member_id == data.edit.id
+        assign edit_refused = refused
+      endif
+    %}
+    {% render 'modules/support/team/edit_form', member: data.edit, person: data.profiles[data.edit.profile_id], departments: data.departments, tab: tab, refused: edit_refused %}
   {% endif %}
 
   <section class="pos-support-team-panel" aria-labelledby="tm-list-title">
@@ -60,5 +67,11 @@
     {% endif %}
   </section>
 
-  {% render 'modules/support/team/add_panel', candidates: data.candidates, departments: data.departments, tab: tab, open: open_add %}
+  {% liquid
+    assign add_refused = null
+    if refused.op == 'invite'
+      assign add_refused = refused
+    endif
+  %}
+  {% render 'modules/support/team/add_panel', candidates: data.candidates, departments: data.departments, tab: tab, open: open_add, refused: add_refused %}
 </div>

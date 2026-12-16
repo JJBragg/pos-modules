@@ -322,7 +322,7 @@ en:
       already_member: is already on the support team
       already_member_message: This person is already on the support team.
       invite_closed: This invitation was already accepted or revoked. Send a new one instead.
-      agent_departments: Choose at least one department for an agent, or they will see no tickets.
+      departments_required: Choose at least one department for an agent or a manager. Agents see only those departments' tickets, and managers are auto-assigned tickets from them.
       not_allowed: Only a support admin can change the team.
       role: Choose agent, manager or admin.
       state: Choose active or disabled.

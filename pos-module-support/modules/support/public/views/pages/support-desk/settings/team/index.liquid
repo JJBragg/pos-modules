@@ -16,5 +16,13 @@ metadata:
   if p.add == '1'
     assign open_add = true
   endif
-  render 'modules/support/team/index', data: data, open_add: open_add
+  # a refused add or edit (save.liquid): what was typed and why, shown once
+  function refused = 'modules/core/commands/session/get', key: 'support_team_refused', clear: null
+  if refused != blank
+    function _ = 'modules/core/commands/session/clear', key: 'support_team_refused'
+    if refused.op == 'invite'
+      assign open_add = true
+    endif
+  endif
+  render 'modules/support/team/index', data: data, open_add: open_add, refused: refused
 %}

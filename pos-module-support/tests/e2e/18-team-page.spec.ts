@@ -60,6 +60,35 @@ test.describe.serial('team page', () => {
     await context.close();
   });
 
+  test('T6. a manager with no department is refused on the form itself, keeping what was typed (#17)', async ({ browser }) => {
+    const { context, page } = await contextFor(browser, users.superadmin);
+    await page.goto(desk('/support-desk/settings/team'));
+    await page.click('[data-support-dialog-open="tm-add-panel"]');
+    const email = `t6-manager-${Date.now()}@e2e.example`;
+    await page.fill('#tm-email', email);
+    await choose(page, '#tm-new-role', 'manager');
+    await page.click('form:has(#tm-email) button[type=submit]:not([formmethod])');
+    await expect(page).toHaveURL(/add=1/);
+    await expect(page.locator('#tm-add-error')).toContainText('Choose at least one department');
+    await expect(page.locator('#tm-email')).toHaveValue(email);
+    await expect(page.locator('#tm-new-role')).toHaveValue('manager');
+    // once only: a reload shows the empty form
+    await page.goto(desk('/support-desk/settings/team?add=1'));
+    await expect(page.locator('#tm-add-error')).toHaveCount(0);
+
+    // the edit form: a member made manager with every department unticked
+    await page.goto(desk('/support-desk/settings/team?role=agent'));
+    await page.locator('a[href*="&edit="]').first().click();
+    await choose(page, '#tm-role', 'manager');
+    for (const box of await page.locator('#tm-edit-section input[name="department_ids[]"]:checked').all()) await box.uncheck();
+    await page.click('#tm-edit-section button[type=submit]');
+    await expect(page).toHaveURL(/edit=.+#tm-edit-section$/);
+    await expect(page.locator('#tm-edit-error')).toContainText('Choose at least one department');
+    await expect(page.locator('#tm-role')).toHaveValue('manager');
+    await expect(page.locator('#tm-edit-section input[name="department_ids[]"]:checked')).toHaveCount(0);
+    await context.close();
+  });
+
   test('T5. open invitations: status pills in words, and the All / Pending / Expired filter', async ({ browser }) => {
     const { context, page } = await contextFor(browser, users.superadmin);
     await page.goto(desk('/support-desk/settings/team?tab=invitations'));

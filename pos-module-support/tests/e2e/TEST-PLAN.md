@@ -488,8 +488,8 @@ Steps: Settings → Team: tabs, counts, paging, search, role filter, Add or invi
 Expected:
 - [ ] Tabs with counts (Members, Open invitations, Disabled, Without account); unknown tab opens Members.
 - [ ] Paging 10/25/50 kept in page links; search and role filter.
-- [ ] Add or invite: side panel with focus inside, Escape closes and focus returns; agent with no department warned; already-member and capitals handled; array/hash values give no 500.
-- [ ] Edit opens in view; admin role hides departments; availability shown; orphaned memberships edit with a name; Remove all deletes orphans (offboards active ones).
+- [ ] Add or invite: side panel with focus inside, Escape closes and focus returns; an agent or manager with no department is refused by the server (#17); already-member and capitals handled; array/hash values give no 500.
+- [ ] Edit opens in view; admin role hides departments; saving an active agent or manager with no department is refused (#17), disabling them is not; availability shown; orphaned memberships edit with a name; Remove all deletes orphans (offboards active ones).
 - [ ] Agent alerts page (admin view): titled "Alerts for <name>", reset to defaults, no critical axe issues.
 - [ ] Nothing centre-aligned; no "translation missing" for unknown sources.
 Validation:
