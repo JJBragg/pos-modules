@@ -229,7 +229,8 @@ Old IDs: —
 Steps: trigger a password reset, team invite, an acknowledgement and an agent alert; read the stub bodies.
 Expected:
 - [ ] Account emails use the branded frame: brand bar with the escaped brand name, heading, "What happens next" steps, button plus plain fallback link, expiry, reason footer; table layout for Gmail/Outlook; a plain-text part that is not HTML-escaped.
-- [ ] Customer and agent emails carry the brand name and sender name from branding.
+- [ ] Customer and agent emails carry the brand name and sender name from branding; agent alerts use the branded frame (brand bar, Open ticket button, fallback link, settings footer) (#20).
+- [ ] The logo in the frame has `width="140"` and no height attribute, so Outlook desktop shows it at that width in its own proportions (#20).
 - [ ] Rendering in real clients: EML-12.
 Validation:
 - E2E 18-ux-review › U1.
@@ -922,7 +923,7 @@ Expected:
 - [ ] Account emails (DES-8) render with the brand frame.
 Validation:
 - Manual: `tests/manual/mail-clients.md`, filling its Results table
-- Needs: real SendGrid account and DNS; mailboxes in Gmail (web + Android/iOS app), Outlook.com, Outlook desktop on Windows, Apple Mail on macOS and iOS
+- Needs: real SendGrid account and DNS; mailboxes in Gmail (web + Android/iOS app), Outlook.com, Outlook desktop on Windows, Apple Mail on macOS and iOS. Nobody on the team has Outlook desktop (16 Dec): check the account emails and an agent alert there with a free trial of an email preview service (e.g. Litmus or Email on Acid) instead.
 
 ### EML-13 · Real provider end to end on the go-live installation
 Old IDs: —

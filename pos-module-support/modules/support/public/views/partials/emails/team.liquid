@@ -1,10 +1,10 @@
 {% doc %}
-  The branded frame of account and team emails (password reset,
-  invite): brand bar (logo, or the
-  initial in the brand colour, and the app name), heading, body, optional
-  "What happens next" steps, button with a plain fallback link, expiry, and
-  a footer saying why the person got it. Table layout and inline CSS only, so
-  Gmail and Outlook render it; helpers/team/email_text builds the text part.
+  The branded frame of account, team and agent alert emails (password
+  reset, invite, alerts): brand bar (logo, or the initial in the brand
+  colour, and the app name), heading, body, optional "What happens next"
+  steps, button with a plain fallback link, expiry, and a footer saying why
+  the person got it. Table layout and inline CSS only, so Gmail and Outlook
+  render it; helpers/team/email_text builds the text part.
   @param {object} brand - From helpers/branding
   @param {string} heading - Heading line
   @param {string} body - Paragraph
@@ -51,9 +51,10 @@
                 <table role="presentation" cellpadding="0" cellspacing="0" border="0">
                   <tr>
                     {% if logo %}
-                      {% # the logo's proportions are unknown: a fixed width would stretch it in Outlook %}
+                      {% # Outlook desktop ignores CSS sizes and shows an image at its own size unless the width attribute is set (#20). %}
+                      {% # Only the width is fixed: with no height attribute every client keeps the logo's proportions. %}
                       {% # platformos-check-disable ImgWidthAndHeight %}
-                      <td style="vertical-align:middle;"><img src="{{ logo | raw_escape_string }}" alt="{{ brand.app_name | raw_escape_string }}" height="28" style="display:block;height:28px;width:auto;max-width:180px;border:0;"></td>
+                      <td style="vertical-align:middle;"><img src="{{ logo | raw_escape_string }}" alt="{{ brand.app_name | raw_escape_string }}" width="140" style="display:block;width:140px;max-width:140px;height:auto;border:0;"></td>
                       {% # platformos-check-enable ImgWidthAndHeight %}
                     {% else %}
                       <td width="32" height="32" align="center" style="width:32px;height:32px;background-color:{{ accent | raw_escape_string }};border-radius:6px;color:#ffffff;font-family:{{ font | raw_escape_string }};font-size:16px;font-weight:bold;line-height:32px;">{{ brand.initial | raw_escape_string }}</td>

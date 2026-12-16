@@ -49,6 +49,37 @@
   assign ok = plain | matches: 'getting this email from Harbor'
   function contract = 'modules/tests/assertions/equal', contract: contract, given: ok, expected: true, field_name: 'generic reason when none is given'
 
+  # #20: the logo has a fixed width attribute (Outlook desktop ignores CSS sizes) and no height, so it keeps its proportions
+  assign logo_brand = brand | hash_merge: logo_url: 'https://cdn.example.com/logo.png'
+  capture with_logo
+    render 'modules/support/emails/team', brand: logo_brand, heading: 'Logo', body: 'Body', link: null, link_label: null, steps: null, expiry: null, reason: null
+  endcapture
+  assign ok = with_logo | matches: '<img src="https://cdn.example.com/logo.png"[^>]* width="140"'
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: ok, expected: true, field_name: 'logo has a fixed width attribute'
+  assign ok = with_logo | matches: '<img[^>]* height="'
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: ok, expected: false, field_name: 'logo has no height attribute'
+
+  # #20: the agent alert uses the same branded frame, with the settings footer
+  assign alert = { "title": "Ticket assigned to you · P2", "body": "#123 Printer <on fire>", "url": "https://desk.example.com/support-desk/tickets/9" }
+  capture alert_html
+    render 'modules/support/emails/agent_alert', message: alert, brand: brand
+  endcapture
+  assign footer = 'modules/support/notifications.footer' | t
+  assign open_label = 'modules/support/notifications.open_ticket' | t
+  assign ok = false
+  if alert_html contains '<table role="presentation"' and alert_html contains 'Harbor &lt;b&gt;City' and alert_html contains footer and alert_html contains open_label and alert_html contains 'word-break:break-all;">https://desk.example.com/support-desk/tickets/9'
+    assign ok = true
+  endif
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: ok, expected: true, field_name: 'agent alert: brand bar, button, fallback link and settings footer'
+  assign ok = alert_html | matches: '<on fire>'
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: ok, expected: false, field_name: 'agent alert: text is escaped'
+  assign no_link = { "title": "Confirmation period ended", "body": "#5 Old ticket", "url": null }
+  capture alert_plain
+    render 'modules/support/emails/agent_alert', message: no_link, brand: brand
+  endcapture
+  assign ok = alert_plain | matches: '<a href='
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: ok, expected: false, field_name: 'agent alert without a URL has no button'
+
   # the text part carries the same content, unescaped
   function text = 'modules/support/helpers/team/email_text', brand: brand, heading: 'Confirm', body: 'Body text', steps: steps, link: link, link_label: 'Confirm my email', expiry: 'Works for 24 hours.', reason: 'Because you signed up.'
   assign ok = false
@@ -59,7 +90,7 @@
   assign ok = text | matches: '&amp;'
   function contract = 'modules/tests/assertions/equal', contract: contract, given: ok, expected: false, field_name: 'text part is not HTML-escaped'
 
-  # the no-access and request-sent pages say which account is signed in
+  # the no-access page says which account is signed in
   capture signout
     render 'modules/support/auth/sign_out_form', email: 'joan<x>@example.com'
   endcapture
