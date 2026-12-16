@@ -80,8 +80,9 @@ test('N4. without JavaScript, a note on its own keeps the preselected status (#1
   const { context, page } = await contextFor(browser, users.superadmin, { javaScriptEnabled: false });
   await page.goto(desk(`/support-desk/tickets/${ticket.id}`));
   await page.fill('#pos-support-note', 'E2E N4 no script');
-  await page.locator('[data-support-composer] button[type=submit]').click();
-  await expect(page.locator('body')).toContainText('Note saved.');
+  await Promise.all([page.waitForNavigation(), page.locator('[data-support-composer] button[type=submit]').click()]);
+  // the flash is shown by the script, so check the timeline: the note is there
+  await expect(page.locator('main')).toContainText('E2E N4 no script');
   expect(ticketField(ticket.id, 'status_id')).toBe(before);
   await context.close();
 });
