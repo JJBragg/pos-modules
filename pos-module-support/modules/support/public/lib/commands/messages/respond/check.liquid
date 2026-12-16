@@ -1,6 +1,7 @@
 {% doc %}
   At least one part is needed; a reply must pass create_reply/check
-  (attachment size) before anything is stored.
+  (attachment size) before anything is stored. Files without a reply are
+  refused, not dropped: nothing is saved and the agent is told why.
   @param {object} object - From respond/build
 {% enddoc %}
 {% liquid
@@ -8,6 +9,9 @@
   if object.has_reply == false and object.has_note == false
     assign c.valid = false
     assign c.errors.body = 'modules/support/tickets.errors.blank_body'
+  elsif object.has_reply == false and object.has_files
+    assign c.valid = false
+    assign c.errors.attachments = 'modules/support/ticket.files_need_reply'
   elsif object.has_reply
     function reply = 'modules/support/commands/messages/create_reply/check', object: object.reply
     assign object.reply = reply

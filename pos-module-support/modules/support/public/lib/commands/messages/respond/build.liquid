@@ -6,11 +6,12 @@
   @param {string} [note_html] - Internal note HTML
   @param {string[]} [cc_emails] - Extra recipients of the reply
   @param {string} [then_status_key] - Status after sending
+  @param {boolean} [status_picked] - The agent chose then_status_key; a note on its own applies only a status the agent chose
   @param {object[]} [attachments] - Files of the reply
   @param {object} actor - { type, id, member }
 {% enddoc %}
 {% liquid
-  assign object = { "ticket": null, "actor": null, "then_status_key": null, "reply": null, "note_html": null, "has_reply": false, "has_note": false }
+  assign object = { "ticket": null, "actor": null, "then_status_key": null, "reply": null, "note_html": null, "has_reply": false, "has_note": false, "has_files": false }
   assign object.ticket = ticket
   assign object.actor = actor
   assign object.then_status_key = then_status_key
@@ -27,6 +28,15 @@
   if note_text != blank
     assign object.has_note = true
     assign object.note_html = clean_note
+  endif
+  # files are sent with the email reply; respond/check refuses them without one
+  if attachments.size > 0
+    assign object.has_files = true
+  endif
+  # the status is preselected for a reply: a note on its own keeps the
+  # ticket's status unless the agent picked one
+  if object.has_reply == false and status_picked != true
+    assign object.then_status_key = null
   endif
   return object
 %}

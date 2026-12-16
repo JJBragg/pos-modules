@@ -13,8 +13,23 @@
   graphql before = 'modules/support/messages/search', ticket_id: f.ticket.id, limit: 50
   function contract = 'modules/tests/assertions/equal', contract: contract, given: before.records.total_entries, expected: 0, field_name: 'nothing stored when refused'
 
-  # a note on its own applies the status choice and is not tied to a reply
-  function only_note = 'modules/support/commands/messages/respond', ticket: f.ticket, reply_html: '', note_html: '<p>team only</p>', cc_emails: null, then_status_key: 'customer', attachments: null, actor: f.actor
+  # files without a reply are refused, not dropped (pos-modules-issues #102)
+  assign file = { "filename": "log.txt", "content_type": "text/plain", "content_base64": "aGVsbG8=" }
+  assign files = []
+  assign files << file
+  function files_only = 'modules/support/commands/messages/respond', ticket: f.ticket, reply_html: '<p> </p>', note_html: '<p>see the log</p>', cc_emails: null, then_status_key: null, status_picked: false, attachments: files, actor: f.actor
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: files_only.valid, expected: false, field_name: 'files without a reply refused'
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: files_only.errors.attachments, expected: 'modules/support/ticket.files_need_reply', field_name: 'files need a reply error'
+  graphql after_files = 'modules/support/messages/search', ticket_id: f.ticket.id, limit: 50
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: after_files.records.total_entries, expected: 0, field_name: 'note not stored when its files are refused'
+
+  # a note on its own ignores the status preselected for the reply (pos-modules-issues #101)
+  function kept = 'modules/support/commands/messages/respond', ticket: f.ticket, reply_html: '', note_html: '<p>just a note</p>', cc_emails: null, then_status_key: 'progress', status_picked: false, attachments: null, actor: f.actor
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: kept.valid, expected: true, field_name: 'unpicked note valid'
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: kept.ticket.status_id, expected: f.ticket.status_id, field_name: 'note keeps the status the agent did not pick'
+
+  # a note on its own applies a status the agent picked and is not tied to a reply
+  function only_note = 'modules/support/commands/messages/respond', ticket: kept.ticket, reply_html: '', note_html: '<p>team only</p>', cc_emails: null, then_status_key: 'customer', status_picked: true, attachments: null, actor: f.actor
   function contract = 'modules/tests/assertions/equal', contract: contract, given: only_note.valid, expected: true, field_name: 'note only valid'
   function contract = 'modules/tests/assertions/blank', contract: contract, object: only_note, field_name: 'reply'
   function contract = 'modules/tests/assertions/equal', contract: contract, given: only_note.note.visibility, expected: 'internal', field_name: 'note only is internal'

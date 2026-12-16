@@ -29,7 +29,7 @@ metadata:
   assign actor.member = member
   # the composer posts an email reply (body), an internal note (note) or both;
   # a blank part is left out. mode=note posts the body as a note (older forms)
-  function form = 'modules/support/helpers/text_params', params: context.params, names: 'body,note,mode,cc,then_status,return_to,seen_message_id,acknowledged'
+  function form = 'modules/support/helpers/text_params', params: context.params, names: 'body,note,mode,cc,then_status,then_status_picked,then_status_default,return_to,seen_message_id,acknowledged'
   assign reply_text = form.body
   assign note_text = form.note
   if form.mode == 'note' and note_text == blank
@@ -56,7 +56,13 @@ metadata:
         assign attachments << file
       endif
     endfor
-    function result = 'modules/support/commands/messages/respond', ticket: ticket, reply_html: reply_html, note_html: note_html, cc_emails: cc_emails, then_status_key: form.then_status, attachments: attachments, actor: actor
+    # the composer preselects a status for the reply; the browser marks a
+    # status the agent chose, and without the script a changed choice counts
+    assign status_picked = false
+    if form.then_status_picked == '1' or form.then_status != form.then_status_default
+      assign status_picked = true
+    endif
+    function result = 'modules/support/commands/messages/respond', ticket: ticket, reply_html: reply_html, note_html: note_html, cc_emails: cc_emails, then_status_key: form.then_status, status_picked: status_picked, attachments: attachments, actor: actor
   endif
 
   if result.valid

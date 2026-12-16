@@ -567,6 +567,7 @@ en:
     unsaved: You have an unsent reply.
     attach_too_large: Attachments are limited to 10 MB in total.
     attach_unreadable: A file could not be read, so nothing was sent. Choose the files again, or remove them.
+    files_need_reply: Files are sent with the email reply, so nothing was saved. Write the reply to send them, or remove the files to save only the note.
     from: From
     to: To
     body_placeholder: Write your reply…

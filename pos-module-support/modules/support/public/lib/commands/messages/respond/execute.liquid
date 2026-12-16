@@ -1,7 +1,8 @@
 {% doc %}
   Creates the reply (create_reply/execute: stored, emailed in the
   background, status changed), then the note with sent_with_id pointing at
-  the reply. A note on its own changes the status itself.
+  the reply. A note on its own changes the status itself, only when the
+  agent picked one (respond/build clears the preselected one).
   Returns { reply, note, ticket }.
   @param {object} object - From respond/check, valid
 {% enddoc %}

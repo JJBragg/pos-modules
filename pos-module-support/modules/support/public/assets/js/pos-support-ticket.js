@@ -32,14 +32,26 @@
   });
   const isOpen = (name) => Boolean(parts[name]) && !parts[name].el.hidden;
 
+  // The email is part of the submit when its part is open and has text. With
+  // a note open, an empty reply is left out (the server does the same), so
+  // the label, the status and the files follow the text, not the open part.
+  const replyCounts = () => isOpen('reply') && (!isOpen('note') || body.value.trim() !== '');
+
   // "Then set status" starts on the server's choice for a reply; a note on its
-  // own keeps the status unless the agent picks one
+  // own keeps the status unless the agent picks one (the server checks
+  // then_status_picked too)
   const statusDefault = thenStatus ? thenStatus.value : '';
+  const pickedField = form.querySelector('[data-support-status-picked]');
   let statusPicked = false;
-  if (thenStatus) thenStatus.addEventListener('change', () => { statusPicked = true; });
+  if (thenStatus) {
+    thenStatus.addEventListener('change', () => {
+      statusPicked = true;
+      if (pickedField) pickedField.value = '1';
+    });
+  }
 
   const labelFor = () => {
-    const reply = isOpen('reply');
+    const reply = replyCounts();
     const withNote = isOpen('note');
     if (reply && withNote) return form.dataset.labelBoth;
     if (reply) return form.dataset.labelReply;
@@ -53,8 +65,9 @@
       if (sendLabel) sendLabel.textContent = labelFor();
       send.disabled = !reply && !isOpen('note');
     }
-    if (thenStatus && !statusPicked) thenStatus.value = reply ? statusDefault : '';
+    if (thenStatus && !statusPicked) thenStatus.value = replyCounts() ? statusDefault : '';
   };
+  if (body) body.addEventListener('input', sync);
   const setOpen = (name, open, focus) => {
     const part = parts[name];
     if (!part) return;
@@ -112,6 +125,7 @@
       const option = saved.selectedOptions[0];
       if (option && option.dataset.text) {
         body.value = body.value ? body.value + '\n\n' + option.dataset.text : option.dataset.text;
+        sync();
         body.focus();
       }
       saved.value = '';
@@ -216,7 +230,7 @@
   }
 
   // one submission only; wait until the attachments are read. Files belong to
-  // the email: with the reply removed they are not posted.
+  // the email: without a reply they are refused, never dropped silently.
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
     if (submitting || (!isOpen('reply') && !isOpen('note'))) return;
@@ -235,7 +249,16 @@
       refuseFiles(form.dataset.unreadable || 'A file could not be read. Choose it again.');
       return;
     }
-    if (!isOpen('reply')) holder.textContent = '';
+    if (attached.length > 0 && !replyCounts()) {
+      submitting = false;
+      send.removeAttribute('aria-busy');
+      // the file field lives in the reply part: open it so the message shows
+      if (!isOpen('reply')) setOpen('reply', true, false);
+      sync();
+      refuseFiles(form.dataset.filesNeedReply || 'Files are sent with the email reply. Write the reply, or remove the files.');
+      body.focus();
+      return;
+    }
     if (sendLabel) sendLabel.textContent = form.dataset.sending || sendLabel.textContent;
     window.removeEventListener('beforeunload', warn);
     HTMLFormElement.prototype.submit.call(form);

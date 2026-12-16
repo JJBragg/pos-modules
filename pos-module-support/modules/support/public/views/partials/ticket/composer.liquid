@@ -60,7 +60,7 @@
     <h2 id="pos-support-composer-title">{{ 'modules/support/ticket.respond' | t }}</h2>
     <span class="pos-support-composer-hint">{{ 'modules/support/ticket.respond_hint' | t }}</span>
   </div>
-  <form action="{{ message_action | raw_escape_string }}" method="post" enctype="multipart/form-data" class="pos-form" data-support-composer data-sending="{{ 'modules/support/ticket.sending' | t }}" data-preparing="{{ 'modules/support/ticket.preparing_files' | t }}" data-unsaved="{{ 'modules/support/ticket.unsaved' | t }}" data-too-large="{{ 'modules/support/ticket.attach_too_large' | t }}" data-unreadable="{{ 'modules/support/ticket.attach_unreadable' | t }}" data-remove-file="{{ 'modules/support/ticket.attach_remove' | t }}" data-label-reply="{{ 'modules/support/ticket.submit_reply' | t: name: first_name | raw_escape_string }}" data-label-note="{{ 'modules/support/ticket.submit_note' | t }}" data-label-both="{{ 'modules/support/ticket.submit_both' | t }}" data-label-none="{{ 'modules/support/ticket.submit_none' | t }}">
+  <form action="{{ message_action | raw_escape_string }}" method="post" enctype="multipart/form-data" class="pos-form" data-support-composer data-sending="{{ 'modules/support/ticket.sending' | t }}" data-preparing="{{ 'modules/support/ticket.preparing_files' | t }}" data-unsaved="{{ 'modules/support/ticket.unsaved' | t }}" data-too-large="{{ 'modules/support/ticket.attach_too_large' | t }}" data-unreadable="{{ 'modules/support/ticket.attach_unreadable' | t }}" data-remove-file="{{ 'modules/support/ticket.attach_remove' | t }}" data-files-need-reply="{{ 'modules/support/ticket.files_need_reply' | t }}" data-label-reply="{{ 'modules/support/ticket.submit_reply' | t: name: first_name | raw_escape_string }}" data-label-note="{{ 'modules/support/ticket.submit_note' | t }}" data-label-both="{{ 'modules/support/ticket.submit_both' | t }}" data-label-none="{{ 'modules/support/ticket.submit_none' | t }}">
     <input type="hidden" name="authenticity_token" value="{{ context.authenticity_token }}">
     <input type="hidden" name="seen_message_id" value="{{ seen_customer_id }}">
     <div class="pos-support-new-message" data-support-new-message role="alert" hidden>
@@ -148,6 +148,9 @@
           <option value="">{{ 'modules/support/ticket.then_keep' | t }}</option>
           {% for s in data.statuses.list %}{% if s.active %}<option value="{{ s.key | raw_escape_string }}" {% if s.key == 'progress' %}selected{% endif %}>{{ s.label | raw_escape_string }}{% if s.customer_label != blank and s.customer_label != s.label %} ({{ 'modules/support/ticket.customer_sees' | t: label: s.customer_label | raw_escape_string }}){% endif %}</option>{% endif %}{% endfor %}
         </select>
+        {% comment %} the preselected status is for the reply: a note on its own keeps the ticket's status unless the agent picks one (respond/build) {% endcomment %}
+        <input type="hidden" name="then_status_default" value="progress">
+        <input type="hidden" name="then_status_picked" value="" data-support-status-picked>
         <div hidden data-support-options-for="pos-support-then">
           {% comment %} the customer's email shows the status's customer label (Settings → Statuses) {% endcomment %}
           {% for s in data.statuses.list %}{% if s.active %}<span data-value="{{ s.key | raw_escape_string }}">{% render 'modules/support/badges/status', status: s %}{% if s.customer_label != blank and s.customer_label != s.label %} <span class="pos-support-customer-sees">{{ 'modules/support/ticket.customer_sees' | t: label: s.customer_label | raw_escape_string }}</span>{% endif %}</span>{% endif %}{% endfor %}
