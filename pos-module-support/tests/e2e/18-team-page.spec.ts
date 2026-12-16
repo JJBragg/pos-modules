@@ -72,9 +72,11 @@ test.describe.serial('team page', () => {
     await expect(page.locator('#tm-add-error')).toContainText('Choose at least one department');
     await expect(page.locator('#tm-email')).toHaveValue(email);
     await expect(page.locator('#tm-new-role')).toHaveValue('manager');
-    // once only: a reload shows the empty form
+    // once only: a reload shows the empty form, and the toast does not come back
     await page.goto(desk('/support-desk/settings/team?add=1'));
     await expect(page.locator('#tm-add-error')).toHaveCount(0);
+    await page.goto(desk('/support-desk/settings/saved-replies'));
+    await expect(page.locator('.pos-toast', { hasText: 'Choose at least one department' })).toHaveCount(0);
 
     // the edit form: a member made manager with every department unticked
     await page.goto(desk('/support-desk/settings/team?role=agent'));
