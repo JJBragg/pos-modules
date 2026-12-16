@@ -18,7 +18,11 @@
   function m = 'modules/support/helpers/saved_reply_matches', reply: billing, q: null, department: '42'
   function contract = 'modules/tests/assertions/true', contract: contract, value: m, field_name: 'department filter keeps its replies', object: null
   function m = 'modules/support/helpers/saved_reply_matches', reply: shared, q: null, department: '42'
-  function contract = 'modules/tests/assertions/not_true', contract: contract, value: m, field_name: 'department filter drops replies for all departments', object: null
+  function contract = 'modules/tests/assertions/true', contract: contract, value: m, field_name: 'department filter keeps replies for all departments (#19)', object: null
+  function m = 'modules/support/helpers/saved_reply_matches', reply: billing, q: null, department: '7'
+  function contract = 'modules/tests/assertions/not_true', contract: contract, value: m, field_name: 'department filter drops replies of other departments', object: null
+  function m = 'modules/support/helpers/saved_reply_matches', reply: shared, q: 'invoice', department: '42'
+  function contract = 'modules/tests/assertions/not_true', contract: contract, value: m, field_name: 'search still applies to replies for all departments', object: null
   function m = 'modules/support/helpers/saved_reply_matches', reply: shared, q: null, department: 'shared'
   function contract = 'modules/tests/assertions/true', contract: contract, value: m, field_name: 'shared filter keeps replies for all departments', object: null
   function m = 'modules/support/helpers/saved_reply_matches', reply: billing, q: null, department: 'shared'

@@ -461,7 +461,7 @@ Old IDs: B14, B22 (saved reply)
 Steps: Settings → Saved replies: New, Edit in the side panel, search, department filter, unsaved changes, Delete; without JS; insert one in a ticket.
 Expected:
 - [ ] Side panel opens over the list (linkable `?edit=`), row marked Editing/Saved, Escape/Close/Back return focus to the Edit link; Delete asks first.
-- [ ] Search (title any case, text as typed) and department filter narrow the list and persist in edit/close/save links.
+- [ ] Search (title any case, text as typed) and department filter narrow the list and persist in edit/close/save links; a department filter also lists the replies for all departments (#19).
 - [ ] Without JS the panel is rendered by the server and Cancel returns.
 - [ ] Inserted reply replaces variables and is plain text (no entities).
 Validation:

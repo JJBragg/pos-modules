@@ -1,7 +1,8 @@
 {% doc %}
   Whether a saved reply passes the Settings list's filters: the department
-  filter (blank: any; 'shared': replies for all departments; else that
-  department only) and the search, which looks for the text in the title and
+  filter (blank: any; 'shared': replies for all departments only; else that
+  department's replies plus the replies for all departments, which agents
+  of that department can use too, #19) and the search, which looks for the text in the title and
   in the reply's text (case insensitive). Reads no data.
   @param {object} reply - A saved reply: title, body_html, department_id
   @param {string} [q] - Search text
@@ -14,7 +15,7 @@
       return matched
     endif
   elsif department != blank
-    if reply.department_id != department
+    if reply.department_id != blank and reply.department_id != department
       return matched
     endif
   endif

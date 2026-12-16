@@ -48,7 +48,12 @@
         <tbody>
           {% for r in data.saved_replies %}
             {% liquid
-              assign reply_department = data.departments | where: 'id', r.department_id | first
+              # a reply for all departments has no department_id; "where" with a blank
+              # value would match every department and label it with the first one (#19 QA)
+              assign reply_department = null
+              if r.department_id != blank
+                assign reply_department = data.departments | where: 'id', r.department_id | first
+              endif
               assign row_state = null
               if edit and edit.id == r.id
                 assign row_state = 'editing'
