@@ -55,4 +55,19 @@
   function contract = 'modules/tests/assertions/equal', contract: contract, given: second_outcome.reason, expected: 'duplicate', field_name: 'delivery during processing ignored'
   function first_outcome = 'modules/support/commands/inbound/process', inbound_email_id: first.id
   function contract = 'modules/tests/assertions/equal', contract: contract, given: first_outcome.state, expected: 'processed', field_name: 'first delivery still processed'
+
+  # two copies posted at the same moment: both stored before either job runs,
+  # the later one processed first. The Message-ID is saved with the row, so
+  # the later copy sees the earlier one and only one ticket is made
+  assign twin_id = '<twin-' | append: suffix | append: '@example.com>'
+  assign twin_raw = 'From: Twin <twin@example.com>' | append: nl | append: 'To: testfixtures@support-dev.platformos.com' | append: nl | append: 'Subject: Twin' | append: nl | append: 'Message-ID:   ' | append: twin_id | append: nl | append: nl | append: 'Body'
+  assign twin_envelope = '{"to":["testfixtures@support-dev.platformos.com"],"from":"twin@example.com"}'
+  function twin_a = 'modules/support/commands/inbound/store', email: twin_raw, envelope: twin_envelope, spf: 'pass', dkim: null, spam_score: '0.0', charsets: null
+  function twin_b = 'modules/support/commands/inbound/store', email: twin_raw, envelope: twin_envelope, spf: 'pass', dkim: null, spam_score: '0.0', charsets: null
+  graphql stored_twins = 'modules/support/inbound_emails/search', message_id_header: twin_id, limit: 5
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: stored_twins.records.total_entries, expected: 2, field_name: 'Message-ID saved when the email is stored'
+  function twin_b_outcome = 'modules/support/commands/inbound/process', inbound_email_id: twin_b.id
+  function twin_a_outcome = 'modules/support/commands/inbound/process', inbound_email_id: twin_a.id
+  assign twin_states = twin_a_outcome.state | append: '/' | append: twin_b_outcome.reason
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: twin_states, expected: 'processed/duplicate', field_name: 'copies posted together: the earlier one makes the ticket, the later one is a duplicate'
 %}

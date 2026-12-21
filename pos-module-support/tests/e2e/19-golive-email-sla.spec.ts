@@ -258,10 +258,10 @@ test.describe('EML-3 loops, auto-replies, duplicates', () => {
   });
 
   test('EML-3 24 emails from one sender in a burst raise one mail-loop alert', async () => {
-    // DEFECT: "No mail-loop alert when the looping emails arrive in a burst" —
-    // inbound/process alerts only when its count is exactly 21; concurrent jobs
-    // each count more than 21, so nobody is alerted (and mail under the limit
-    // can be set aside too).
+    // Fixed 21 Dec 2026 ("No mail-loop alert when the looping emails arrive in a
+    // burst"): the alert used to need a count of exactly 21, which a burst skips.
+    // Now the first email set aside in the hour queues it, and alert_mail_loop
+    // sends at most once an hour per sender.
     test.setTimeout(6 * 60_000);
     const domain = `${unique('burst')}.e2e.example`;
     const sender = `robot@${domain}`;

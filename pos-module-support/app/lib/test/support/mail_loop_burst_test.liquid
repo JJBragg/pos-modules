@@ -1,0 +1,51 @@
+{% doc %}
+  @param {object} contract - The test contract object
+{% enddoc %}
+{%- capture nl %}
+{% endcapture -%}
+{% liquid
+  # inbound rule 3 in a burst (QA round 3): emails stored faster than they
+  # are processed, so no email sees a count of exactly 21. 22 earlier
+  # emails of the sender are written as rows straight away (as a burst
+  # leaves them, none set aside yet), then two more are processed: the
+  # first one set aside queues the "Mail loop detected" alert, the next
+  # one does not. Kept small so the test answers within the gateway limit.
+  function _ = 'modules/support/commands/settings/set', key: 'email_provider', value: 'sendgrid'
+  assign suffix = 8 | random_string | downcase
+  assign burst_from = 'burst-' | append: suffix | append: '@loop-test.example'
+  assign params = { "sender": null }
+  assign params.sender = burst_from
+  assign params_json = params | json
+  assign rows = []
+  for i in (1..22)
+    assign row = { "table": "modules/support/inbound_email", "properties": { "state": "processed" } }
+    assign row.properties.params_json = params_json
+    assign rows << row
+  endfor
+  graphql _ = 'modules/support/records/create_many', records: rows
+
+  assign alerts = 0
+  assign set_aside = 0
+  for i in (1..2)
+    assign raw = 'From: Burst <' | append: burst_from | append: '>' | append: nl | append: 'To: testfixtures@support-dev.platformos.com' | append: nl | append: 'Subject: Burst' | append: nl | append: 'Message-ID: <burst-' | append: suffix | append: '-' | append: i | append: '@example.com>' | append: nl | append: 'Auto-Submitted: auto-replied' | append: nl | append: nl | append: 'Again.' | append: nl
+    assign burst_envelope = '{"to":["testfixtures@support-dev.platformos.com"],"from":"bounce-' | append: i | append: '@mailer.example"}'
+    function stored = 'modules/support/commands/inbound/store', email: raw, envelope: burst_envelope, spf: 'pass', dkim: null, spam_score: '0.0', charsets: null
+    function outcome = 'modules/support/commands/inbound/process', inbound_email_id: stored.id
+    if outcome.reason == 'loop'
+      assign set_aside = set_aside | plus: 1
+    endif
+    if outcome.loop_alert
+      assign alerts = alerts | plus: 1
+    endif
+  endfor
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: set_aside, expected: 2, field_name: 'emails past the limit are set aside'
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: alerts, expected: 1, field_name: 'a burst past 21 still queues the alert, once'
+
+  # the alert goes out once an hour per sender, however often it is asked for
+  function _ = 'modules/support/commands/notifications/alert_mail_loop', sender: burst_from
+  function _ = 'modules/support/commands/notifications/alert_mail_loop', sender: burst_from
+  graphql alerted = 'modules/support/ticket_events/search', event_type: 'mail_loop_alerted', limit: 50
+  assign burst_key = burst_from | downcase
+  assign alert_rows = alerted.records.results | where: 'to_value', burst_key
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: alert_rows.size, expected: 1, field_name: 'mail loop alert sent once an hour per sender'
+%}

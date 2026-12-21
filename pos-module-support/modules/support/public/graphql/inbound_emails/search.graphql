@@ -3,6 +3,7 @@ query (
   $not_ids: [ID!]
   $message_id_header: String
   $state: String
+  $ignored_reason: String
   $sender: String
   $since: String
   $limit: Int = 20
@@ -16,6 +17,7 @@ query (
       properties: [
         { name: "message_id_header", value: $message_id_header }
         { name: "state", value: $state }
+        { name: "ignored_reason", value: $ignored_reason }
         { name: "params_json", contains: $sender }
       ]
     }

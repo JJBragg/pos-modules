@@ -2,11 +2,12 @@
   Background job for a stored inbound email (04 §2.2-2.4): parses it with
   the configured adapter, handles the setup inbound check, applies the
   duplicate, blocked, auto-reply, loop and spam rules, then hands the email
-  to commands/inbound/to_ticket. Returns { state, reason, email, flags }.
+  to commands/inbound/to_ticket. Returns { state, reason, email, flags,
+  loop_alert } (loop_alert: the mail-loop alert was queued for this email).
   @param {string} inbound_email_id - The inbound_email record
 {% enddoc %}
 {% liquid
-  assign result = { "state": null, "reason": null, "email": null, "flags": { "auto_reply": false, "spam": false } }
+  assign result = { "state": null, "reason": null, "email": null, "flags": { "auto_reply": false, "spam": false }, "loop_alert": false }
   graphql r = 'modules/support/inbound_emails/search', id: inbound_email_id, limit: 1
   assign inbound = r.records.results.first
   if inbound == blank or inbound.state != 'received'
@@ -44,15 +45,16 @@
   endif
 
   # 5. duplicate delivery: the same Message-ID already processed, or still
-  # being processed by an earlier delivery (lower id). The header is stored
-  # first so a later delivery can see this one while it is in progress.
+  # being processed by an earlier delivery (lower id), so the lowest id of
+  # copies posted together wins. commands/inbound/store saves the header
+  # with the row; it is written again here for rows stored before that.
   if email.message_id != blank
     graphql _ = 'modules/support/inbound_emails/update', id: inbound.id, state: 'received', ignored_reason: null, message_id_header: email.message_id
     assign not_ids = []
     assign not_ids << inbound.id
     graphql others = 'modules/support/inbound_emails/search', message_id_header: email.message_id, not_ids: not_ids, limit: 20
     assign own_id = inbound.id | plus: 0
-    assign recent = 'now' | to_time | minus: 900
+    assign recent = 'now' | add_to_time: -15, 'm'
     assign is_dup = false
     for other in others.records.results
       assign other_id = other.id | plus: 0
@@ -108,9 +110,13 @@
     assign sender_key = '"sender":"' | append: sender | downcase | append: '"'
     graphql recent = 'modules/support/inbound_emails/search', sender: sender_key, since: since, limit: 1
     if recent.records.total_entries > 20
-      # managers hear about it once, when the sender first crosses the limit
-      if recent.records.total_entries == 21
+      # managers hear about it with the first email set aside in the hour; a
+      # burst can jump past exactly 21, so the count is not used for this.
+      # alert_mail_loop itself sends at most once an hour per sender.
+      graphql set_aside = 'modules/support/inbound_emails/search', sender: sender_key, since: since, ignored_reason: 'loop', limit: 1
+      if set_aside.records.total_entries == 0
         background _ = 'modules/support/commands/notifications/alert_mail_loop', sender: sender, source_name: 'support_mail_loop', priority: 'low'
+        assign result.loop_alert = true
       endif
       graphql u = 'modules/support/inbound_emails/update', id: inbound.id, state: 'ignored', ignored_reason: 'loop', message_id_header: email.message_id
       assign result.state = 'ignored'

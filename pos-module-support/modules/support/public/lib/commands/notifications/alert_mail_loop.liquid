@@ -1,12 +1,24 @@
 {% doc %}
   Tells managers and admins by email that a mail loop was detected: more
   than 20 emails from one sender in an hour are being set aside (inbound
-  rule 3). Sent once, when the sender crosses the limit. Like every alert it
-  names no customer address, only the sender's domain, and links to the
-  blocklist. Returns the number of people emailed.
+  rule 3). Sent once an hour per sender: a mail_loop_alerted audit row
+  records it, and a later call within the hour does nothing. Like every
+  alert it names no customer address, only the sender's domain, and links
+  to the blocklist. Returns the number of people emailed.
   @param {string} sender - The looping sender address
 {% enddoc %}
 {% liquid
+  assign key = sender | downcase
+  assign hour_ago = 'now' | add_to_time: -1, 'h'
+  graphql earlier = 'modules/support/ticket_events/search', event_type: 'mail_loop_alerted', limit: 50
+  for event in earlier.records.results
+    assign at = event.created_at | to_time
+    if event.to_value == key and at > hour_ago
+      return 0
+    endif
+  endfor
+  function _ = 'modules/support/commands/ticket_events/log', ticket_id: null, actor_type: 'system', actor_id: null, event_type: 'mail_loop_alerted', from_value: null, to_value: key, reason: null
+
   function settings = 'modules/support/helpers/settings'
   assign domain = sender | split: '@' | last
   assign message = { "title": null, "body": null, "url": null, "link_label": "modules/support/notifications.open_blocklist" }

@@ -1,8 +1,13 @@
-mutation ($params_json: String!, $raw_mime: String, $state: String!) {
+mutation ($params_json: String!, $raw_mime: String, $state: String!, $message_id_header: String) {
   record: record_create(
     record: {
       table: "modules/support/inbound_email"
-      properties: [{ name: "params_json", value: $params_json }, { name: "raw_mime", value: $raw_mime }, { name: "state", value: $state }]
+      properties: [
+        { name: "params_json", value: $params_json }
+        { name: "raw_mime", value: $raw_mime }
+        { name: "state", value: $state }
+        { name: "message_id_header", value: $message_id_header }
+      ]
     }
   ) {
     id

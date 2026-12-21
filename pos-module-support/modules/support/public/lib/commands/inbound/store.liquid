@@ -53,7 +53,17 @@
   assign sender = from_address | default: parsed_envelope.from
   assign params.sender = sender | downcase
   assign params_json = params | json
-  graphql c = 'modules/support/inbound_emails/create', params_json: params_json, raw_mime: email, state: 'received'
+  # the Message-ID is stored with the row, as the adapter reads it, so the
+  # duplicate check in inbound/process sees a copy delivered at the same
+  # moment: a job's own writes are not visible to a job running beside it
+  assign message_id = null
+  assign id_line = head | regex_matches: '^Message-ID:[ \t]*(.*)$', 'i'
+  if id_line.size > 0
+    assign id_value = id_line[0][0] | strip
+    assign bracketed = id_value | regex_matches: '(<[^<>\s]+>)'
+    assign message_id = bracketed[0][0] | default: id_value
+  endif
+  graphql c = 'modules/support/inbound_emails/create', params_json: params_json, raw_mime: email, state: 'received', message_id_header: message_id
   assign result.id = c.record.id
   if result.id
     assign result.valid = true
