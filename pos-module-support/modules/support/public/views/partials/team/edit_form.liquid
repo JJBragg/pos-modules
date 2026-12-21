@@ -33,7 +33,7 @@
         <p class="pos-supplementary" data-support-admin-note hidden>{{ 'modules/support/team.admin_departments' | t }}</p>
         <fieldset><label for="tm-title">{{ 'modules/support/team.job_title' | t }}</label><input id="tm-title" name="job_title" value="{{ member.job_title | raw_escape_string }}"></fieldset>
         <fieldset><label><input type="checkbox" name="on_duty_manager" value="true" {% if member.on_duty_manager %}checked{% endif %}> {{ 'modules/support/team.on_duty_help' | t }}</label></fieldset>
-        <fieldset><label for="tm-state">{{ 'modules/support/settings.state' | t }}</label><select id="tm-state" name="state"><option value="active" {% if member.state != 'disabled' %}selected{% endif %}>{{ 'modules/support/team.states.active' | t }}</option><option value="disabled" {% if member.state == 'disabled' %}selected{% endif %}>{{ 'modules/support/team.states.disabled' | t }}</option></select></fieldset>
+        <fieldset><label for="tm-state">{{ 'modules/support/settings.state' | t }}</label><select id="tm-state" name="state">{% if member.state == 'invited' %}<option value="" selected>{{ 'modules/support/team.states.invited' | t }}</option>{% else %}<option value="active" {% if member.state != 'disabled' %}selected{% endif %}>{{ 'modules/support/team.states.active' | t }}</option>{% endif %}<option value="disabled" {% if member.state == 'disabled' %}selected{% endif %}>{{ 'modules/support/team.states.disabled' | t }}</option></select></fieldset>
       </div>
       <div class="pos-support-drawer-foot">
         <div class="pos-support-drawer-foot-end">

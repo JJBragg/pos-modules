@@ -1043,9 +1043,9 @@ test('SEC-3 array and hash values in desk forms give no 500 and store nothing st
   expect(messagesOf(ticket.id).some((m) => /\["x"\]|\{"/.test(String(m.body_text || '') + String(m.body_html || '')))).toBe(false);
 });
 
-// DEFECT: saving the Edit form of an invited membership makes it active without the invitation
-// being accepted: the State control offers only Active/Disabled and preselects Active for an
-// invited row (partials/team/edit_form.liquid), and update_member stores it (open defect, SEC-5).
+// Saving the Edit form of an invited membership must not make it active before the invitation is
+// accepted: the State control shows Invited for such a row (partials/team/edit_form.liquid), and
+// update_member refuses Active until an invitation was accepted (fixed 21 Dec 2026, SEC-5).
 test('SEC-5 saving Edit on an invited membership keeps it invited and the invite unaccepted', async ({ browser }) => {
   const email = `${unique('sec5')}@e2e.example`;
   expect(inviteByCommand(inviter.email, email, 'agent', [fixtures]).valid).toBe(true);

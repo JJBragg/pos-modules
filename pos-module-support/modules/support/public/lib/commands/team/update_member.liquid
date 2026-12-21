@@ -33,6 +33,23 @@
     endunless
     assign values.state = params.state
   endif
+  # an invited person joins only by accepting the invitation: saving the
+  # form, or re-enabling a revoked invitation, must not make them active
+  if values.state == 'active' and member.state != 'active' and member.source == 'invite'
+    assign accepted = false
+    if member.profile_id != blank
+      graphql invites = 'modules/support/team_invites/search', profile_id: member.profile_id, limit: 50
+      for invite in invites.records.results
+        if invite.accepted_at != blank
+          assign accepted = true
+        endif
+      endfor
+    endif
+    unless accepted
+      assign result.error = 'modules/support/team.errors.not_accepted'
+      return result
+    endunless
+  endif
 
   assign losing_admin = false
   if member.role == 'admin' and member.state == 'active'

@@ -46,11 +46,28 @@
   assign lower_email = capital_email | downcase
   function added = 'modules/support/commands/team/invite', email: lower_email, role: 'agent', department_ids: departments, actor: actor
   function contract = 'modules/tests/assertions/equal', contract: contract, given: added.member.state, expected: 'invited', field_name: 'existing user with capitals found, and invited (not active until they accept)'
+  # saving the edit form of an invited membership must not make it active
+  assign edit = { "role": "admin", "state": "active", "job_title": "Hired" }
+  function saved = 'modules/support/commands/team/update_member', member: added.member, params: edit, actor: actor
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: saved.error, expected: 'modules/support/team.errors.not_accepted', field_name: 'invited membership not activated by the edit form'
+  graphql still = 'modules/support/team_members/search', id: added.member.id, limit: 1
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: still.records.results.first.state, expected: 'invited', field_name: 'invited membership stays invited'
+  # without a state the other fields are saved and the membership stays invited
+  assign edit = { "state": "", "job_title": "Hired" }
+  function saved = 'modules/support/commands/team/update_member', member: added.member, params: edit, actor: actor
+  graphql still = 'modules/support/team_members/search', id: added.member.id, limit: 1
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: still.records.results.first.state, expected: 'invited', field_name: 'invited membership saved without a state stays invited'
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: still.records.results.first.job_title, expected: 'Hired', field_name: 'invited membership job title saved'
   # an active agent in the fixtures department would take fixture tickets in other tests
   assign disabled_values = { "state": "disabled" }
   function disabled_props = 'modules/support/helpers/props', values: disabled_values
   graphql _ = 'modules/support/records/update', id: added.member.id, properties: disabled_props
   function _ = 'modules/support/commands/team_members/forget'
+  # a revoked invitation (membership disabled) can't be re-enabled before it is accepted
+  graphql was = 'modules/support/team_members/search', id: added.member.id, limit: 1
+  assign edit = { "state": "active" }
+  function saved = 'modules/support/commands/team/update_member', member: was.records.results.first, params: edit, actor: actor
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: saved.error, expected: 'modules/support/team.errors.not_accepted', field_name: 'never-accepted membership not re-enabled'
 
   # typed with capitals it is still the same person
   assign shouted = email | upcase

@@ -382,6 +382,7 @@ en:
       not_allowed: Only a support admin can change the team.
       role: Choose agent, manager or admin.
       state: Choose active or disabled.
+      not_accepted: This person hasn't accepted the invitation yet, so they can't be made active. They join when they open the invitation link.
       email: Enter a valid email address.
       rate: Too many invitations in the last hour. Try again later.
       last_admin: The last active admin can't be disabled or demoted.
