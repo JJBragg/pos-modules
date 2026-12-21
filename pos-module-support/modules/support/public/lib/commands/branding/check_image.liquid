@@ -1,15 +1,17 @@
 {% doc %}
   Checks one uploaded branding image before anything is stored (08 §5).
   The type must be allowed for the field and match the file's first bytes;
-  at most 2 MB; an SVG may not carry scripts, event handlers or external
-  content. Returns null when the file is fine, otherwise a translation key.
+  at most 2 MB; SVG files are not accepted. Returns null when the file is fine, otherwise a translation key.
   The app icon must also be a square PNG of at least 512 px, read from the
   PNG header here as well as checked in the browser (pos-support-ui.js).
   @param {string} key - logo_url, logo_dark_url, icon_url, favicon_url or monogram
   @param {object} file - { content_base64, content_type, filename }
 {% enddoc %}
 {% liquid
-  assign allowed = { "logo_url": ["image/png", "image/svg+xml", "image/webp", "image/jpeg"], "logo_dark_url": ["image/png", "image/svg+xml", "image/webp", "image/jpeg"], "icon_url": ["image/png"], "favicon_url": ["image/png", "image/svg+xml", "image/x-icon", "image/vnd.microsoft.icon"], "monogram": ["image/png"] }
+  # no SVG upload (QA round 3): a stored SVG runs as a page when its URL is
+  # opened directly, and a pattern check kept missing ways to write a script
+  # or an external load. A logo given as a URL may still be an SVG.
+  assign allowed = { "logo_url": ["image/png", "image/webp", "image/jpeg"], "logo_dark_url": ["image/png", "image/webp", "image/jpeg"], "icon_url": ["image/png"], "favicon_url": ["image/png", "image/x-icon", "image/vnd.microsoft.icon"], "monogram": ["image/png"] }
   assign magic = { "image/png": "iVBORw0KGgo", "image/jpeg": "/9j/", "image/webp": "UklGR", "image/x-icon": "AAABAA", "image/vnd.microsoft.icon": "AAABAA" }
 
   assign types = allowed[key]
@@ -25,24 +27,6 @@
   assign bytes = encoded | size | times: 3 | divided_by: 4
   if bytes > 2097152
     return 'modules/support/settings.errors.image_size'
-  endif
-
-  if content_type == 'image/svg+xml'
-    assign text = encoded | base64_decode | downcase
-    unless text contains '<svg'
-      return 'modules/support/settings.errors.image_type'
-    endunless
-    # refused (QA round 2): a script or embedding element in any XML namespace
-    # (h:script); javascript: links; event handlers; any character reference
-    # (&#106; hides "javascript:") and named entities other than the five XML
-    # ones; a link or source that is not an in-file #id or an embedded image
-    # (protocol-relative //host, http:, https:); @import and url() outside
-    # the file. The atomic groups stop backtracking past an opening quote.
-    assign unsafe = text | matches: '<(?:[a-z0-9_.-]+:)?(?:script|foreignobject|iframe|embed|object|handler|listener)\b|javascript:|\son[a-z]+\s*=|&#|&(?!amp;|lt;|gt;|quot;|apos;)[a-z][a-z0-9]*;|(?:href|src)\s*=(?>\s*["\x27]?\s*)(?!#|data:image/(?:png|jpe?g|gif|webp)[;,])|@import|url\s*\((?>\s*["\x27]?\s*)(?!#)'
-    if unsafe
-      return 'modules/support/settings.errors.image_unsafe'
-    endif
-    return null
   endif
 
   assign prefix = magic[content_type]

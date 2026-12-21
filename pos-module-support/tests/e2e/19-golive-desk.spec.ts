@@ -536,55 +536,55 @@ test('TIC-15 organisations and contacts: same domain joins one organisation, fre
 // ---------------------------------------------------------------- SEC-10
 
 const SVG_NS = 'xmlns="http://www.w3.org/2000/svg"';
-const unsafeSvgs: [string, string, boolean][] = [
-  ['event-handler.svg', `<svg ${SVG_NS} width="10" height="10"><rect width="10" height="10" onload="alert(1)"/></svg>`, false],
-  ['namespaced-script.svg', `<svg ${SVG_NS} xmlns:h="http://www.w3.org/1999/xhtml"><h:script>alert(1)</h:script></svg>`, false],
-  ['encoded-javascript.svg', `<svg ${SVG_NS} xmlns:xlink="http://www.w3.org/1999/xlink"><a xlink:href="&#106;avascript:alert(1)"><rect width="10" height="10"/></a></svg>`, false],
-  ['protocol-relative.svg', `<svg ${SVG_NS}><image href="//evil.example/x.png" width="10" height="10"/></svg>`, false],
-  ['import.svg', `<svg ${SVG_NS}><style>@import url(https://evil.example/x.css);</style><rect width="10" height="10"/></svg>`, false],
-  // the four files of the open defect
-  ['non-ascii-prefix.svg', `<svg ${SVG_NS} xmlns:é="http://www.w3.org/1999/xhtml"><é:script>alert(1)</é:script></svg>`, true],
-  ['css-escaped-import.svg', `<svg ${SVG_NS}><style>@\\69mport "https://evil.example/x.css";</style><rect width="10" height="10"/></svg>`, true],
-  ['css-escaped-url.svg', `<svg ${SVG_NS}><rect width="10" height="10" style="fill: u\\72l(https://evil.example/x.svg#a)"/></svg>`, true],
-  ['image-set.svg', `<svg ${SVG_NS}><style>svg { background-image: image-set('https://evil.example/x.png' 1x); }</style><rect width="10" height="10"/></svg>`, true],
+// SVG uploads are refused outright since QA round 3 (a stored SVG runs as a page when its URL is
+// opened directly, and the pattern check kept missing ways to write a script or external load).
+// The earlier tricks, Rafał's four round-3 files and a plain SVG must all be refused.
+const svgUploads: [string, string][] = [
+  ['event-handler.svg', `<svg ${SVG_NS} width="10" height="10"><rect width="10" height="10" onload="alert(1)"/></svg>`],
+  ['namespaced-script.svg', `<svg ${SVG_NS} xmlns:h="http://www.w3.org/1999/xhtml"><h:script>alert(1)</h:script></svg>`],
+  ['encoded-javascript.svg', `<svg ${SVG_NS} xmlns:xlink="http://www.w3.org/1999/xlink"><a xlink:href="&#106;avascript:alert(1)"><rect width="10" height="10"/></a></svg>`],
+  ['protocol-relative.svg', `<svg ${SVG_NS}><image href="//evil.example/x.png" width="10" height="10"/></svg>`],
+  ['import.svg', `<svg ${SVG_NS}><style>@import url(https://evil.example/x.css);</style><rect width="10" height="10"/></svg>`],
+  ['non-ascii-prefix.svg', `<svg ${SVG_NS} xmlns:é="http://www.w3.org/1999/xhtml"><é:script>alert(1)</é:script></svg>`],
+  ['css-escaped-import.svg', `<svg ${SVG_NS}><style>@\\69mport "https://evil.example/x.css";</style><rect width="10" height="10"/></svg>`],
+  ['css-escaped-url.svg', `<svg ${SVG_NS}><rect width="10" height="10" style="fill: u\\72l(https://evil.example/x.svg#a)"/></svg>`],
+  ['image-set.svg', `<svg ${SVG_NS}><style>svg { background-image: image-set('https://evil.example/x.png' 1x); }</style><rect width="10" height="10"/></svg>`],
+  ['plain.svg', `<svg ${SVG_NS} width="64" height="16" viewBox="0 0 64 16"><rect width="64" height="16" fill="#1d4f91"/></svg>`],
 ];
-const safeSvg = `<svg ${SVG_NS} width="64" height="16" viewBox="0 0 64 16"><defs><linearGradient id="g"><stop offset="0" stop-color="#1d4f91"/><stop offset="1" stop-color="#3b82f6"/></linearGradient><rect id="r" width="64" height="16"/></defs><use href="#r" fill="url(#g)"/><text x="2" y="12" font-size="10">A &amp; B</text></svg>`;
 
-test('SEC-10 branding SVG uploads: scripts, handlers, encoded links and external loads are refused through the upload form; a plain SVG is accepted', async ({ browser }) => {
+test('SEC-10 branding: every SVG upload is refused through the upload form; an SVG logo can still be given as a link', async ({ browser }) => {
   test.setTimeout(420_000);
   const original = brandingOverride();
   const { context, page } = await contextFor(browser, users.superadmin);
-  const unsafeMessage = 'This SVG contains scripts, event handlers or external links, which are not allowed.';
-  const upload = async (name: string, svg: string) => {
-    await page.goto(desk('/support-desk/settings/branding'));
-    await page.setInputFiles('#br-logo-file', { name, mimeType: 'image/svg+xml', buffer: Buffer.from(svg, 'utf8') });
-    await expect(page.locator('[data-support-brand-chosen="logo_url"]')).toContainText(name);
-    await page.locator('form:has(#br-use-host) button[type=submit]').click();
-    // the form posts and comes back to this page with the desk's answer
-    await expect(page.locator('body')).toContainText(new RegExp(`${unsafeMessage.slice(0, 30)}|Saved\\.|That file type`), { timeout: 60000 });
-    return page.locator('body');
-  };
+  const typeMessage = "SVG files can't be uploaded";
   const accepted: string[] = [];
   try {
-    for (const [name, svg, defect] of unsafeSvgs) {
-      const body = await upload(name, svg);
-      const refused = (await body.innerText()).includes(unsafeMessage);
+    for (const [name, svg] of svgUploads) {
+      await page.goto(desk('/support-desk/settings/branding'));
+      await page.setInputFiles('#br-logo-file', { name, mimeType: 'image/svg+xml', buffer: Buffer.from(svg, 'utf8') });
+      await expect(page.locator('[data-support-brand-chosen="logo_url"]')).toContainText(name);
+      await page.locator('form:has(#br-use-host) button[type=submit]').click();
+      // the form posts and comes back to this page with the desk's answer
+      await expect(page.locator('body')).toContainText(new RegExp(`${typeMessage}|Saved\\.`), { timeout: 60000 });
+      const refused = (await page.locator('body').innerText()).includes(typeMessage);
       const stored = brandingOverride()?.logo_url || '';
       if (!refused || stored !== (original?.logo_url || '')) {
-        accepted.push(`${name}${defect ? ' (open defect)' : ''}`);
+        accepted.push(name);
         restoreBrandingOverride(original);
       }
     }
-    const body = await upload('plain.svg', safeSvg);
-    await expect(body).toContainText('Saved.');
-    await expect(page.locator('#br-logo')).toHaveValue(/^https:\/\/\S+logo\.svg$/);
+    // a link to an SVG logo is still accepted (shown only in an img)
+    await page.goto(desk('/support-desk/settings/branding'));
+    if (await page.locator('#br-use-host').isChecked()) await page.locator('#br-use-host').uncheck();
+    await page.fill('#br-logo', 'https://example.com/e2e-sec10-logo.svg');
+    await page.locator('form:has(#br-use-host) button[type=submit]').click();
+    await expect(page.locator('body')).toContainText('Saved.', { timeout: 60000 });
+    expect(brandingOverride()?.logo_url).toBe('https://example.com/e2e-sec10-logo.svg');
   } finally {
     restoreBrandingOverride(original);
     await context.close();
   }
-  // DEFECT: (open, Project 28) the SVG check still accepts a script with a non-ASCII
-  // namespace prefix and CSS-escaped or image-set() external loads.
-  expect(accepted, `accepted unsafe SVGs:\n${accepted.join('\n')}`).toEqual([]);
+  expect(accepted, `accepted SVG uploads:\n${accepted.join('\n')}`).toEqual([]);
 });
 
 // ---------------------------------------------------------------- A11Y-1

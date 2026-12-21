@@ -101,18 +101,23 @@
   assign fake.content_base64 = html
   function e = 'modules/support/commands/branding/check_image', key: 'logo_url', file: fake
   function contract = 'modules/tests/assertions/equal', contract: contract, given: e, expected: 'modules/support/settings.errors.image_type', field_name: 'file that is not a png refused'
-  assign svg = '<svg xmlns="http://www.w3.org/2000/svg" onload="alert(1)"></svg>' | base64_encode
-  assign bad_svg = { "content_type": "image/svg+xml", "filename": "x.svg" }
-  assign bad_svg.content_base64 = svg
-  function e = 'modules/support/commands/branding/check_image', key: 'logo_url', file: bad_svg
-  function contract = 'modules/tests/assertions/equal', contract: contract, given: e, expected: 'modules/support/settings.errors.image_unsafe', field_name: 'svg with an event handler refused'
+  # SVG uploads are refused outright (QA round 3, Rafał): a file served from
+  # the asset host runs as a page when opened directly, and a pattern list
+  # kept missing ways to write a script or an external load. A logo given
+  # as a URL may still be an SVG (shown only in an img)
   assign svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><rect width="10" height="10"/></svg>' | base64_encode
   assign good_svg = { "content_type": "image/svg+xml", "filename": "x.svg" }
   assign good_svg.content_base64 = svg
-  function e = 'modules/support/commands/branding/check_image', key: 'logo_url', file: good_svg
-  function contract = 'modules/tests/assertions/equal', contract: contract, given: e, expected: null, field_name: 'plain svg logo accepted'
+  assign svg_verdicts = ''
+  assign svg_keys = 'logo_url,logo_dark_url,favicon_url,icon_url' | split: ','
+  for svg_key in svg_keys
+    function e = 'modules/support/commands/branding/check_image', key: svg_key, file: good_svg
+    assign svg_verdicts = svg_verdicts | append: svg_key | append: '=' | append: e | append: ' '
+  endfor
+  assign svg_verdicts = svg_verdicts | strip
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: svg_verdicts, expected: 'logo_url=modules/support/settings.errors.image_type logo_dark_url=modules/support/settings.errors.image_type favicon_url=modules/support/settings.errors.image_type icon_url=modules/support/settings.errors.image_type', field_name: 'plain svg refused for every image'
 
-  # QA round 2 (Rafał): forms the old check missed are refused; ordinary SVG features still pass
+  # every SVG trick from QA rounds 2 and 3 is refused as well
   assign o = '<'
   assign tricks = []
   assign trick = o | append: 'svg xmlns="http://www.w3.org/2000/svg" xmlns:h="http://www.w3.org/1999/xhtml">' | append: o | append: 'h:script>document.title=1' | append: o | append: '/h:script>' | append: o | append: '/svg>'
@@ -123,23 +128,26 @@
   assign tricks << trick
   assign trick = o | append: 'svg xmlns="http://www.w3.org/2000/svg">' | append: o | append: 'style>@import url(https://evil.example/x.css);' | append: o | append: '/style>' | append: o | append: '/svg>'
   assign tricks << trick
+  # QA round 3: non-ASCII namespace prefix, CSS-escaped @import and url(), image-set() with a string
+  assign trick = o | append: 'svg xmlns="http://www.w3.org/2000/svg" xmlns:é="http://www.w3.org/1999/xhtml">' | append: o | append: 'é:script>document.title=1' | append: o | append: '/é:script>' | append: o | append: '/svg>'
+  assign tricks << trick
+  assign trick = o | append: 'svg xmlns="http://www.w3.org/2000/svg">' | append: o | append: 'style>@\69mport "https://evil.example/esc.css";' | append: o | append: '/style>' | append: o | append: '/svg>'
+  assign tricks << trick
+  assign trick = o | append: 'svg xmlns="http://www.w3.org/2000/svg">' | append: o | append: 'style>rect{fill:u\72l(https://evil.example/esc.png)}' | append: o | append: '/style>' | append: o | append: '/svg>'
+  assign tricks << trick
+  assign q = "'"
+  assign trick = o | append: 'svg xmlns="http://www.w3.org/2000/svg">' | append: o | append: 'rect width="10" height="10" style="background:image-set(' | append: q | append: 'https://evil.example/is.png' | append: q | append: ' 1x)"/>' | append: o | append: '/svg>'
+  assign tricks << trick
   assign refused = 0
   for t in tricks
     assign trick_file = { "content_type": "image/svg+xml", "filename": "x.svg" }
     assign trick_file.content_base64 = t | base64_encode
     function e = 'modules/support/commands/branding/check_image', key: 'logo_url', file: trick_file
-    if e == 'modules/support/settings.errors.image_unsafe'
+    if e != null
       assign refused = refused | plus: 1
     endif
   endfor
-  function contract = 'modules/tests/assertions/equal', contract: contract, given: refused, expected: 4, field_name: 'namespaced script, encoded javascript link, protocol-relative image and @import refused'
-  assign rich = o | append: 'svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 10 10">' | append: o | append: 'defs>' | append: o | append: 'linearGradient id="g"/>' | append: o | append: '/defs>' | append: o | append: 'rect fill="url(#g)" width="10" height="10"/>' | append: o | append: 'use xlink:href="#g"/>' | append: o | append: 'text>A &amp; B' | append: o | append: '/text>' | append: o | append: '/svg>'
-  assign rich_file = { "content_type": "image/svg+xml", "filename": "x.svg" }
-  assign rich_file.content_base64 = rich | base64_encode
-  function e = 'modules/support/commands/branding/check_image', key: 'logo_url', file: rich_file
-  function contract = 'modules/tests/assertions/equal', contract: contract, given: e, expected: null, field_name: 'gradients, in-file links and &amp; still accepted'
-  function e = 'modules/support/commands/branding/check_image', key: 'icon_url', file: good_svg
-  function contract = 'modules/tests/assertions/equal', contract: contract, given: e, expected: 'modules/support/settings.errors.image_type', field_name: 'svg app icon refused (PNG only)'
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: refused, expected: 8, field_name: 'every svg trick refused'
 
   # a refused form stores nothing; a valid one stores the file and keeps its URL
   assign uploads = { "logo_url": null }

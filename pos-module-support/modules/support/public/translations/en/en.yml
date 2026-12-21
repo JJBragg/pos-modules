@@ -1244,9 +1244,8 @@ en:
       confirmation_days: The confirmation period is 1 to 28 days.
       color: Colours must look like #1d4f91.
       image_url: Image links must start with https://.
-      image_type: "That file type is not allowed here. Logos: PNG, SVG, WebP or JPEG; app icon: PNG; favicon: ICO, PNG or SVG."
+      image_type: "That file type is not allowed here. Logos: PNG, WebP or JPEG; app icon: PNG; favicon: ICO or PNG. SVG files can't be uploaded: give an SVG logo as a link instead."
       image_size: Images can be at most 2 MB.
-      image_unsafe: This SVG contains scripts, event handlers or external links, which are not allowed.
       image_upload: The image could not be stored. Try again.
       icon_square: The app icon must be a square PNG of at least 512 × 512 px.
       base_url: The desk address must look like https://support.example.com, with no path or trailing slash.
