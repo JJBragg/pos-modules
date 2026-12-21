@@ -1,0 +1,11 @@
+query ($sla_policy_id: String!, $categories: [String!]) {
+  records(
+    per_page: 1
+    filter: {
+      table: { value: "modules/support/ticket" }
+      properties: [{ name: "sla_policy_id", value: $sla_policy_id }, { name: "category", value_in: $categories }]
+    }
+  ) {
+    total_entries
+  }
+}

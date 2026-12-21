@@ -1026,6 +1026,9 @@ en:
       one: "Also chosen by %{count} organization."
       other: "Also chosen by %{count} organizations."
     changes_apply: Changes apply to their open tickets from each ticket's next update (a reply, a status or a priority change).
+    save_policy_confirm:
+      one: "Save this policy? 1 open ticket uses it and keeps its current deadlines until its next update (a reply, a status or a priority change)."
+      other: "Save this policy? %{count} open tickets use it and keep their current deadlines until their next update (a reply, a status or a priority change)."
     manage_in_departments: Manage in Departments
     delete_default_why: The default policy can't be deleted. Departments without their own policy follow it.
     delete_in_use_why: This policy can't be deleted while departments or organizations use it. Move them to another policy first.

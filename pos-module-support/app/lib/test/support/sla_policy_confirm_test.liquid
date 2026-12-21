@@ -1,0 +1,43 @@
+{% doc %}
+  Board 28 decision (3 Dec 2026): open tickets keep the SLA they started
+  with, but saving a policy that open tickets use asks first, naming how
+  many keep their current deadlines.
+  @param {object} contract - The test contract object
+{% enddoc %}
+{% liquid
+  function f = 'support_test_helpers/ticket_fixture', label: 'slaconfirm'
+  # the fixture's quiet test department runs no SLA, so the test ticket is
+  # put on the default policy, as a real ticket would be
+  function overview = 'modules/support/queries/sla/overview'
+  assign values = { "sla_policy_id": null }
+  assign values.sla_policy_id = overview.default_id
+  function props = 'modules/support/helpers/props', values: values
+  graphql _ = 'modules/support/records/update', id: f.ticket.id, properties: props
+  function ticket = 'modules/support/queries/tickets/find', id: f.ticket.id, number: null, member: null
+  assign policy_id = ticket.sla_policy_id
+  function contract = 'modules/tests/assertions/presence', contract: contract, field_name: 'sla_policy_id', object: ticket
+
+  function open_count = 'modules/support/queries/sla/open_tickets', policy_id: policy_id
+  assign has_open = false
+  if open_count > 0
+    assign has_open = true
+  endif
+  function contract = 'modules/tests/assertions/true', contract: contract, value: has_open, field_name: 'open tickets on the policy are counted', object: null
+  function none_count = 'modules/support/queries/sla/open_tickets', policy_id: null
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: none_count, expected: 0, field_name: 'no policy, no tickets'
+
+  function data = 'modules/support/queries/settings/section_data', section: 'sla', edit_id: policy_id
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: data.edit_open_tickets, expected: open_count, field_name: 'the editor knows the open tickets'
+%}
+{%- capture with_open -%}{% render 'modules/support/settings/sla_policy', data: data %}{%- endcapture -%}
+{%- liquid
+  assign quiet = data | hash_merge: edit_open_tickets: 0
+-%}
+{%- capture without_open -%}{% render 'modules/support/settings/sla_policy', data: quiet %}{%- endcapture -%}
+{%- liquid
+  assign asks = with_open | matches: 'data-support-sla-save data-support-confirm="Save this policy\? [0-9]+ open ticket'
+  function contract = 'modules/tests/assertions/true', contract: contract, value: asks, field_name: 'Save asks first when open tickets use the policy', object: null
+  assign asks_anyway = without_open | matches: 'data-support-sla-save data-support-confirm'
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: asks_anyway, expected: false, field_name: 'Save does not ask when no open ticket uses the policy'
+  return contract
+-%}

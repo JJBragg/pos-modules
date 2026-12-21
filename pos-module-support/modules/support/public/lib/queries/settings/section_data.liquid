@@ -43,6 +43,9 @@
       assign data.overview = overview
       if edit_id != blank
         assign data.edit = overview.by_id[edit_id]
+        # Save asks first when open tickets run on the policy (decision 3 Dec)
+        function open_tickets = 'modules/support/queries/sla/open_tickets', policy_id: data.edit.id
+        assign data.edit_open_tickets = open_tickets
       endif
     when 'branding'
       function brand = 'modules/support/helpers/branding'

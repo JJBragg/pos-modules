@@ -1,0 +1,15 @@
+{% doc %}
+  How many tickets that are not solved or closed run on an SLA policy (the
+  policy stored on the ticket). Settings → SLA and hours asks before saving
+  such a policy: those tickets keep their deadlines until their next update.
+  Returns a number.
+  @param {string} policy_id - The SLA policy
+{% enddoc %}
+{% liquid
+  if policy_id == blank
+    return 0
+  endif
+  assign categories = ["new", "open", "pending", "on_hold"]
+  graphql r = 'modules/support/tickets/sla_policy_open_count', sla_policy_id: policy_id, categories: categories
+  return r.records.total_entries
+%}

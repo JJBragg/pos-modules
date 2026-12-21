@@ -177,7 +177,7 @@
       <span class="pos-support-sla-dirty" data-support-sla-dirty role="status"><span hidden>{% render 'modules/support/icon', name: 'circle-dot', size: 'sm' %}{{ 'modules/support/settings.unsaved_changes' | t }}</span></span>
       <div class="pos-support-drawer-foot-end">
         <a class="pos-button" href="{{ close_url | raw_escape_string }}" data-support-drawer-close>{{ 'modules/support/settings.cancel' | t }}</a>
-        <button type="submit" class="pos-button pos-button-primary">{{ 'modules/support/settings.save_policy' | t }}</button>
+        <button type="submit" class="pos-button pos-button-primary" data-support-sla-save{% if data.edit_open_tickets > 0 %} data-support-confirm="{{ 'modules/support/settings.save_policy_confirm' | t: count: data.edit_open_tickets | raw_escape_string }}"{% endif %}>{{ 'modules/support/settings.save_policy' | t }}</button>
       </div>
     </div>
   </form>
