@@ -78,6 +78,14 @@
         <div hidden data-support-options-for="pos-support-bulk-priority">
           {% for p in priorities %}<span data-value="{{ p | raw_escape_string }}">{% render 'modules/support/badges/priority', priority: p %} {{ 'modules/support/priorities.' | append: p | t | split: '· ' | last | raw_escape_string }}</span>{% endfor %}
         </div>
+        {% if page_data.ticket_categories.active.size > 0 %}
+          <label for="pos-support-bulk-category" class="pos-support-sr-only">{{ 'modules/support/queue.category' | t }}</label>
+          <select id="pos-support-bulk-category" name="bulk_category" data-support-placeholder>
+            <option value="">{{ 'modules/support/queue.bulk_category' | t }}</option>
+            {% for c in page_data.ticket_categories.active %}<option value="{{ c.key | raw_escape_string }}">{{ c.label | raw_escape_string }}</option>{% endfor %}
+            <option value="none">{{ 'modules/support/queue.bulk_no_category' | t }}</option>
+          </select>
+        {% endif %}
         <button type="submit" class="pos-button pos-button-primary">{{ 'modules/support/queue.bulk_apply' | t }}</button>
         <span class="pos-support-bulk-spacer"></span>
         <button type="submit" class="pos-button pos-button-danger" name="bulk_spam" value="1" data-support-confirm="{{ 'modules/support/queue.bulk_spam_confirm' | t }}">{% render 'modules/support/icon', name: 'ban', size: 'sm' %}{{ 'modules/support/blocklist.mark_spam' | t }}</button>

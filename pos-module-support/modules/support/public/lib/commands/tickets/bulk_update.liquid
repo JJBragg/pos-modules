@@ -1,5 +1,5 @@
 {% doc %}
-  Applies assignee, status and priority to several tickets. Each ticket is
+  Applies assignee, status, priority and category to several tickets. Each ticket is
   loaded through the member's scope and changed with the same commands as
   the ticket page, so the same rules and events apply. The bulk page runs it
   in background jobs (commands/tickets/bulk_job), a chunk of tickets each.
@@ -8,6 +8,7 @@
   @param {string} [assignee] - me | none | profile id
   @param {string} [status_key] - Target status
   @param {string} [priority] - Target priority
+  @param {string} [category] - Ticket category key, or none to clear it (commands/tickets/set_category, which logs each change)
   @param {object} member - The acting team_member
   @param {boolean} [spam] - Mark the tickets as spam instead (D-27)
 {% enddoc %}
@@ -58,6 +59,18 @@
       endif
       if priority != blank
         function r = 'modules/support/commands/tickets/set_priority', ticket: ticket, priority: priority, actor: actor
+        if r.valid
+          assign ticket = r.ticket | default: ticket
+        else
+          assign ok = false
+        endif
+      endif
+      if category != blank
+        assign category_key = category
+        if category == 'none'
+          assign category_key = ''
+        endif
+        function r = 'modules/support/commands/tickets/set_category', ticket: ticket, category_key: category_key, actor: actor
         unless r.valid
           assign ok = false
         endunless

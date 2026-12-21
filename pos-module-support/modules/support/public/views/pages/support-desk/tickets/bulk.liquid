@@ -14,7 +14,7 @@ metadata:
   include 'modules/support/helpers/require_member', permission: context.page.metadata.permission, ticket: null
   # platformos-check-enable ConvertIncludeToRender, UnreachableCode
 
-  function form = 'modules/support/helpers/text_params', params: context.params, names: 'respond,return_to,bulk_assignee,bulk_status,bulk_priority,bulk_spam'
+  function form = 'modules/support/helpers/text_params', params: context.params, names: 'respond,return_to,bulk_assignee,bulk_status,bulk_priority,bulk_category,bulk_spam'
   assign wants_json = false
   if form.respond == 'json'
     assign wants_json = true
@@ -54,11 +54,14 @@ metadata:
     assign assignee = form.bulk_assignee
     assign status_key = form.bulk_status
     assign priority = form.bulk_priority
+    # a category key, or none to clear it
+    assign category = form.bulk_category
     if form.bulk_spam == '1'
       assign spam = true
       assign assignee = null
       assign status_key = null
       assign priority = null
+      assign category = null
     endif
     assign batch = 16 | random_string
     assign chunks = ids.size | plus: 19 | divided_by: 20
@@ -66,7 +69,7 @@ metadata:
     for n in (0..last)
       assign offset = n | times: 20
       assign chunk = ids | slice: offset, 20
-      background _ = 'modules/support/commands/tickets/bulk_job', source_name: 'support_bulk', priority: 'high', ids: chunk, assignee: assignee, status_key: status_key, ticket_priority: priority, spam: spam, profile_id: member.profile_id, batch: batch, chunks: chunks
+      background _ = 'modules/support/commands/tickets/bulk_job', source_name: 'support_bulk', priority: 'high', ids: chunk, assignee: assignee, status_key: status_key, ticket_priority: priority, category: category, spam: spam, profile_id: member.profile_id, batch: batch, chunks: chunks
     endfor
     assign body.ok = true
     assign body.batch = batch

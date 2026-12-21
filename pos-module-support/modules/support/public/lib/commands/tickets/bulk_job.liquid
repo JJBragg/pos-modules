@@ -7,6 +7,7 @@
   @param {string} [assignee] - me | none | profile id
   @param {string} [status_key] - Target status
   @param {string} [ticket_priority] - Target priority (not `priority`: that is the job's own option)
+  @param {string} [category] - Ticket category key, or none to clear it
   @param {boolean} [spam] - Mark as spam instead
   @param {string} profile_id - The acting member's profile
   @param {string} batch - Id of the whole bulk change
@@ -16,7 +17,7 @@
   function member = 'modules/support/queries/team_members/find', profile_id: profile_id
   assign result = { "changed": 0, "failed": 0, "failed_numbers": [] }
   if member.state == 'active'
-    function result = 'modules/support/commands/tickets/bulk_update', ids: ids, assignee: assignee, status_key: status_key, priority: ticket_priority, member: member, spam: spam
+    function result = 'modules/support/commands/tickets/bulk_update', ids: ids, assignee: assignee, status_key: status_key, priority: ticket_priority, category: category, member: member, spam: spam
   else
     assign result.failed = ids.size
   endif

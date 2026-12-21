@@ -122,12 +122,18 @@ test.describe('queue and ticket', () => {
     await page.goto(desk('/support-desk?view=all_open&q=E2E+bulk'));
     for (const t of [one.ticket, two.ticket]) await page.locator(`.pos-support-row input[value="${t.id}"]`).check();
     await choose(page, '#pos-support-bulk-priority', 'p1');
+    // board 28 #18: the bulk change can set a category too
+    const category = await page.locator('#pos-support-bulk-category option').nth(1).getAttribute('value');
+    expect(category).toBeTruthy();
+    await choose(page, '#pos-support-bulk-category', category!);
     await page.click('.pos-support-bulk-bar button[type=submit]:not([name])');
     // the change runs in the background: the page answers at once, a toast follows
     await expect(page.locator('body')).toContainText('Updating the selected tickets');
     await expect(page.locator('body')).toContainText('2 tickets updated.', { timeout: 60000 });
     expect(ticketField(one.ticket.id, 'priority')).toBe('p1');
     expect(ticketField(two.ticket.id, 'priority')).toBe('p1');
+    expect(ticketField(one.ticket.id, 'ticket_category')).toBe(category);
+    expect(ticketField(two.ticket.id, 'ticket_category')).toBe(category);
 
     await page.goto(desk(`/support-desk?view=all_open&q=%23${two.ticket.number}`));
     await page.locator('body').click({ position: { x: 5, y: 5 } });

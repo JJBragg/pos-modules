@@ -88,6 +88,23 @@
   graphql t = 'modules/support/tickets/search', id: ticket.id, limit: 1
   function contract = 'modules/tests/assertions/equal', contract: contract, given: t.records.results.first.priority, expected: 'p2', field_name: 'bulk job priority'
 
+  # bulk category (board 28 #18): set through set_category for each ticket,
+  # so each change is logged; none clears it
+  function categories = 'modules/support/queries/ticket_categories/all'
+  assign bulk_category = categories.active.first.key
+  function job = 'modules/support/commands/tickets/bulk_job', ids: ids, assignee: null, status_key: null, ticket_priority: null, category: bulk_category, spam: false, profile_id: agent.profile_id, batch: 'test', chunks: 1
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: job.changed, expected: 1, field_name: 'bulk category changed one'
+  graphql t = 'modules/support/tickets/search', id: ticket.id, limit: 1
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: t.records.results.first.ticket_category, expected: bulk_category, field_name: 'bulk category set'
+  graphql ev = 'modules/support/ticket_events/search', ticket_id: f.ticket.id, event_type: 'category_changed'
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: ev.records.results.first.to_value, expected: bulk_category, field_name: 'bulk category logged'
+  function job = 'modules/support/commands/tickets/bulk_job', ids: ids, assignee: null, status_key: null, ticket_priority: null, category: 'none', spam: false, profile_id: agent.profile_id, batch: 'test', chunks: 1
+  graphql t = 'modules/support/tickets/search', id: ticket.id, limit: 1
+  assign cleared = t.records.results.first.ticket_category | default: ''
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: cleared, expected: '', field_name: 'bulk category cleared with none'
+  function job = 'modules/support/commands/tickets/bulk_job', ids: ids, assignee: null, status_key: null, ticket_priority: null, category: 'no_such_category', spam: false, profile_id: agent.profile_id, batch: 'test', chunks: 1
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: job.failed, expected: 1, field_name: 'bulk unknown category refused'
+
   # a row older than a week is cached, but a change to the ticket shows at once
   assign row_tickets = []
   assign row_tickets << f.ticket
