@@ -3,6 +3,7 @@ slug: support-desk/join
 layout: modules/support/support
 ---
 {% liquid
+  function _ = 'modules/support/helpers/security_headers'
   # "Request to join" from the sign-in page (public)
   function current_profile = 'modules/user/helpers/current_profile'
   if current_profile.user

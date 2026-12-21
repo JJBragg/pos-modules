@@ -5,6 +5,8 @@
   @param {object} [ticket] - Ticket being accessed, for department scope
 {% enddoc %}
 {% liquid
+  # first, so redirects, refusals and JSON answers carry them too
+  function _ = 'modules/support/helpers/security_headers'
   function current_profile = 'modules/user/helpers/current_profile'
   # a session opened on another form while the desk sign-in lock was on (hook_user_login)
   if context.session.support_sign_in_locked == 'true'

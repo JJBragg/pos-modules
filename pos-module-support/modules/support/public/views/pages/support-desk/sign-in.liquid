@@ -3,6 +3,7 @@ slug: support-desk/sign-in
 layout: modules/support/support
 ---
 {% liquid
+  function _ = 'modules/support/helpers/security_headers'
   function current_profile = 'modules/user/helpers/current_profile'
   if current_profile.user
     redirect_to '/support-desk'

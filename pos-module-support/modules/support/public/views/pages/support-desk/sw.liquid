@@ -3,11 +3,12 @@ slug: support-desk/sw.js
 layout: ''
 ---
 {% liquid
+  function _ = 'modules/support/helpers/security_headers'
   # Service worker for the desk only (07 §4.2): served from /support-desk/ so
   # its scope can never reach host pages. Showing a push comes from the
   # push_notifications module; this file adds install/activate and its own
   # click handling, registered first so the module's one never runs.
-  response_headers '{"Content-Type": "application/javascript; charset=utf-8", "Service-Worker-Allowed": "/support-desk", "Cache-Control": "no-cache"}'
+  response_headers '{"Content-Type": "application/javascript; charset=utf-8", "Service-Worker-Allowed": "/support-desk"}'
   assign push_sw = 'modules/push_notifications/sw.js' | asset_url
 %}
 // A click on a notification opens its page in the desk window that is

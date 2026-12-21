@@ -4,6 +4,7 @@ method: post
 layout: modules/support/support
 ---
 {% liquid
+  function _ = 'modules/support/helpers/security_headers'
   # "Request access" from the no-access page (D-24): signed-in non-members
   # only, so it cannot use the membership gate.
   unless context.csrf_request_valid

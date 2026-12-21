@@ -4,6 +4,7 @@ method: post
 layout: modules/support/support
 ---
 {% liquid
+  function _ = 'modules/support/helpers/security_headers'
   unless context.csrf_request_valid
     response_status 422
     render 'modules/support/auth/sign_in', failed: true, email: null, locked: false

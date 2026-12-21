@@ -4,6 +4,7 @@ method: post
 layout: modules/support/support
 ---
 {% liquid
+  function _ = 'modules/support/helpers/security_headers'
   unless context.csrf_request_valid
     response_status 422
     render 'modules/support/team/invite_accept', valid: false, invite_id: null, token: null, error: null, used: false, existing: false, sign_in_needed: false, invite_email: null, signed_in_email: null

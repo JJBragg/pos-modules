@@ -4,6 +4,7 @@ layout: ''
 format: json
 ---
 {% liquid
+  function _ = 'modules/support/helpers/security_headers'
   # PWA manifest scoped to the desk (07 §4.1); brand from helpers/branding.
   # The host's icon replaces the module's icons rather than competing with them.
   function brand = 'modules/support/helpers/branding'

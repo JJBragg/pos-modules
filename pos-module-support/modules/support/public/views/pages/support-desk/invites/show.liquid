@@ -3,6 +3,7 @@ slug: support-desk/invites/:id
 layout: modules/support/support
 ---
 {% liquid
+  function _ = 'modules/support/helpers/security_headers'
   # Invite link (D-25). Public: the token is the credential. Any problem
   # shows the same generic page.
   function form = 'modules/support/helpers/text_params', params: context.params, names: 'id,token'

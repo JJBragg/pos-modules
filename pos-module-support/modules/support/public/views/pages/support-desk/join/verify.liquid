@@ -3,6 +3,7 @@ slug: support-desk/join/verify
 layout: modules/support/support
 ---
 {% liquid
+  function _ = 'modules/support/helpers/security_headers'
   # the "confirm your email" link (public: the token is the credential)
   function form = 'modules/support/helpers/text_params', params: context.params, names: 'token,email'
   function result = 'modules/support/commands/auth/verify_email', token: form.token, email: form.email

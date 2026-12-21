@@ -953,11 +953,11 @@ test('ROL-4 every desk POST with a bad token is refused and changes nothing', as
 // SEC — security
 // =====================================================================
 
-// DEFECT: responses of desk pages with layout: '' carry none of the desk's security headers: the
-// redirect after a POST (e.g. POST /support-desk/contacts/:id → 302) and the attachment redirect
-// (GET /support-desk/attachments/:id → 302 to the signed file URL) have no Content-Security-Policy,
-// no Permissions-Policy, and Cache-Control "no-cache" instead of "private, no-store". The headers
-// are set only in layouts/support.liquid. Queue, ticket, Settings and sign-in pages have them.
+// Every response under /support-desk carries the desk's security headers, whatever its layout:
+// helpers/security_headers is called by require_member (gated pages, their redirects and JSON
+// answers), by the layout and by the ungated pages (sign-in, join, invites, sw.js, manifest).
+// Fixed 21 Dec 2026; before that, redirects such as POST /support-desk/contacts/:id → 302 and the
+// attachment redirect had no CSP, no Permissions-Policy and Cache-Control "no-cache".
 test('SEC-2 desk pages, redirects and the attachment link carry CSP, Permissions-Policy and Cache-Control: private, no-store', async ({ browser }) => {
   const { ticket } = await newTicket('E2E headers');
   const { context, page } = await contextFor(browser, users.superadmin);
@@ -978,9 +978,15 @@ test('SEC-2 desk pages, redirects and the attachment link carry CSP, Permissions
   }
   await page.goto(desk(`/support-desk/contacts/${ticket.requester_id}`));
   responses.push(['POST /support-desk/contacts/:id (redirect)', await post(page, `/support-desk/contacts/${ticket.requester_id}`, { change: 'details', name: contact(ticket.requester_id).name || 'E2E Customer' })]);
+  // JSON answers, and an ungated page redirecting a signed-in member
+  responses.push(['POST /support-desk/tickets/:id/update (JSON)', await post(page, `/support-desk/tickets/${ticket.id}/update`, { change: 'properties', respond: 'json' })]);
+  responses.push(['/support-desk/sign-in (signed in, redirect)', await page.request.get(desk('/support-desk/sign-in'), { maxRedirects: 0 })]);
+  responses.push(['/support-desk/manifest.json', await page.request.get(desk('/support-desk/manifest.json'), { maxRedirects: 0 })]);
+  responses.push(['/support-desk/sw.js', await page.request.get(desk('/support-desk/sw.js'), { maxRedirects: 0 })]);
   await context.close();
   const anon = await anonymous(browser);
   responses.push(['/support-desk/sign-in', await anon.page.request.get(desk('/support-desk/sign-in'), { maxRedirects: 0 })]);
+  responses.push(['/support-desk (signed out, redirect)', await anon.page.request.get(desk('/support-desk'), { maxRedirects: 0 })]);
   await anon.context.close();
 
   const problems: string[] = [];
