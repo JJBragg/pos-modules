@@ -2981,7 +2981,11 @@
   .pos-support-col-number { inline-size: 4.25rem; }
   .pos-support-col-requester { inline-size: 10.5rem; }
   .pos-support-col-department { inline-size: 5rem; }
-  .pos-support-col-status { inline-size: 8.75rem; }
+  /* fits the longest default label, "Waiting on customer"; a longer label an
+     admin gives a status ends in an ellipsis instead of being cut off */
+  .pos-support-col-status { inline-size: 11.25rem; }
+  .pos-support-cell-status .pos-support-badge { max-inline-size: 100%; }
+  .pos-support-cell-status .pos-support-badge-text { overflow: hidden; text-overflow: ellipsis; min-inline-size: 0; }
   .pos-support-col-csat { inline-size: 6.5rem; }
   .pos-support-col-assignee { inline-size: 9.25rem; }
   .pos-support-col-sla { inline-size: 6.75rem; }
@@ -3020,6 +3024,8 @@
     @container (max-width: 58rem) {
       .pos-support-queue .pos-support-col-requester { inline-size: 8.5rem; }
       .pos-support-queue .pos-support-col-assignee { inline-size: 6rem; }
+      /* a long status label ends in an ellipsis here; the tooltip names it */
+      .pos-support-queue .pos-support-col-status { inline-size: 8.75rem; }
       /* the name stays for screen readers and in the tooltip; the avatar shows who it is */
       .pos-support-queue .pos-support-cell-assignee .pos-support-person-name {
         position: absolute;

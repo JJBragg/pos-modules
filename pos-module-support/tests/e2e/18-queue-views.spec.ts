@@ -63,7 +63,7 @@ test('U4. the sidebar groups Queues and Status; Active adds up; the status filte
   await page.goto(desk('/support-desk?view=all_open&layout=list&group=priority'));
   const rail = page.locator('.pos-support-rail');
   await expect(rail.locator('ul[aria-label="Queues"] a')).toHaveText([/Active/, /My tickets/, /Needs reply/, /Unassigned/]);
-  await expect(rail.locator('ul[aria-label="Status"] a')).toHaveText([/Open/, /Waiting/, /Awaiting confirmation/, /Closed/]);
+  await expect(rail.locator('ul[aria-label="Status"] a')).toHaveText([/Open/, /Waiting/, /Awaiting confirmation/, /Closed/, /Spam/]);
   // department links carry the view too, so take Active from the Queues list
   await expect(rail.locator('ul[aria-label="Queues"] a').first()).toHaveAttribute('title', 'Open and waiting tickets');
 

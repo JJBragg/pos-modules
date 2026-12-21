@@ -11,7 +11,8 @@
   if icons.allowed contains status.icon
     assign icon = status.icon
   endif
-  # tooltip: what the status means, from its category (Spam has its own)
+  # tooltip: the status name (a narrow column may shorten the label) and
+  # what it means, from its category (Spam has its own)
   assign help = null
   if status.key == 'spam'
     assign help = 'modules/support/status_help.spam' | t
@@ -19,5 +20,8 @@
     assign help_key = 'modules/support/status_help.' | append: status.category
     assign help = help_key | t
   endif
+  if help != blank and status.label != blank
+    assign help = status.label | append: ': ' | append: help
+  endif
 %}
-<span class="pos-support-badge pos-support-status pos-support-status-{{ color | raw_escape_string }}"{% if help != blank %} title="{{ help | raw_escape_string }}"{% endif %}>{% render 'modules/support/icon', name: icon, size: null %}{{ status.label | default: '—' | raw_escape_string }}</span>
+<span class="pos-support-badge pos-support-status pos-support-status-{{ color | raw_escape_string }}"{% if help != blank %} title="{{ help | raw_escape_string }}"{% endif %}>{% render 'modules/support/icon', name: icon, size: null %}<span class="pos-support-badge-text">{{ status.label | default: '—' | raw_escape_string }}</span></span>
