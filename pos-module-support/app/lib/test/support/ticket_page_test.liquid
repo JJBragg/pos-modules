@@ -84,11 +84,24 @@ see <a href="https://example.com/x">https://example.com/x</a></p>
   function pd = 'modules/support/queries/tickets/page_data', ticket: f.ticket, member: f.actor.member, profile: null, all_messages: true
   function contract = 'modules/tests/assertions/equal', contract: contract, given: pd.messages.size, expected: total, field_name: 'show earlier loads every message'
   function contract = 'modules/tests/assertions/equal', contract: contract, given: pd.earlier_messages, expected: 0, field_name: 'nothing hidden after show earlier'
+
+  # the badge needs the check result on the message the ticket page loads,
+  # so the unverified message is read back through page_data
+  assign row = { "table": "modules/support/message", "properties": null }
+  assign props = { "ticket_id": null, "author_type": "customer", "visibility": "public", "kind": "message", "body_text": "spoofed", "auth_results": null }
+  assign props.ticket_id = f.ticket.id
+  assign props.auth_results = '{"verified":false}'
+  assign row.properties = props
+  assign rows = []
+  assign rows << row
+  graphql created = 'modules/support/records/create_many', records: rows
+  function pd = 'modules/support/queries/tickets/page_data', ticket: f.ticket, member: f.actor.member, profile: null, all_messages: false
+  assign page_unverified = pd.messages | where: 'id', created.records.first.id | first
 %}
 {%- liquid
   # the "Unverified sender" badge (PRD EM-10): shown when the checks failed,
   # not for a verified sender, not for older messages without a result
-  assign unverified = { "id": "u1", "author_type": "customer", "body_text": "hi", "created_at": "2026-11-16T10:00:00Z", "auth_results": { "verified": false } }
+  assign unverified = page_unverified
   assign verified = { "id": "u2", "author_type": "customer", "body_text": "hi", "created_at": "2026-11-16T10:00:00Z", "auth_results": { "verified": true } }
   assign older = { "id": "u3", "author_type": "customer", "body_text": "hi", "created_at": "2026-11-16T10:00:00Z", "auth_results": {} }
   assign no_files = []

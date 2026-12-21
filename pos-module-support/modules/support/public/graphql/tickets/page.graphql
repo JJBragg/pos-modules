@@ -34,6 +34,7 @@ query (
       delivery_state: property(name: "delivery_state")
       delivery_error: property(name: "delivery_error")
       sent_with_id: property(name: "sent_with_id")
+      auth_results: property_object(name: "auth_results")
       event_payload: property_object(name: "event_payload")
     }
   }
