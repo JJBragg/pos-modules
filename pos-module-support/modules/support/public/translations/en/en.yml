@@ -51,6 +51,7 @@ en:
     sla_at_risk: SLA at risk
     deploy: Waiting on deploy
     closed: Closed
+    spam: Spam
   views_help:
     all_open: Open and waiting tickets
     awaiting_confirmation_auto_close: "The customer was asked to confirm the solution. Their reply reopens the ticket; with no reply it closes automatically %{days} days after it was solved."

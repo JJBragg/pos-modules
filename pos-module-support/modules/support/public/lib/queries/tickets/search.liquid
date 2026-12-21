@@ -3,7 +3,7 @@
   related records loaded in one query per table.
   Returns { results, total_entries, total_pages, page, lookup: { contacts, organizations, profiles, departments, statuses } }.
   @param {object} member - The acting team_member
-  @param {string} [view] - mine | needs_reply | unassigned | all_open (Active: open and waiting) | open | waiting | awaiting_confirmation | sla_at_risk | deploy | closed
+  @param {string} [view] - mine | needs_reply | unassigned | all_open (Active: open and waiting) | open | waiting | awaiting_confirmation | sla_at_risk | deploy | closed | spam
   @param {object} [filters] - { department_id, priority, status_key, assignee_id ('none' = unassigned), organization_id, ticket_category (category key), q, sort: sla (default) | priority | newest | oldest | activity | board }
     In a status view (helpers/view_statuses) a status_key outside the view is ignored.
   @param {number} [page] - Page number
@@ -63,6 +63,12 @@
         assign not_status_ids = []
         assign not_status_ids << statuses.by_key.spam.id
       endif
+    when 'spam'
+      # Spam has its own view, so a ticket marked as spam can be found again
+      assign spam_id = statuses.by_key.spam.id | default: 'none'
+      assign status_ids = []
+      assign status_ids << spam_id
+      assign categories = null
   endcase
   assign status_key = filters.status_key
   function view_statuses = 'modules/support/helpers/view_statuses', view: view

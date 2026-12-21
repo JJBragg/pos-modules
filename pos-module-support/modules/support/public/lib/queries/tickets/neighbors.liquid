@@ -7,7 +7,7 @@
   @param {string} ticket_id - The ticket shown
 {% enddoc %}
 {% liquid
-  assign views = "mine,needs_reply,unassigned,all_open,open,waiting,awaiting_confirmation,sla_at_risk,deploy,closed" | split: ','
+  assign views = "mine,needs_reply,unassigned,all_open,open,waiting,awaiting_confirmation,sla_at_risk,deploy,closed,spam" | split: ','
   unless views contains params.view
     return null
   endunless

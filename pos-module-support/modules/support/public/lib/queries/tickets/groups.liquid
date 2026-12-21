@@ -29,7 +29,7 @@
       assign categories = ["solved"]
     when 'closed'
       assign categories = ["closed"]
-    when 'deploy'
+    when 'deploy', 'spam'
       assign categories = []
     else
       assign categories = open_categories
@@ -45,8 +45,8 @@
       if filters.status_key != blank and s.key != filters.status_key
         continue
       endif
-      if view == 'deploy'
-        if s.key != 'deploy'
+      if view == 'deploy' or view == 'spam'
+        if s.key != view
           continue
         endif
       elsif view == 'closed' and s.key == 'spam'

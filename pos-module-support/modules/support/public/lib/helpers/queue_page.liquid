@@ -9,7 +9,7 @@
   @param {string} [layout] - Forces the layout without remembering it (the /support-desk/board link)
 {% enddoc %}
 {% liquid
-  assign views = "mine,needs_reply,unassigned,all_open,open,waiting,awaiting_confirmation,sla_at_risk,deploy,closed" | split: ','
+  assign views = "mine,needs_reply,unassigned,all_open,open,waiting,awaiting_confirmation,sla_at_risk,deploy,closed,spam" | split: ','
   assign view = params.view
   unless views contains view
     assign view = 'all_open'
@@ -71,7 +71,7 @@
   # grouping by status needs more than one status in scope; otherwise the
   # page groups by priority, and the remembered grouping is kept for later
   assign status_grouping = true
-  if filters.status_key != blank or view == 'deploy'
+  if filters.status_key != blank or view == 'deploy' or view == 'spam'
     assign status_grouping = false
   elsif view_statuses and view_statuses.size < 2
     assign status_grouping = false

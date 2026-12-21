@@ -39,7 +39,7 @@ Events are validated by `lib/events/<name>.liquid` and carry ids only (`ticket_i
 
 | Query | Returns |
 |---|---|
-| `tickets/search` | page of tickets for a view: `view` (queues: all_open = Active, open and waiting; mine, needs_reply, unassigned — statuses: open, waiting, awaiting_confirmation, closed without Spam; attention: sla_at_risk, deploy), `department_ids` scope, `priority`, `status_key` (in a status view only that view's statuses; the queue header hides Group by when only one status is in scope), `assignee_id`, `organization_id`, `q` (fulltext or `#number`), `group_by`, `sort` (default SLA due ascending) |
+| `tickets/search` | page of tickets for a view: `view` (queues: all_open = Active, open and waiting; mine, needs_reply, unassigned — statuses: open, waiting, awaiting_confirmation, closed without Spam, spam (its own view, decision 3 Dec 2026); attention: sla_at_risk, deploy), `department_ids` scope, `priority`, `status_key` (in a status view only that view's statuses; the queue header hides Group by when only one status is in scope), `assignee_id`, `organization_id`, `q` (fulltext or `#number`), `group_by`, `sort` (default SLA due ascending) |
 | `tickets/board` | same filters as `tickets/search`, grouped by status: per column the first 50 tickets ordered `priority` asc (p0 first), then `created_at` desc, plus the column count (D-26) |
 | `tickets/counts` | counts per view, status, department and priority for the rail (one GraphQL call with aliases) |
 | `tickets/find` | one ticket, scoped to departments the user may read |

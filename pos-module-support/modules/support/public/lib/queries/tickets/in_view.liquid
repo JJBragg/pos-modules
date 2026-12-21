@@ -8,7 +8,7 @@
 {% enddoc %}
 {% liquid
   function form = 'modules/support/helpers/text_params', params: params, names: 'view,layout,department_id,priority,status_key,assignee_id,category,q'
-  assign views = "mine,needs_reply,unassigned,all_open,open,waiting,awaiting_confirmation,sla_at_risk,deploy,closed" | split: ','
+  assign views = "mine,needs_reply,unassigned,all_open,open,waiting,awaiting_confirmation,sla_at_risk,deploy,closed,spam" | split: ','
   unless views contains form.view
     return true
   endunless

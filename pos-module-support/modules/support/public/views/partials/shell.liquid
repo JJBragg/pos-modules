@@ -16,8 +16,8 @@
     # statuses are mutually exclusive, and Active (open + waiting) is their
     # first two together
     assign queue_views = "all_open,mine,needs_reply,unassigned" | split: ','
-    assign status_views = "open,waiting,awaiting_confirmation,closed" | split: ','
-    assign icons = { "mine": "circle-user", "needs_reply": "reply", "unassigned": "user-x", "all_open": "inbox", "open": "circle-dot", "waiting": "clock", "awaiting_confirmation": "hourglass", "closed": "archive" }
+    assign status_views = "open,waiting,awaiting_confirmation,closed,spam" | split: ','
+    assign icons = { "mine": "circle-user", "needs_reply": "reply", "unassigned": "user-x", "all_open": "inbox", "open": "circle-dot", "waiting": "clock", "awaiting_confirmation": "hourglass", "closed": "archive", "spam": "shield-ban" }
     assign presence = member.availability | default: 'available'
     # design review F: the desktop sidebar can be collapsed to icons, remembered per session
     function rail_state = 'modules/core/commands/session/get', key: 'support_rail', clear: null

@@ -36,6 +36,20 @@
   function found = 'modules/support/queries/tickets/search', member: manager, view: 'unassigned', filters: spam_only, page: 1, per_page: 1, skip_lookup: true, ticket_id: f.ticket.id
   function contract = 'modules/tests/assertions/equal', contract: contract, given: found.total_entries, expected: 1, field_name: 'the Spam status filter finds the spam ticket'
 
+  # the Spam view (decision 3 Dec: add it as a view) lists the spam ticket,
+  # and only spam tickets; a live page on it keeps the ticket
+  function spam_view = 'modules/support/queries/tickets/search', member: manager, view: 'spam', filters: by_view, page: 1, per_page: 1, skip_lookup: true, ticket_id: f.ticket.id
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: spam_view.total_entries, expected: 1, field_name: 'the Spam view lists the spam ticket'
+  function spam_all = 'modules/support/queries/tickets/search', member: manager, view: 'spam', filters: by_view, page: 1, per_page: 1, skip_lookup: true
+  function all_spam_status = 'modules/support/queries/tickets/search', member: manager, view: null, filters: spam_only, page: 1, per_page: 1, skip_lookup: true
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: spam_all.total_entries, expected: all_spam_status.total_entries, field_name: 'the Spam view counts what the Spam status filter counts'
+  assign spam_params = { "view": "spam", "layout": "list" }
+  function in_spam = 'modules/support/queries/tickets/in_view', member: manager, params: spam_params, ticket_id: f.ticket.id
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: in_spam, expected: true, field_name: 'a spam ticket is in the Spam view'
+  function spam_columns = 'modules/support/queries/tickets/groups', member: manager, view: 'spam', filters: by_view, by: 'status', layout: 'board', expand: null
+  assign spam_column_keys = spam_columns.groups | map: 'key' | join: ','
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: spam_column_keys, expected: 'spam', field_name: 'the Spam board has one Spam column'
+
   # undo, so the requester's address is not left on the blocklist
   function _ = 'modules/support/commands/tickets/unmark_spam', ticket: spam.ticket, actor: f.manager_actor
 
