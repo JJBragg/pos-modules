@@ -47,17 +47,20 @@
     return best;
   };
 
-  const hint = (raw, mode, workingDay) => {
+  // a target is a whole number of min, h or d; a day is one working day for
+  // business hours, 24 hours around the clock (as commands/settings_sections/sla)
+  const hint = (raw, unit, mode, workingDay) => {
     const value = String(raw).trim();
     if (value === '') return text.hintNone;
-    const total = Math.floor(Number(value));
-    if (!Number.isFinite(total) || total < 1) return '';
+    const amount = Math.floor(Number(value));
+    if (!Number.isFinite(amount) || amount < 1) return '';
     let day = workingDay;
     let dayKey = 'hintWorkingDays';
     if (mode === 'calendar' || day < 1) {
       day = 1440;
       dayKey = 'hintDays';
     }
+    const total = amount * ({ h: 60, d: day }[unit] || 1);
     const parts = [];
     let rest = total;
     if (total >= day) {
@@ -80,7 +83,8 @@
     editor.querySelectorAll('[data-support-sla-target]').forEach((field) => {
       const modeField = editor.querySelector(`[data-support-sla-mode="${field.dataset.supportSlaTarget}"]`);
       const note = document.getElementById(`${field.id}-hint`);
-      if (note) note.textContent = hint(field.value, modeField ? modeField.value : 'business', workingDay);
+      const unitField = document.getElementById(`${field.id}_unit`);
+      if (note) note.textContent = hint(field.value, unitField ? unitField.value : 'min', modeField ? modeField.value : 'business', workingDay);
     });
   };
 

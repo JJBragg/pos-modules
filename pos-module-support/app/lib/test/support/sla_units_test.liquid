@@ -1,0 +1,52 @@
+{% doc %}
+  Board 28 #6 (UX review, 16 Nov): SLA targets are typed as a number and a
+  unit (min, hours, days) and stored in minutes. A day is one working day of
+  the policy's business hours, or 24 hours for a target counted around the
+  clock. The editor shows a stored target in the largest unit it fills.
+  @param {object} contract - The test contract object
+{% enddoc %}
+{% liquid
+  assign suffix = 8 | random_string | downcase
+  assign policy_name = 'Units test ' | append: suffix
+  assign sla = { "tz": "Europe/Warsaw", "mon_open": "09:00", "mon_close": "17:00", "tue_open": "09:00", "tue_close": "17:00", "wed_open": "09:00", "wed_close": "17:00", "thu_open": "09:00", "thu_close": "17:00", "fri_open": "09:00", "fri_close": "17:00", "p0_hours": "calendar", "p0_first": "30", "p0_resolution": "1", "p0_resolution_unit": "d", "p1_first": "2", "p1_first_unit": "h", "p1_resolution": "3", "p1_resolution_unit": "d", "p2_next": "1.5", "p2_next_unit": "h" }
+  assign sla.name = policy_name
+  function r = 'modules/support/commands/settings_sections/save', section: 'sla', params: sla
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: r.error, expected: 'modules/support/settings.errors.number', field_name: 'a fraction is refused'
+
+  assign sla.p2_next = '90'
+  assign sla.p2_next_unit = 'min'
+  function r = 'modules/support/commands/settings_sections/save', section: 'sla', params: sla
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: r.valid, expected: true, field_name: 'policy with units saved'
+  assign ids = []
+  assign ids << r.id
+  graphql p = 'modules/support/sla_policies/search', ids: ids, limit: 1
+  assign targets = p.records.results.first.targets
+  # ['first'], not .first: on a hash .first is its first pair
+  assign stored = targets.p0['first'] | append: ',' | append: targets.p0.resolution | append: ',' | append: targets.p1['first'] | append: ',' | append: targets.p1.resolution | append: ',' | append: targets.p2.next
+  # p0 around the clock: 1 day = 1440; p1 business hours 09-17: 3 days = 3 x 480
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: stored, expected: '30,1440,120,1440,90', field_name: 'targets stored in minutes'
+
+  function data = 'modules/support/queries/settings/section_data', section: 'sla', edit_id: r.id
+%}
+{%- capture editor -%}{% render 'modules/support/settings/sla_policy', data: data %}{%- endcapture -%}
+{%- liquid
+  assign p1_days = editor | matches: 'name="p1_resolution" value="3"[^>]*><select id="p1_resolution_unit" name="p1_resolution_unit"[^>]*><option value="min" >[^<]*</option><option value="h" >[^<]*</option><option value="d" selected>'
+  function contract = 'modules/tests/assertions/true', contract: contract, value: p1_days, field_name: '1440 business minutes shown as 3 days', object: null
+  assign p1_hours = editor | matches: 'name="p1_first" value="2"[^>]*><select id="p1_first_unit" name="p1_first_unit"[^>]*><option value="min" >[^<]*</option><option value="h" selected>'
+  function contract = 'modules/tests/assertions/true', contract: contract, value: p1_hours, field_name: '120 minutes shown as 2 hours', object: null
+  assign p2_minutes = editor | matches: 'name="p2_next" value="90"[^>]*><select id="p2_next_unit" name="p2_next_unit"[^>]*><option value="min" selected>'
+  function contract = 'modules/tests/assertions/true', contract: contract, value: p2_minutes, field_name: '90 minutes stay minutes', object: null
+  assign named = editor | matches: 'P1 · High'
+  function contract = 'modules/tests/assertions/true', contract: contract, value: named, field_name: 'target rows name the priority', object: null
+
+  # a form that posts minutes only (no unit) still saves minutes
+  assign plain = sla | hash_merge: id: r.id, p1_first: '45', p1_first_unit: ''
+  function again = 'modules/support/commands/settings_sections/save', section: 'sla', params: plain
+  graphql p = 'modules/support/sla_policies/search', ids: ids, limit: 1
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: p.records.results.first.targets.p1['first'], expected: 45, field_name: 'no unit means minutes'
+
+  assign delete_form = { "op": "delete", "id": null }
+  assign delete_form.id = r.id
+  function _ = 'modules/support/commands/settings_sections/save', section: 'sla', params: delete_form
+  return contract
+-%}

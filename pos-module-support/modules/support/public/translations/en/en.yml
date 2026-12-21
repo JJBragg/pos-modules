@@ -1036,11 +1036,24 @@ en:
     policy_created: Policy created. Set its targets and business hours, then save.
     policy_deleted: Policy deleted.
     targets_title: Targets
-    targets_blank: In minutes; leave blank for no target.
-    targets_day: "Business-hours targets count working time only: with these business hours one working day is %{minutes} minutes."
+    targets_blank: A whole number of minutes, hours or days; leave blank for no target. Around the clock, a day is 24 hours.
+    targets_day: "Business-hours targets count working time only: with these business hours one working day, and so one day of a target, is %{minutes} minutes."
     targets_no_hours: No business hours are set, so business-hours targets count around the clock.
-    target_label: "%{priority} %{kind} target, in minutes"
+    target_label: "%{priority} %{kind} target"
+    target_unit_label: "%{priority} %{kind} target unit"
     min_unit: min
+    units:
+      min: min
+      h: hours
+      d: days
+    priority_legend_title: Priorities
+    priority_legend: Every ticket has one of four fixed priorities; each policy sets targets for all four.
+    priority_meaning:
+      p0: Service down or unusable for many users. Usually counted around the clock.
+      p1: A key feature is broken or a customer is blocked, with no workaround.
+      p2: The default for new tickets. Something doesn't work as expected, or a question.
+      p3: Minor issues, cosmetic problems and requests that can wait.
+    which_policy: "Which policy a ticket gets: its organization's policy if the organization has one, otherwise its department's policy, otherwise the default."
     sla_hint:
       none: No target
       equals: "= %{text}"

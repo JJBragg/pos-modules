@@ -87,16 +87,44 @@
             {% for p in priorities %}
               {% assign target = edit.targets[p] %}
               {% assign mode = target.hours | default: 'business' %}
-              {% assign p_label = p | upcase %}
+              {% liquid
+                assign p_label = p | upcase
+                assign p_name = 'modules/support/priorities.' | append: p | t
+                # a day of this row's targets: a working day for business hours, 24 hours around the clock
+                assign row_day = day_minutes
+                if mode == 'calendar' or row_day < 1
+                  assign row_day = 1440
+                endif
+              %}
               <tr>
-                <th scope="row">{{ p_label | raw_escape_string }}</th>
+                <th scope="row">{{ p_name | raw_escape_string }}</th>
                 {% for k in kinds %}
-                  {% assign field = p | append: '_' | append: k %}
-                  {% assign kind_label = 'modules/support/settings.target_' | append: k | t %}
-                  {% function hint = 'modules/support/helpers/sla/duration_hint', minutes: target[k], mode: mode, day_minutes: day_minutes %}
+                  {% liquid
+                    assign field = p | append: '_' | append: k
+                    assign unit_field = field | append: '_unit'
+                    assign kind_label = 'modules/support/settings.target_' | append: k | t
+                    function hint = 'modules/support/helpers/sla/duration_hint', minutes: target[k], mode: mode, day_minutes: day_minutes
+                    # shown in the largest unit the stored minutes fill exactly
+                    assign shown = target[k]
+                    assign unit = 'min'
+                    if shown != blank
+                      assign stored = shown | plus: 0
+                      assign by_day = stored | modulo: row_day
+                      assign by_hour = stored | modulo: 60
+                      if by_day == 0
+                        assign shown = stored | divided_by: row_day
+                        assign unit = 'd'
+                      elsif by_hour == 0
+                        assign shown = stored | divided_by: 60
+                        assign unit = 'h'
+                      endif
+                    endif
+                    assign units = "min,h,d" | split: ','
+                  %}
                   <td>
                     <label class="pos-support-sr-only" for="{{ field | raw_escape_string }}">{{ 'modules/support/settings.target_label' | t: priority: p_label, kind: kind_label | raw_escape_string }}</label>
-                    <span class="pos-support-sla-input"><input id="{{ field | raw_escape_string }}" type="number" min="1" max="525600" step="1" inputmode="numeric" name="{{ field | raw_escape_string }}" value="{{ target[k] | raw_escape_string }}" placeholder="—" aria-describedby="{{ field | raw_escape_string }}-hint" data-support-sla-target="{{ p | raw_escape_string }}"><span class="pos-support-sla-unit" aria-hidden="true">{{ 'modules/support/settings.min_unit' | t }}</span></span>
+                    <label class="pos-support-sr-only" for="{{ unit_field | raw_escape_string }}">{{ 'modules/support/settings.target_unit_label' | t: priority: p_label, kind: kind_label | raw_escape_string }}</label>
+                    <span class="pos-support-sla-input"><input id="{{ field | raw_escape_string }}" type="number" min="1" max="525600" step="1" inputmode="numeric" name="{{ field | raw_escape_string }}" value="{{ shown | raw_escape_string }}" placeholder="—" aria-describedby="{{ field | raw_escape_string }}-hint" data-support-sla-target="{{ p | raw_escape_string }}"><select id="{{ unit_field | raw_escape_string }}" name="{{ unit_field | raw_escape_string }}" class="pos-support-sla-unit-select" data-support-sla-unit>{% for u in units %}<option value="{{ u | raw_escape_string }}" {% if u == unit %}selected{% endif %}>{{ 'modules/support/settings.units.' | append: u | t }}</option>{% endfor %}</select></span>
                     <span class="pos-support-sla-hint" id="{{ field | raw_escape_string }}-hint">{{ hint | raw_escape_string }}</span>
                   </td>
                 {% endfor %}

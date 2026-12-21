@@ -1,9 +1,10 @@
 {% doc %}
-  Saves an SLA policy: targets in minutes per priority (blank = none) with
-  calendar or business hours, and business hours (time zone, a window per
+  Saves an SLA policy: targets per priority (blank = none), each a whole
+  number in minutes, hours or days, stored in minutes, with calendar or
+  business hours, and business hours (time zone, a window per
   weekday, holidays). op=create and op=delete go to commands/sla_policies.
   Returns { valid, error, notice, id }.
-  @param {object} params - op?, id?, name, p0_first … p3_resolution, p0_hours …, tz, mon_open, mon_close …, holidays
+  @param {object} params - op?, id?, name, p0_first … p3_resolution (with p0_first_unit …: min | h | d), p0_hours …, tz, mon_open, mon_close …, holidays
 {% enddoc %}
 {% liquid
   case params.op
@@ -32,32 +33,6 @@
     assign result.error = 'modules/support/settings.errors.label'
     return result
   endif
-
-  assign targets = {}
-  assign priorities = "p0,p1,p2,p3" | split: ','
-  assign kinds = "first,next,resolution" | split: ','
-  for priority in priorities
-    assign entry = { "hours": "business" }
-    assign mode_key = priority | append: '_hours'
-    if params[mode_key] == 'calendar'
-      assign entry.hours = 'calendar'
-    endif
-    for kind in kinds
-      assign field = priority | append: '_' | append: kind
-      assign raw = params[field] | strip
-      if raw == blank
-        assign entry[kind] = null
-      else
-        assign minutes = raw | plus: 0
-        if minutes < 1 or minutes > 525600
-          assign result.error = 'modules/support/settings.errors.number'
-          return result
-        endif
-        assign entry[kind] = minutes
-      endif
-    endfor
-    assign targets[priority] = entry
-  endfor
 
   # checked against the list before any to_time: an unknown zone fails the request
   assign tz = params.tz | strip
@@ -141,6 +116,54 @@
     endif
   endfor
   assign hours.holiday_names = names
+
+  # targets are stored in minutes. Each comes as a whole number with a unit
+  # (<field>_unit: min | h | d; min when not posted): a day is one working
+  # day of these business hours for a business-hours target, 24 hours for
+  # one around the clock (or when no day is open), as the editor's hints say
+  function day_minutes = 'modules/support/helpers/sla/day_minutes', hours: hours
+  assign targets = {}
+  assign priorities = "p0,p1,p2,p3" | split: ','
+  assign kinds = "first,next,resolution" | split: ','
+  for priority in priorities
+    assign entry = { "hours": "business" }
+    assign mode_key = priority | append: '_hours'
+    if params[mode_key] == 'calendar'
+      assign entry.hours = 'calendar'
+    endif
+    assign day = day_minutes
+    if entry.hours == 'calendar' or day < 1
+      assign day = 1440
+    endif
+    for kind in kinds
+      assign field = priority | append: '_' | append: kind
+      assign raw = params[field] | strip
+      if raw == blank
+        assign entry[kind] = null
+      else
+        assign whole = raw | matches: '\A[0-9]{1,6}\z'
+        unless whole
+          assign result.error = 'modules/support/settings.errors.number'
+          return result
+        endunless
+        assign unit_key = field | append: '_unit'
+        assign factor = 1
+        case params[unit_key]
+          when 'h'
+            assign factor = 60
+          when 'd'
+            assign factor = day
+        endcase
+        assign minutes = raw | plus: 0 | times: factor
+        if minutes < 1 or minutes > 525600
+          assign result.error = 'modules/support/settings.errors.number'
+          return result
+        endif
+        assign entry[kind] = minutes
+      endif
+    endfor
+    assign targets[priority] = entry
+  endfor
 
   assign values = { "name": null }
   assign values.name = name

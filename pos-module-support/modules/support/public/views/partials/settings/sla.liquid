@@ -66,7 +66,19 @@
       </tbody>
     </table>
   </div>
-  <p class="pos-supplementary">{{ 'modules/support/settings.assign_in' | t }} <a href="/support-desk/settings/departments">{{ 'modules/support/settings.sections.departments' | t }}</a>.</p>
+  <p class="pos-supplementary">{{ 'modules/support/settings.which_policy' | t }} {{ 'modules/support/settings.assign_in' | t }} <a href="/support-desk/settings/departments">{{ 'modules/support/settings.sections.departments' | t }}</a>.</p>
+  {%- comment -%} what P0-P3 mean (UX review, 16 Nov): fixed priorities, explained where their targets are set {%- endcomment -%}
+  <section class="pos-support-step" aria-labelledby="sla-priorities-title">
+    <h2 class="pos-heading-3" id="sla-priorities-title">{{ 'modules/support/settings.priority_legend_title' | t }}</h2>
+    <p class="pos-supplementary">{{ 'modules/support/settings.priority_legend' | t }}</p>
+    {% assign legend_priorities = "p0,p1,p2,p3" | split: ',' %}
+    <dl class="pos-support-sla-legend">
+      {% for p in legend_priorities %}
+        <dt>{% render 'modules/support/badges/priority', priority: p %} {{ 'modules/support/priorities.' | append: p | t | split: '· ' | last | raw_escape_string }}</dt>
+        <dd>{{ 'modules/support/settings.priority_meaning.' | append: p | t }}</dd>
+      {% endfor %}
+    </dl>
+  </section>
 </div>
 
 {% if edit %}

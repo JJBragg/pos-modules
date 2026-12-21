@@ -61,6 +61,11 @@ test('S3. New policy: the panel, copy a policy, edit with hints, save, delete', 
   // hints follow the field; the working day comes from the policy's hours
   const day = Number(await page.locator('[data-support-sla-day]').first().textContent());
   await choose(page, '#p2_hours', 'business');
+  // a target is a number and a unit (board 28 #6); a day is a working day here
+  await choose(page, '#p2_first_unit', 'd');
+  await page.fill('#p2_first', '3');
+  await expect(page.locator('#p2_first-hint')).toHaveText(day > 0 ? '= 3 working days' : '= 3 days');
+  await choose(page, '#p2_first_unit', 'min');
   await page.fill('#p2_first', String(day > 0 ? day * 3 : 4320));
   await expect(page.locator('#p2_first-hint')).toHaveText(day > 0 ? '= 3 working days' : '= 3 days');
   await page.fill('#p2_first', '');
@@ -75,7 +80,18 @@ test('S3. New policy: the panel, copy a policy, edit with hints, save, delete', 
   await expect(page.locator(`#settings-row-${id}`)).toHaveClass(/pos-support-row-saved/);
   await page.goto(desk(`/support-desk/settings/sla?edit=${id}`));
   await expect(page.locator('#p2_first')).toHaveValue('90');
+  await expect(page.locator('#p2_first_unit')).toHaveValue('min');
   await expect(page.locator('[data-support-sla-dirty] > span')).toBeHidden();
+
+  // 2 hours is stored as 120 minutes and shown again as 2 hours
+  await choose(page, '#p2_first_unit', 'h');
+  await page.fill('#p2_first', '2');
+  await expect(page.locator('#p2_first-hint')).toHaveText('= 2 hours');
+  await page.click('button:has-text("Save policy")');
+  await expect(page).toHaveURL(new RegExp(`saved=${id}#settings-row-${id}$`));
+  await page.goto(desk(`/support-desk/settings/sla?edit=${id}`));
+  await expect(page.locator('#p2_first')).toHaveValue('2');
+  await expect(page.locator('#p2_first_unit')).toHaveValue('h');
 
   // unused: Delete works (the confirm is accepted by contextFor)
   await panel(page).locator('.pos-support-drawer-foot button', { hasText: 'Delete' }).click();
@@ -104,5 +120,18 @@ test('S5. without JavaScript the new-policy panel opens over the list', async ({
   await page.goto(desk('/support-desk/settings/sla?new=1'));
   await expect(page.locator('#sla-new')).toBeVisible();
   await expect(page.locator('#sla-new-name')).toBeVisible();
+  await context.close();
+});
+
+test('S6. the page explains P0–P3 and which policy a ticket gets; target rows name the priority (board 28 #6)', async ({ browser }) => {
+  const { context, page } = await contextFor(browser, users.superadmin);
+  await page.goto(desk('/support-desk/settings/sla'));
+  const legend = page.locator('section[aria-labelledby="sla-priorities-title"]');
+  await expect(legend.locator('h2')).toHaveText('Priorities');
+  await expect(legend.locator('dt')).toHaveText([/P0\s+Urgent/, /P1\s+High/, /P2\s+Normal/, /P3\s+Low/]);
+  await expect(legend.locator('dd').nth(2)).toContainText('The default for new tickets');
+  await expect(page.locator('body')).toContainText("its organization's policy if the organization has one, otherwise its department's policy, otherwise the default");
+  await page.locator('a[id^="settings-edit-"]').first().click();
+  await expect(page.locator('.pos-support-sla-matrix tbody th[scope=row]')).toHaveText(['P0 · Urgent', 'P1 · High', 'P2 · Normal', 'P3 · Low']);
   await context.close();
 });
