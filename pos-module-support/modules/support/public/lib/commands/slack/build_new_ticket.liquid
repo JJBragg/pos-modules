@@ -1,0 +1,61 @@
+{% doc %}
+  Builds the Slack message for a new ticket: department, number and subject
+  linked to the desk, an excerpt of the first message, then the customer,
+  assignee, priority and status. Customer text is escaped or sent as plain
+  text, so it cannot mention the channel or hide a link.
+  @param {object} ticket - The ticket
+  @param {object} department - Its department
+  @param {object} [requester] - The requester's contact
+  @param {object} [assignee] - The assignee's profile
+  @param {object} [message] - The first message
+{% enddoc %}
+{%- capture nl %}
+{% endcapture -%}
+{% liquid
+  function settings = 'modules/support/helpers/settings'
+  function statuses = 'modules/support/queries/statuses/all'
+
+  assign heading = '#' | append: ticket.number | append: ' ' | append: ticket.subject | replace_regex: '\s+', ' ' | truncate: 200
+  function heading_text = 'modules/support/helpers/slack_escape', text: heading
+  function department_name = 'modules/support/helpers/slack_escape', text: department.name
+
+  assign title = heading_text
+  if settings.base_url != blank
+    assign title = '<' | append: settings.base_url | append: '/support-desk/tickets/' | append: ticket.id | append: '|' | append: heading_text | append: '>'
+  endif
+  assign intro = 'New ticket received in *' | append: department_name | append: '*' | append: nl | append: '*' | append: title | append: '*'
+
+  assign customer = requester.emails.first | default: requester.name | default: '-'
+  function customer = 'modules/support/helpers/slack_escape', text: customer
+  assign assignee_name = assignee.name | default: assignee.email | default: 'Unassigned'
+  function assignee_name = 'modules/support/helpers/slack_escape', text: assignee_name
+  assign priority = ticket.priority | upcase | default: '-'
+  assign status_label = statuses.by_id[ticket.status_id].label | default: '-'
+  function status_label = 'modules/support/helpers/slack_escape', text: status_label
+  assign lines = []
+  assign lines << 'Customer Email: ' | append: customer
+  assign lines << 'Assignee: ' | append: assignee_name
+  assign lines << 'Priority: ' | append: priority
+  assign lines << 'Status: ' | append: status_label
+  assign details = lines | join: nl
+
+  assign blocks = []
+  assign block = { "type": "section", "text": { "type": "mrkdwn", "text": null } }
+  assign block.text.text = intro
+  assign blocks << block
+  assign excerpt = message.body_stripped | default: message.body_text | append: '' | replace_regex: '\s+', ' ' | strip | truncate: 200
+  if excerpt != blank
+    assign excerpt_block = { "type": "section", "text": { "type": "plain_text", "emoji": false, "text": null } }
+    assign excerpt_block.text.text = excerpt
+    assign blocks << excerpt_block
+  endif
+  assign details_block = { "type": "section", "text": { "type": "mrkdwn", "text": null } }
+  assign details_block.text.text = details
+  assign blocks << details_block
+
+  # text is what the notification shows
+  assign payload = { "text": null, "unfurl_links": false, "unfurl_media": false, "blocks": [] }
+  assign payload.text = 'New ticket in ' | append: department_name | append: ': ' | append: heading_text
+  assign payload.blocks = blocks
+  return payload
+%}

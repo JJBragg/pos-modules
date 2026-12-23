@@ -1,0 +1,68 @@
+{% doc %}
+  Posts a new ticket to the Slack channel behind the incoming webhook in the
+  constant modules/support/SLACK_WEBHOOK_URL (one way; off when it is not set).
+  Tickets opened by automatic mail are posted too; spam, closed tickets and
+  tickets in a quiet department (test fixtures) are not. Tries again every
+  minute, 5 attempts at most, when Slack is busy or cannot be reached, and
+  every 6 seconds while the first message is not stored yet.
+  Returns sent | off | skipped | waiting | retrying | failed.
+  @param {string} ticket_id - The new ticket
+  @param {number} attempt - 1 for the first try
+{% enddoc %}
+{% liquid
+  assign webhook_url = context.constants['modules/support/SLACK_WEBHOOK_URL']
+  if webhook_url == blank
+    return 'off'
+  endif
+
+  function ticket = 'modules/support/queries/tickets/find', id: ticket_id, number: null, member: null
+  if ticket == blank or ticket.category == 'closed'
+    return 'skipped'
+  endif
+  graphql d = 'modules/support/departments/search', id: ticket.department_id, limit: 1
+  assign department = d.records.results.first
+  if department.quiet
+    return 'skipped'
+  endif
+
+  assign next_attempt = attempt | plus: 1
+  # inbound processing saves the message after the ticket; without one after
+  # 5 checks the ticket is posted without an excerpt
+  graphql m = 'modules/support/messages/search', ticket_id: ticket_id, limit: 1
+  assign message = m.records.results.first
+  if message == blank and attempt < 5
+    background _ = 'modules/support/commands/slack/post_new_ticket', ticket_id: ticket_id, attempt: next_attempt, delay: 0.1, source_name: 'support_slack', priority: 'default'
+    return 'waiting'
+  endif
+
+  function number = 'modules/support/commands/tickets/ensure_unique_number', ticket_id: ticket_id
+  assign ticket.number = number
+  graphql c = 'modules/support/contacts/search', id: ticket.requester_id, limit: 1
+  function assignee = 'modules/support/queries/team_members/person', profile_id: ticket.assignee_id
+  function payload = 'modules/support/commands/slack/build_new_ticket', ticket: ticket, department: department, requester: c.records.results.first, assignee: assignee, message: message
+
+  assign headers = { "Content-Type": "application/json" }
+  assign body = payload | json
+  graphql r = 'modules/support/email/api_request', url: webhook_url, method: 'POST', headers: headers, body: body
+  assign status = r.api_call_send.response.status | plus: 0
+  if status == 200
+    return 'sent'
+  endif
+
+  # never log the URL: whoever has it can post to the channel
+  assign failure = { "ticket_id": null, "status": null, "answer": null, "attempt": null }
+  assign failure.ticket_id = ticket_id
+  assign failure.status = status
+  assign failure.answer = r.api_call_send.response.body | append: '' | truncate: 200
+  assign failure.attempt = attempt
+  log failure, type: 'support_slack_failed'
+  # no answer, rate limited or a Slack error: try again; any other answer
+  # (webhook removed, channel archived) stays the same however often it is sent
+  if status == 0 or status == 429 or status >= 500
+    if attempt < 5
+      background _ = 'modules/support/commands/slack/post_new_ticket', ticket_id: ticket_id, attempt: next_attempt, delay: 1, source_name: 'support_slack', priority: 'default'
+      return 'retrying'
+    endif
+  endif
+  return 'failed'
+%}

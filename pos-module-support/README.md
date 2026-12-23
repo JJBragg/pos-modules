@@ -109,8 +109,13 @@ Support roles: `agent` (own departments, reply), `manager` (all departments, rea
 | `modules/support/EVENTS_SECRET` | secret path segment of the delivery-events webhook URL |
 | `modules/support/REPLY_TOKEN_SECRET` | signs the reply token in `Reply-To` addresses; set once at install, never change it on a live desk (old replies would stop threading) |
 | `modules/support/IMPORT_SECRET` | turns on the one-off ticket import endpoint `POST /api/support/import/<IMPORT_SECRET>` (`commands/tickets/import`, used by `scripts/zoho-import`); not set by the generator, unset it when the import is done |
+| `modules/support/SLACK_WEBHOOK_URL` | posts every new ticket to one Slack channel (see [Slack](#slack)); not set by the generator |
 
-The generator sets all of them except `IMPORT_SECRET`; `pos-cli constants set <env> --name modules/support/<NAME> --value <value>` changes one by hand.
+The generator sets all of them except `IMPORT_SECRET` and `SLACK_WEBHOOK_URL`; `pos-cli constants set <env> --name modules/support/<NAME> --value <value>` changes one by hand.
+
+## Slack
+
+With `modules/support/SLACK_WEBHOOK_URL` set to a Slack [incoming webhook](https://docs.slack.dev/messaging/sending-messages-using-incoming-webhooks/), the consumer `support_ticket_created/post_to_slack` posts each new ticket to the webhook's channel: department, number and subject (linked to the desk), an excerpt, customer, assignee, priority and status. One way: replies in Slack do not reach the ticket. Tickets opened by automatic mail are posted too; spam, tickets in a quiet department and imported tickets are not. Slack answering 429 or 5xx, or not at all, is retried every minute, five attempts at most; every failure is logged as `support_slack_failed`. The URL is a secret (whoever has it can post to the channel): unset the constant to stop the posts.
 
 ## Settings
 
