@@ -115,7 +115,7 @@ The generator sets all of them except `IMPORT_SECRET` and `SLACK_WEBHOOK_URL`; `
 
 ## Slack
 
-With `modules/support/SLACK_WEBHOOK_URL` set to a Slack [incoming webhook](https://docs.slack.dev/messaging/sending-messages-using-incoming-webhooks/), the consumer `support_ticket_created/post_to_slack` posts each new ticket to the webhook's channel: number and subject (linked to the desk), department, priority, assignee, customer and a preview of the message, beside a bar in the priority's colour. One way: replies in Slack do not reach the ticket. Tickets opened by automatic mail are posted too; spam, tickets in a quiet department and imported tickets are not. Slack answering 429 or 5xx, or not at all, is retried every minute, five attempts at most; every failure is logged as `support_slack_failed`. The URL is a secret (whoever has it can post to the channel): unset the constant to stop the posts.
+With `modules/support/SLACK_WEBHOOK_URL` set to a Slack [incoming webhook](https://docs.slack.dev/messaging/sending-messages-using-incoming-webhooks/), the consumer `support_ticket_created/post_to_slack` posts each new ticket to the webhook's channel: number and subject (linked to the desk), department, priority, customer and a preview of the message, beside a bar in the priority's colour. One way: replies in Slack do not reach the ticket. Tickets opened by automatic mail are posted too; spam, tickets in a quiet department and imported tickets are not. Slack answering 429 or 5xx, or not at all, is retried every minute, five attempts at most; every failure is logged as `support_slack_failed`. The URL is a secret (whoever has it can post to the channel): unset the constant to stop the posts.
 
 ## Settings
 

@@ -38,8 +38,7 @@
   function number = 'modules/support/commands/tickets/ensure_unique_number', ticket_id: ticket_id
   assign ticket.number = number
   graphql c = 'modules/support/contacts/search', id: ticket.requester_id, limit: 1
-  function assignee = 'modules/support/queries/team_members/person', profile_id: ticket.assignee_id
-  function payload = 'modules/support/commands/slack/build_new_ticket', ticket: ticket, department: department, requester: c.records.results.first, assignee: assignee, message: message
+  function payload = 'modules/support/commands/slack/build_new_ticket', ticket: ticket, department: department, requester: c.records.results.first, message: message
 
   assign headers = { "Content-Type": "application/json" }
   assign body = payload | json

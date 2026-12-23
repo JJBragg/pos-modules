@@ -10,7 +10,7 @@
   assign department = { "name": "Billing & Support" }
   assign requester = { "name": "Casey", "emails": ["casey@example.com"] }
   assign message = { "body_stripped": "Hello,   <!here> please help" }
-  function payload = 'modules/support/commands/slack/build_new_ticket', ticket: ticket, department: department, requester: requester, assignee: null, message: message
+  function payload = 'modules/support/commands/slack/build_new_ticket', ticket: ticket, department: department, requester: requester, message: message
   function contract = 'modules/tests/assertions/equal', contract: contract, given: payload.text, expected: 'New ticket in Billing &amp; Support: #4321 Login &lt;!channel&gt; &amp; more', field_name: 'notification text'
   assign title = payload.blocks[0].text.text
   assign mentions = false
@@ -22,10 +22,10 @@
   function contract = 'modules/tests/assertions/equal', contract: contract, given: attachment.color, expected: '#e0752d', field_name: 'priority colour'
   assign facts = attachment.blocks[0].text.text
   assign complete = false
-  if facts contains '*Billing &amp; Support*  |  P1' and facts contains 'Unassigned' and facts contains 'From Casey (casey@example.com)'
+  if facts contains '*Billing &amp; Support*  |  P1' and facts contains 'From Casey (casey@example.com)'
     assign complete = true
   endif
-  function contract = 'modules/tests/assertions/true', contract: contract, value: complete, field_name: 'department, priority, assignee and customer', object: null
+  function contract = 'modules/tests/assertions/true', contract: contract, value: complete, field_name: 'department, priority and customer', object: null
   function contract = 'modules/tests/assertions/equal', contract: contract, given: attachment.blocks[1].text.type, expected: 'plain_text', field_name: 'preview is plain text'
   function contract = 'modules/tests/assertions/equal', contract: contract, given: attachment.blocks[1].text.text, expected: 'Hello, <!here> please help', field_name: 'preview on one line'
 
@@ -41,9 +41,9 @@
   function contract = 'modules/tests/assertions/true', contract: contract, value: linked, field_name: 'title and link open the ticket', object: null
 
   # no message yet, or one that repeats the subject: no preview block
-  function payload = 'modules/support/commands/slack/build_new_ticket', ticket: ticket, department: department, requester: null, assignee: null, message: null
+  function payload = 'modules/support/commands/slack/build_new_ticket', ticket: ticket, department: department, requester: null, message: null
   function contract = 'modules/tests/assertions/equal', contract: contract, given: payload.attachments[0].blocks.size, expected: without_preview, field_name: 'no preview without a message'
   assign message = { "body_stripped": "Login <!channel> & more" }
-  function payload = 'modules/support/commands/slack/build_new_ticket', ticket: ticket, department: department, requester: null, assignee: null, message: message
+  function payload = 'modules/support/commands/slack/build_new_ticket', ticket: ticket, department: department, requester: null, message: message
   function contract = 'modules/tests/assertions/equal', contract: contract, given: payload.attachments[0].blocks.size, expected: without_preview, field_name: 'no preview that repeats the subject'
 %}

@@ -1,14 +1,13 @@
 {% doc %}
   Builds the Slack message for a new ticket: number and subject linked to the
-  desk, then beside a bar in the priority's colour the department, priority
-  and assignee on one line, the customer, a preview of the first message and
-  a link to the ticket. Customer text is escaped or sent as plain text, so it
+  desk, then beside a bar in the priority's colour the department and
+  priority on one line, the customer, a preview of the first message and a
+  link to the ticket. Customer text is escaped or sent as plain text, so it
   cannot mention the channel or hide a link. The link is not a button: Slack
   shows a warning on buttons of an app without an interactivity endpoint.
   @param {object} ticket - The ticket
   @param {object} department - Its department
   @param {object} [requester] - The requester's contact
-  @param {object} [assignee] - The assignee's profile
   @param {object} [message] - The first message
 {% enddoc %}
 {%- capture nl %}
@@ -34,9 +33,7 @@
     assign priority_key = 'modules/support/priorities.' | append: ticket.priority
     assign priority_label = priority_key | t
   endif
-  assign assignee_name = assignee.name | default: assignee.email | default: 'Unassigned'
-  function assignee_name = 'modules/support/helpers/slack_escape', text: assignee_name
-  assign facts = '*' | append: department_name | append: '*  |  ' | append: priority_label | append: '  |  ' | append: assignee_name
+  assign facts = '*' | append: department_name | append: '*  |  ' | append: priority_label
 
   assign email = requester.emails.first
   assign customer = requester.name | default: email | default: 'Unknown sender'
