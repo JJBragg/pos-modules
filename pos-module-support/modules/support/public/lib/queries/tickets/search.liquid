@@ -79,18 +79,15 @@
     assign not_status_ids = null
   endif
 
-  assign number = null
+  # a ticket number finds that ticket whatever its status is, so the view's
+  # statuses and the status filter do not apply
   assign q = filters.q | strip
-  if q != blank
-    assign digits = q | remove: '#'
-    assign is_number = digits | matches: '\A\d{1,12}\z'
-    if is_number
-      assign number = digits | plus: 0
-      assign categories = null
-      assign status_ids = null
-      assign not_status_ids = null
-      assign q = null
-    endif
+  function number = 'modules/support/helpers/ticket_number_query', q: q
+  if number != null
+    assign categories = null
+    assign status_ids = null
+    assign not_status_ids = null
+    assign q = null
   endif
 
   # a known category key only (archived ones too: their tickets stay findable)
