@@ -1,8 +1,10 @@
 {% doc %}
-  Builds the Slack message for a new ticket: department, number and subject
-  linked to the desk, an excerpt of the first message, then the customer,
-  assignee, priority and status. Customer text is escaped or sent as plain
-  text, so it cannot mention the channel or hide a link.
+  Builds the Slack message for a new ticket: number and subject linked to the
+  desk, then beside a bar in the priority's colour the department, priority
+  and assignee on one line, the customer, a preview of the first message and
+  a link to the ticket. Customer text is escaped or sent as plain text, so it
+  cannot mention the channel or hide a link. The link is not a button: Slack
+  shows a warning on buttons of an app without an interactivity endpoint.
   @param {object} ticket - The ticket
   @param {object} department - Its department
   @param {object} [requester] - The requester's contact
@@ -13,49 +15,67 @@
 {% endcapture -%}
 {% liquid
   function settings = 'modules/support/helpers/settings'
-  function statuses = 'modules/support/queries/statuses/all'
 
-  assign heading = '#' | append: ticket.number | append: ' ' | append: ticket.subject | replace_regex: '\s+', ' ' | truncate: 200
+  assign subject = ticket.subject | append: '' | replace_regex: '\s+', ' ' | strip
+  assign heading = '#' | append: ticket.number | append: ' ' | append: subject | truncate: 200
   function heading_text = 'modules/support/helpers/slack_escape', text: heading
   function department_name = 'modules/support/helpers/slack_escape', text: department.name
-
+  assign url = null
   assign title = heading_text
   if settings.base_url != blank
-    assign title = '<' | append: settings.base_url | append: '/support-desk/tickets/' | append: ticket.id | append: '|' | append: heading_text | append: '>'
+    assign url = settings.base_url | append: '/support-desk/tickets/' | append: ticket.id
+    assign title = '<' | append: url | append: '|' | append: heading_text | append: '>'
   endif
-  assign intro = 'New ticket received in *' | append: department_name | append: '*' | append: nl | append: '*' | append: title | append: '*'
 
-  assign customer = requester.emails.first | default: requester.name | default: '-'
-  function customer = 'modules/support/helpers/slack_escape', text: customer
+  # the desk's priority colours, strong enough for a thin bar in both themes
+  assign colors = { "p0": "#b62324", "p1": "#e0752d", "p2": "#2f7fc8", "p3": "#8494a4" }
+  assign priority_label = 'No priority'
+  if colors[ticket.priority] != blank
+    assign priority_key = 'modules/support/priorities.' | append: ticket.priority
+    assign priority_label = priority_key | t
+  endif
   assign assignee_name = assignee.name | default: assignee.email | default: 'Unassigned'
   function assignee_name = 'modules/support/helpers/slack_escape', text: assignee_name
-  assign priority = ticket.priority | upcase | default: '-'
-  assign status_label = statuses.by_id[ticket.status_id].label | default: '-'
-  function status_label = 'modules/support/helpers/slack_escape', text: status_label
-  assign lines = []
-  assign lines << 'Customer Email: ' | append: customer
-  assign lines << 'Assignee: ' | append: assignee_name
-  assign lines << 'Priority: ' | append: priority
-  assign lines << 'Status: ' | append: status_label
-  assign details = lines | join: nl
+  assign facts = '*' | append: department_name | append: '*  |  ' | append: priority_label | append: '  |  ' | append: assignee_name
+
+  assign email = requester.emails.first
+  assign customer = requester.name | default: email | default: 'Unknown sender'
+  if email != blank and customer != email
+    assign customer = customer | append: ' (' | append: email | append: ')'
+  endif
+  function customer = 'modules/support/helpers/slack_escape', text: customer
+
+  assign title_block = { "type": "section", "text": { "type": "mrkdwn", "text": null } }
+  assign title_block.text.text = '*' | append: title | append: '*'
+  assign title_blocks = []
+  assign title_blocks << title_block
 
   assign blocks = []
-  assign block = { "type": "section", "text": { "type": "mrkdwn", "text": null } }
-  assign block.text.text = intro
-  assign blocks << block
+  assign facts_block = { "type": "section", "text": { "type": "mrkdwn", "text": null } }
+  assign facts_block.text.text = facts | append: nl | append: 'From ' | append: customer
+  assign blocks << facts_block
   assign excerpt = message.body_stripped | default: message.body_text | append: '' | replace_regex: '\s+', ' ' | strip | truncate: 200
-  if excerpt != blank
+  # Slack refuses an empty block; a preview that repeats the subject adds nothing
+  if excerpt != blank and excerpt != subject
     assign excerpt_block = { "type": "section", "text": { "type": "plain_text", "emoji": false, "text": null } }
     assign excerpt_block.text.text = excerpt
     assign blocks << excerpt_block
   endif
-  assign details_block = { "type": "section", "text": { "type": "mrkdwn", "text": null } }
-  assign details_block.text.text = details
-  assign blocks << details_block
+  if url
+    assign link = { "type": "mrkdwn", "text": null }
+    assign link.text = '<' | append: url | append: '|Open ticket>'
+    assign link_block = { "type": "context", "elements": [] }
+    assign link_block.elements << link
+    assign blocks << link_block
+  endif
 
+  assign attachment = { "color": null, "blocks": [] }
+  assign attachment.color = colors[ticket.priority] | default: '#8494a4'
+  assign attachment.blocks = blocks
   # text is what the notification shows
-  assign payload = { "text": null, "unfurl_links": false, "unfurl_media": false, "blocks": [] }
+  assign payload = { "text": null, "unfurl_links": false, "unfurl_media": false, "blocks": [], "attachments": [] }
   assign payload.text = 'New ticket in ' | append: department_name | append: ': ' | append: heading_text
-  assign payload.blocks = blocks
+  assign payload.blocks = title_blocks
+  assign payload.attachments << attachment
   return payload
 %}
