@@ -13,6 +13,8 @@ test('9. manifest and service worker are served with the right types and scope, 
   expect(json.scope).toMatch(/^\/support-desk\/?$/);
   expect(json.start_url).toMatch(/^\/support-desk/);
   expect(json.display).toBe('standalone');
+  // the word "Support" is added only when the brand name lacks it
+  expect(json.name.match(/\bsupport\b/gi)).toHaveLength(1);
   expect(json.icons.map((i: any) => i.sizes)).toContain('512x512');
 
   const sw = await request.get(desk('/support-desk/sw.js'));

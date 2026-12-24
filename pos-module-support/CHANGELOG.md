@@ -12,6 +12,7 @@ All notable changes to this project will be documented in this file. Dates are d
 - Saved replies (board #19): the department filter in Settings → Saved replies also lists the replies for all departments, since that department's agents can use them. Search still covers the first 500 replies.
 - Emails (board #20): the logo in the branded frame has a fixed `width` (140) and no height, so Outlook desktop no longer shows it at full size; agent alert emails use the same branded frame (brand bar, Open ticket button, fallback link, settings footer).
 - Emails: a brand name that already has the word "Support" ("platformOS Support") is no longer followed by a second one in the invite, password reset and test emails. The invite email says each thing once, and no longer tells a new agent to sign in after accepting, since accepting signs them in.
+- Installed app: its name follows the same rule, so "platformOS Support" no longer installs as "platformOS Support Support".
 - Emails (board #26): the password reset and invite emails list two "What happens next" steps (an invite to an existing account says to sign in first, then accept).
 - Toasts: a flash message is shown once. After a form that posts to its own page's address (most Settings pages), it used to show again on the next page opened.
 - First version of the support desk (email tickets, queue and board, assignment, SLA, notifications, PWA, white-label). The full list is generated from the commits when 0.1.0 is released (`npm run version`).
