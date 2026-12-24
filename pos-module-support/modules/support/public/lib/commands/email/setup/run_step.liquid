@@ -126,7 +126,8 @@
     assign recipient = { "email": null }
     assign recipient.email = current_profile.email | default: current_profile.user.email
     assign to << recipient
-    assign subject = 'modules/support/settings_email.test_subject' | t: brand: brand.app_name
+    function support_name = 'modules/support/helpers/support_name', brand: brand
+    assign subject = 'modules/support/settings_email.test_subject' | t: brand: support_name
     assign text = 'modules/support/settings_email.test_body' | t
     assign message = { "html": null, "headers": {} }
     assign message.from = from

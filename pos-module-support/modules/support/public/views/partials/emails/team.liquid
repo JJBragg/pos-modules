@@ -27,7 +27,8 @@
     assign logo = brand.logo_url
   endif
   if reason == blank
-    assign reason = 'modules/support/emails.default_reason' | t: brand: brand.app_name
+    function support_name = 'modules/support/helpers/support_name', brand: brand
+    assign reason = 'modules/support/emails.default_reason' | t: brand: support_name
   endif
   assign font = 'Arial,Helvetica,sans-serif'
 %}

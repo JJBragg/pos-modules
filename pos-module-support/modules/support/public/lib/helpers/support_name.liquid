@@ -1,0 +1,14 @@
+{% doc %}
+  The brand name as emails say it, e.g. "Harbor City Support": the app name
+  plus "Support", unless the name already has that word ("platformOS
+  Support" stays as it is).
+  @param {object} brand - From helpers/branding
+{% enddoc %}
+{% liquid
+  assign named = brand.app_name | downcase | matches: '\bsupport\b'
+  if named
+    return brand.app_name
+  endif
+  assign name = 'modules/support/emails.support_name' | t: brand: brand.app_name
+  return name
+%}

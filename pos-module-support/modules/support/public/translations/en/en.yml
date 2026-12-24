@@ -181,14 +181,14 @@ en:
     submit: Email me a link
     sent: If that address has an account, we've emailed it a link to set a new password. The link works for one hour.
     back: Back to sign in
-    email_heading: "Set a new password for %{brand} Support"
+    email_heading: "Set a new password for %{brand}"
     email_body: Someone asked to reset the password for this address. If it was you, use the button below to choose a new one.
     email_button: Set a new password
     email_expiry: The link works for one hour. After that, ask for a new one on the sign-in page.
     email_steps:
       choose: Choose a new password with the button below.
       sign_in: Sign in to the support desk with your new password.
-    email_reason: "You're getting this email because a password reset was requested for your %{brand} Support account. If it wasn't you, ignore it: your password stays the same."
+    email_reason: "You're getting this email because a password reset was requested for your %{brand} account. If it wasn't you, ignore it: your password stays the same."
     new_title: Set a new password
     new_password: New password
     confirm: Repeat the new password
@@ -315,18 +315,17 @@ en:
       resent_expired: Expired invitations sent again.
       orphans_removed: Memberships without an account removed.
     emails:
-      invite_heading: "You're invited to %{brand} Support"
-      invite_body: Set your password to start answering tickets.
+      invite_heading: "You're invited to %{brand}"
+      invite_body: Join the team to help answer customer tickets.
       invite_button: Accept invitation
-      invite_body_existing: Open the link while signed in to your account with this address to join.
       invite_expiry: The link works for 7 days. After that, ask a support admin to send a new one.
       invite_steps:
         accept: Accept the invitation with the button below and set your password.
-        sign_in: Sign in to see the tickets of your departments.
+        start: "Start working on your departments' tickets."
       invite_steps_existing:
-        sign_in: Sign in to your account with this address.
+        sign_in: Sign in to your account with this email address.
         accept: Accept the invitation with the button below to join the team.
-      invite_reason: "You're getting this email because a %{brand} Support admin invited this address to the support team. If you weren't expecting it, you can ignore it."
+      invite_reason: "You're getting this email because a %{brand} admin invited you to the team. If you weren't expecting it, you can ignore it."
     errors:
       already_member: is already on the support team
       already_member_message: This person is already on the support team.
@@ -372,7 +371,8 @@ en:
     status_line: "Status: %{status}"
     next_steps: What happens next
     link_fallback: "If the button doesn't work, copy this link into your browser:"
-    default_reason: "You're getting this email from %{brand} Support."
+    support_name: "%{brand} Support"
+    default_reason: "You're getting this email from %{brand}."
   email_safety:
     subject_prefix: "[test to %{recipients}]"
     title: Non-production sending
@@ -396,7 +396,7 @@ en:
     ok: Working
     failed: Not working
     save: Save
-    test_subject: "Test email from %{brand} Support"
+    test_subject: "Test email from %{brand}"
     test_body: This is a test email from your support desk. If you can read it, sending works.
     reveal: Reveal
     events_title: Delivery tracking (optional)

@@ -34,25 +34,26 @@
   function settings = 'modules/support/helpers/settings'
   function brand = 'modules/support/helpers/branding'
   assign link = settings.base_url | append: '/support-desk/invites/' | append: id | append: '?token=' | append: token
-  assign heading = 'modules/support/team.emails.invite_heading' | t: brand: brand.app_name
+  function support_name = 'modules/support/helpers/support_name', brand: brand
+  assign heading = 'modules/support/team.emails.invite_heading' | t: brand: support_name
+  assign body = 'modules/support/team.emails.invite_body' | t
   # "What happens next" (#26): an existing account signs in first, a new one sets its password
+  # on the invite page, which also signs it in
   assign steps = []
   if values.existing_account
-    assign body = 'modules/support/team.emails.invite_body_existing' | t
     assign step = 'modules/support/team.emails.invite_steps_existing.sign_in' | t
     assign steps << step
     assign step = 'modules/support/team.emails.invite_steps_existing.accept' | t
     assign steps << step
   else
-    assign body = 'modules/support/team.emails.invite_body' | t
     assign step = 'modules/support/team.emails.invite_steps.accept' | t
     assign steps << step
-    assign step = 'modules/support/team.emails.invite_steps.sign_in' | t
+    assign step = 'modules/support/team.emails.invite_steps.start' | t
     assign steps << step
   endif
   assign label = 'modules/support/team.emails.invite_button' | t
   assign expiry = 'modules/support/team.emails.invite_expiry' | t
-  assign reason = 'modules/support/team.emails.invite_reason' | t: brand: brand.app_name
+  assign reason = 'modules/support/team.emails.invite_reason' | t: brand: support_name
   capture html
     render 'modules/support/emails/team', brand: brand, heading: heading, body: body, link: link, link_label: label, steps: steps, expiry: expiry, reason: reason
   endcapture

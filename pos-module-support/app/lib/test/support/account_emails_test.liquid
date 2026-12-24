@@ -49,6 +49,15 @@
   assign ok = plain | matches: 'getting this email from Harbor'
   function contract = 'modules/tests/assertions/equal', contract: contract, given: ok, expected: true, field_name: 'generic reason when none is given'
 
+  # "Support" is added to the brand name once
+  assign names = { "Harbor City": "Harbor City Support", "platformOS Support": "platformOS Support", "Support": "Support", "Supporters Club": "Supporters Club Support" }
+  for pair in names
+    assign named_brand = { "app_name": null }
+    assign named_brand.app_name = pair[0]
+    function support_name = 'modules/support/helpers/support_name', brand: named_brand
+    function contract = 'modules/tests/assertions/equal', contract: contract, given: support_name, expected: pair[1], field_name: pair[0]
+  endfor
+
   # #20: the logo has a fixed width attribute (Outlook desktop ignores CSS sizes) and no height, so it keeps its proportions
   assign logo_brand = brand | hash_merge: logo_url: 'https://cdn.example.com/logo.png'
   capture with_logo
