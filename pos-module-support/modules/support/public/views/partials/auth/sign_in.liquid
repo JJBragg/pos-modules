@@ -3,6 +3,7 @@
   @param {string} [email] - The email to prefill
   @param {boolean} [locked] - Too many failed attempts for this email
   @param {boolean} [reset] - A new password was just set
+  @param {boolean} [captcha_failed] - The captcha was not solved; the password was not checked
 {% enddoc %}
 <section class="pos-support-gate" aria-labelledby="pos-support-sign-in-title">
   <div>
@@ -29,6 +30,7 @@
       </span>
       <input type="password" name="password" id="pos-support-password" autocomplete="current-password" required>
     </fieldset>
+    {% render 'modules/support/auth/captcha', failed: captcha_failed %}
     <button type="submit" class="pos-button pos-button-primary">{{ 'modules/support/sign_in.submit' | t }}</button>
   </form>
   <p>{{ 'modules/support/sign_in.invite_only' | t }}</p>
