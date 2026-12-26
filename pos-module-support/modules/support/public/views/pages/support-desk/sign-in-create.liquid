@@ -10,13 +10,24 @@ layout: modules/support/support
     break
   endunless
 
+  # the captcha before anything else: an attempt without it checks no password
+  # and does not count towards the lock, so a bot cannot lock people out
+  function form = 'modules/support/helpers/text_params', params: context.params, names: 'email,password'
+  if context.constants.VERIFY_HCAPTCHA == 'true'
+    assign captcha_solved = context.params | hcaptcha
+    unless captcha_solved
+      response_status 422
+      render 'modules/support/auth/sign_in', failed: false, email: form.email, locked: false, captcha_failed: true
+      break
+    endunless
+  endif
+
   # 5 failed attempts for an email within 15 minutes lock it for the rest of
   # that window; a locked email is refused without checking the password.
   # Each attempt is stored as a failure before anything is checked, and the
   # lock counts the stored attempts up to this one, so attempts sent at the
   # same moment cannot all get their password checked (QA round 2). The row
   # is removed again when the password is right or the email was locked.
-  function form = 'modules/support/helpers/text_params', params: context.params, names: 'email,password'
   function attempt_id = 'modules/support/commands/sign_in/record_failure', email: form.email
   function locked = 'modules/support/queries/sign_in/locked', email: form.email, attempt_id: attempt_id
   if locked
@@ -47,6 +58,10 @@ layout: modules/support/support
 
   function res = 'modules/user/commands/session/create', email: null, password: null, hook_params: context.params, validate_password: false, skip_otp: null, user_id: checked.id
   if res.valid and res.otp_required
+    # a host that puts the captcha on /sessions/2fa too can tell that this
+    # address passed it and its password here (README, Captcha)
+    assign otp_email = form.email | strip | downcase
+    session support_captcha_otp_email = otp_email
     render 'modules/user/2fa/verify', object: context.params
   elsif res.valid and res.email_verification_required
     function _ = 'modules/user/commands/email_verifications/create', email: res.email, host: context.location.host, hcaptcha_params: null, verify_hcaptcha: false
