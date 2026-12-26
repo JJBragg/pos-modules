@@ -17,6 +17,6 @@
   unless contact.valid
     return result
   endunless
-  function result = 'modules/support/commands/messages/create_portal', contact: contact, email: customer.email, text: text, ticket_id: ticket.id, subject: null, files: files
+  function result = 'modules/support/commands/messages/create_portal', contact: contact, email: customer.email, text: text, ticket_id: ticket.id, subject: null, files: files, is_private: null
   return result
 %}

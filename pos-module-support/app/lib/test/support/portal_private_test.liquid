@@ -1,0 +1,77 @@
+{% doc %}
+  Portal stage 4: private requests inside a customer group, and who is told
+  about a new message. Ann and Bob are coworkers, Cat is copied.
+  @param {object} contract - The test contract object
+{% enddoc %}
+{% liquid
+  function a = 'support_test_helpers/ticket_fixture', label: 'private-a'
+  function b = 'support_test_helpers/ticket_fixture', label: 'private-b'
+  function c = 'support_test_helpers/ticket_fixture', label: 'private-c'
+  assign ann_email = a.contact.emails.first
+  assign bob_email = b.contact.emails.first
+  assign cat_email = c.contact.emails.first
+  assign admin_id = a.manager_actor.id
+  assign rows = []
+  assign row = { "table": "modules/support/message", "properties": { "visibility": "public", "kind": "message", "author_type": "customer", "body_text": "GROUP-PUBLIC" } }
+  assign row.properties.ticket_id = a.ticket.id
+  assign row.properties.author_id = a.contact.id
+  assign rows << row
+  graphql opening = 'modules/support/records/create_many', records: rows
+  assign name = 8 | random_string | prepend: 'Private '
+  function made = 'modules/support/commands/customer_groups/save', id: null, name: name, actor_id: admin_id
+  function _ = 'modules/support/commands/customer_groups/add_person', id: made.id, email: ann_email, actor_id: admin_id
+  function _ = 'modules/support/commands/customer_groups/add_person', id: made.id, email: bob_email, actor_id: admin_id
+  function ann = 'modules/support/queries/portal/customer_for', email: ann_email
+  function bob = 'modules/support/queries/portal/customer_for', email: bob_email
+  function cat = 'modules/support/queries/portal/customer_for', email: cat_email
+
+  # only the owner decides
+  function done = 'modules/support/commands/portal/set_private', customer: bob, number: a.ticket.number, is_private: true
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: done, expected: false, field_name: 'a coworker cannot make it private'
+
+  # private: gone for the coworker everywhere, still there for a copied person
+  function done = 'modules/support/commands/portal/set_private', customer: ann, number: a.ticket.number, is_private: true
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: done, expected: true, field_name: 'the owner makes it private'
+  function hidden = 'modules/support/queries/portal/ticket', customer: bob, number: a.ticket.number
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: hidden, expected: null, field_name: 'a private request is hidden from the coworker'
+  function list = 'modules/support/queries/portal/tickets', customer: bob
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: list.size, expected: 1, field_name: 'also in the list'
+  function found = 'modules/support/queries/portal/tickets', customer: bob, q: 'group-public'
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: found.size, expected: 0, field_name: 'and in search'
+  function refused = 'modules/support/commands/portal/reply', customer: bob, number: a.ticket.number, text: 'Hello?', files: null
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: refused.valid, expected: false, field_name: 'and takes no reply from them'
+  function own = 'modules/support/queries/portal/ticket', customer: ann, number: a.ticket.number
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: own.ticket.private, expected: true, field_name: 'the owner sees it as private'
+  function _ = 'modules/support/commands/participants/add', ticket_id: a.ticket.id, role: 'cc', email: cat_email, contact_id: c.contact.id, profile_id: null
+  function copied = 'modules/support/queries/portal/ticket', customer: cat, number: a.ticket.number
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: copied.ticket.number, expected: a.ticket.number, field_name: 'a copied person still reads it'
+  assign object = { "subject": "Follow-up", "channel": "email", "actor_type": "customer" }
+  assign object.department_id = a.department_id
+  assign object.requester_id = a.contact.id
+  assign object.actor_id = a.contact.id
+  assign object.follow_up_of_id = a.ticket.id
+  function follow = 'modules/support/commands/tickets/create', object: object
+  function hidden = 'modules/support/queries/portal/ticket', customer: bob, number: follow.number
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: hidden, expected: null, field_name: 'its follow-up is private too'
+
+  # sharing it again
+  function _ = 'modules/support/commands/portal/set_private', customer: ann, number: a.ticket.number, is_private: false
+  function shown = 'modules/support/queries/portal/ticket', customer: bob, number: a.ticket.number
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: shown.ticket.number, expected: a.ticket.number, field_name: 'sharing it again shows it'
+
+  # who is told: people on the request about a portal message, never its
+  # author, nobody about an opening message, coworkers only when they ask
+  function none = 'modules/support/queries/messages/customers_to_tell', ticket_id: a.ticket.id, message_id: opening.records.first.id
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: none.emails.size, expected: 0, field_name: 'the opening message tells nobody'
+  function _ = 'modules/support/commands/portal/reply', customer: cat, number: a.ticket.number, text: 'Any news?', files: null
+  graphql last = 'modules/support/messages/search', ticket_id: a.ticket.id, visibility: 'public', order: 'DESC', limit: 1
+  function told = 'modules/support/queries/messages/customers_to_tell', ticket_id: a.ticket.id, message_id: last.records.results.first.id
+  assign addresses = told.emails | join: ','
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: addresses, expected: ann_email, field_name: 'a copied person writes: the owner is told, a coworker who did not ask is not'
+  function _ = 'modules/support/commands/portal/reply', customer: ann, number: a.ticket.number, text: 'Not yet', files: null
+  graphql last = 'modules/support/messages/search', ticket_id: a.ticket.id, visibility: 'public', order: 'DESC', limit: 1
+  function told = 'modules/support/queries/messages/customers_to_tell', ticket_id: a.ticket.id, message_id: last.records.results.first.id
+  assign addresses = told.emails | join: ','
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: addresses, expected: cat_email, field_name: 'the owner writes: the copied person is told'
+  function _ = 'modules/support/commands/customer_groups/delete', id: made.id, actor_id: admin_id
+%}

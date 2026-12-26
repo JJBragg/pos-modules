@@ -12,6 +12,7 @@
   @param {string} text - What they wrote
   @param {string} [ticket_id] - The ticket replied to; blank opens a new one
   @param {string} [subject] - Subject of a new ticket
+  @param {boolean} [is_private] - A new ticket stays hidden from the customer's group
   @param {object[]} [files] - From helpers/portal/posted_files
 {% enddoc %}
 {% liquid
@@ -69,6 +70,7 @@
     assign object.requester_id = contact.id
     assign object.actor_id = contact.id
     assign object.subject = subject
+    assign object.is_private = is_private
     if ticket
       assign object.subject = ticket.subject
       assign object.follow_up_of_id = ticket.id

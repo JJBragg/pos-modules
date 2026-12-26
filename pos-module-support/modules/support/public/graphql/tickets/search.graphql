@@ -100,6 +100,7 @@ query (
       sla_version: property_int(name: "sla_version")
       merged_into_id: property(name: "merged_into_id")
       follow_up_of_id: property(name: "follow_up_of_id")
+      is_private: property_boolean(name: "is_private")
       cx_review_id: property(name: "cx_review_id")
       survey_state: property(name: "survey_state")
       survey_skip_reason: property(name: "survey_skip_reason")

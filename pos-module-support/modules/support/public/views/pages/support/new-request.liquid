@@ -9,5 +9,5 @@ layout: modules/support/portal
 
   assign title = 'modules/support/portal.compose.new_title' | t
   export title, namespace: 'support_page'
-  render 'modules/support/portal/new_request', subject: null, text: null, error: null
+  render 'modules/support/portal/new_request', subject: null, text: null, error: null, group: context.exports.support_portal.support_customer.group, is_private: false
 %}

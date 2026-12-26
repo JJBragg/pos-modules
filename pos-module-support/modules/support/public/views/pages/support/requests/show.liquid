@@ -22,5 +22,5 @@ layout: modules/support/portal
   assign title = '#' | append: found.ticket.number | append: ' ' | append: found.ticket.subject
   export title, namespace: 'support_page'
   function form = 'modules/support/helpers/text_params', params: context.params, names: 'sent,files'
-  render 'modules/support/portal/request', ticket: found.ticket, messages: found.messages, sent: form.sent, files_sent: form.files, error: null, text: null
+  render 'modules/support/portal/request', ticket: found.ticket, messages: found.messages, sent: form.sent, files_sent: form.files, error: null, text: null, group: customer.group
 %}

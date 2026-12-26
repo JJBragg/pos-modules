@@ -32,6 +32,18 @@ layout: modules/support/portal
     redirect_to here
     break
   endif
+  if context.csrf_request_valid and form.change == 'private' or context.csrf_request_valid and form.change == 'shared'
+    assign is_private = false
+    if form.change == 'private'
+      assign is_private = true
+    endif
+    function changed = 'modules/support/commands/portal/set_private', customer: customer, number: found.ticket.number, is_private: is_private
+    if changed
+      assign here = here | append: '?sent=' | append: form.change
+    endif
+    redirect_to here
+    break
+  endif
   if context.csrf_request_valid
     function posted = 'modules/support/helpers/portal/posted_files', params: context.params
     if posted.error
@@ -55,5 +67,5 @@ layout: modules/support/portal
   response_status 422
   assign title = '#' | append: found.ticket.number | append: ' ' | append: found.ticket.subject
   export title, namespace: 'support_page'
-  render 'modules/support/portal/request', ticket: found.ticket, messages: found.messages, sent: null, files_sent: null, error: result.error, text: form.text
+  render 'modules/support/portal/request', ticket: found.ticket, messages: found.messages, sent: null, files_sent: null, error: result.error, text: form.text, group: customer.group
 %}

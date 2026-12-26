@@ -1,0 +1,19 @@
+{% doc %}
+  Deletes a customer group. Its people keep their own requests and stop
+  seeing each other's. Returns { valid, error }.
+  @param {string} id - The group
+  @param {string} actor_id - Profile id of the admin
+{% enddoc %}
+{% liquid
+  assign result = { "valid": false, "error": "modules/support/customer_groups.errors.not_found" }
+  function group = 'modules/support/queries/customer_groups/find', id: id
+  # a blank GraphQL filter is ignored and would empty every group
+  if group.id == blank
+    return result
+  endif
+  graphql _ = 'modules/support/customer_groups/delete', id: group.id, group_id: group.id
+  function _ = 'modules/support/commands/ticket_events/log', ticket_id: null, actor_type: 'user', actor_id: actor_id, event_type: 'customer_group_deleted', from_value: group.name, to_value: null, reason: group.id
+  assign result.valid = true
+  assign result.error = null
+  return result
+%}

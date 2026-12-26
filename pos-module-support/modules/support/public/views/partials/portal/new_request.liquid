@@ -3,6 +3,8 @@
   @param {string} [subject] - Subject to keep after a refused form
   @param {string} [text] - Text to keep
   @param {string} [error] - Translation key of why it was refused
+  @param {object} [group] - The customer's group, when they are in one
+  @param {boolean} [is_private] - Whether Private was ticked
 {% enddoc %}
 <p class="pos-support-portal-back"><a href="/support">{% render 'modules/support/icon', name: 'arrow-left', size: 'sm' %}{{ 'modules/support/portal.request.back' | t }}</a></p>
 <header class="pos-support-portal-heading">
@@ -16,6 +18,12 @@
       <label for="pos-support-subject">{{ 'modules/support/portal.compose.subject' | t }}</label>
       <input type="text" id="pos-support-subject" name="subject" value="{{ subject | raw_escape_string }}" maxlength="250" autocomplete="off" required>
     </fieldset>
+    {% if group %}
+      <div>
+        <label class="pos-support-portal-check"><input type="checkbox" name="private" value="on"{% if is_private %} checked{% endif %} aria-describedby="pos-support-private-help"> {{ 'modules/support/portal.privacy.checkbox' | t }}</label>
+        <p id="pos-support-private-help" class="pos-supplementary">{{ 'modules/support/portal.privacy.checkbox_help' | t: group: group.name | raw_escape_string }}</p>
+      </div>
+    {% endif %}
     {% render 'modules/support/portal/compose', text: text, label: 'modules/support/portal.compose.how', submit: 'modules/support/portal.compose.send_request' %}
   </form>
 </section>

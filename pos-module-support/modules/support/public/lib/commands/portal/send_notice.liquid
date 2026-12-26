@@ -1,14 +1,16 @@
 {% doc %}
-  Sends one of the portal's account emails. They are about the account's
-  safety, so no notification setting turns them off.
-  @param {string} kind - password_changed | email_change (confirm link) | email_taken | email_changed
+  Sends one of the portal's emails. Those about the account's safety are
+  never turned off by a setting; new_message is, by its caller
+  (commands/messages/notify_customers).
+  @param {string} kind - password_changed | email_change (confirm link) | email_taken | email_changed | new_message
   @param {string} email - Recipient
   @param {string} [host] - The request's host, used when the desk has no address yet
   @param {string} [path] - Where the button leads, inside the portal
   @param {string} [new_email] - The address the account moved to
+  @param {object} [about] - { number, subject, who } of a new message
 {% enddoc %}
 {% liquid
-  assign kinds = ["password_changed", "email_change", "email_taken", "email_changed"]
+  assign kinds = ["password_changed", "email_change", "email_taken", "email_changed", "new_message"]
   if email == blank
     return false
   endif
@@ -27,9 +29,9 @@
   function support_name = 'modules/support/helpers/support_name', brand: brand
   assign prefix = 'modules/support/portal.emails.' | append: kind
   assign key = prefix | append: '_heading'
-  assign heading = key | t: brand: support_name
+  assign heading = key | t: brand: support_name, number: about.number
   assign key = prefix | append: '_body'
-  assign body = key | t: brand: support_name, email: new_email
+  assign body = key | t: brand: support_name, email: new_email, who: about.who, subject: about.subject
   assign expiry = null
   if kind == 'email_change'
     assign expiry = 'modules/support/portal.emails.email_change_expiry' | t

@@ -2,7 +2,8 @@
   What a customer sees of a ticket: an allow-list, so a new internal field
   stays hidden until it is added here. The status is its customer label.
   updated_at is the last public message, not last_activity_at, which also
-  moves when an agent writes a note.
+  moves when an agent writes a note. opened_by is set for a coworker's ticket
+  and private only for the customer's own.
   @param {object} ticket - From graphql/portal/tickets_*
   @param {object} customer - From queries/portal/customer
 {% enddoc %}
@@ -27,7 +28,7 @@
     endif
   endfor
 
-  assign view = { "number": null, "subject": null, "status_label": null, "status_category": null, "created_at": null, "updated_at": null, "updated": null, "own": false }
+  assign view = { "number": null, "subject": null, "status_label": null, "status_category": null, "created_at": null, "updated_at": null, "updated": null, "own": false, "private": false, "opened_by": null }
   assign view.number = ticket.number
   assign view.subject = ticket.subject
   assign view.status_label = label
@@ -37,6 +38,11 @@
   assign view.updated = updated
   if customer.contact_id != blank and ticket.requester_id == customer.contact_id
     assign view.own = true
+    if ticket.is_private
+      assign view.private = true
+    endif
+  elsif ticket.requester_id != blank and customer.coworkers[ticket.requester_id] != blank
+    assign view.opened_by = customer.coworkers[ticket.requester_id]
   endif
   return view
 %}

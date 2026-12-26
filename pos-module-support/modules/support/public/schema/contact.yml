@@ -8,6 +8,9 @@ properties:
     type: string
   - name: phone
     type: string
+  # coworkers in the customer portal: one group per person, set by support admins
+  - name: customer_group_id
+    type: string
   - name: profile_id
     type: string
   - name: bounced

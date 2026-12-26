@@ -1,7 +1,11 @@
 {% doc %}
   The customer a confirmed address stands for. It does not check who is
   asking: pages go through queries/portal/customer.
-  Returns { email, contact_id }, or null for a blank address.
+  group is the customer group a support admin put their contact in, or null,
+  and coworkers the names of the other people in it by contact id. Read on
+  every request, so taking someone out of a group works at once.
+  Returns { email, contact_id, group: { id, name }, coworkers, coworker_ids },
+  or null for a blank address.
   @param {string} email - A confirmed address
 {% enddoc %}
 {% liquid
@@ -12,8 +16,25 @@
   assign emails = []
   assign emails << address
   graphql r = 'modules/support/contacts/search', emails: emails, limit: 1
-  assign customer = { "email": null, "contact_id": null }
+  assign customer = { "email": null, "contact_id": null, "group": null, "coworkers": {}, "coworker_ids": [] }
   assign customer.email = address
-  assign customer.contact_id = r.records.results.first.id
+  assign contact = r.records.results.first
+  assign customer.contact_id = contact.id
+  function group = 'modules/support/queries/customer_groups/find', id: contact.customer_group_id
+  if group
+    assign customer.group = { "id": null, "name": null }
+    assign customer.group.id = group.id
+    assign customer.group.name = group.name
+    assign names = {}
+    assign ids = []
+    for person in group.people
+      if person.id != contact.id
+        assign names[person.id] = person.name | default: person.emails.first
+        assign ids << person.id
+      endif
+    endfor
+    assign customer.coworkers = names
+    assign customer.coworker_ids = ids
+  endif
   return customer
 %}

@@ -1,0 +1,30 @@
+{% doc %}
+  Takes a customer out of a group. The portal reads the group on every
+  request, so their access to the others' requests ends at once, and the
+  others' to theirs. Returns { valid, error }.
+  @param {string} id - The group
+  @param {string} [contact_id] - The person, untrusted
+  @param {string} actor_id - Profile id of the admin
+{% enddoc %}
+{% liquid
+  assign result = { "valid": false, "error": "modules/support/customer_groups.errors.not_found" }
+  function group = 'modules/support/queries/customer_groups/find', id: id
+  assign ids = group.people | map: 'id'
+  if group == blank or contact_id == blank
+    return result
+  endif
+  unless ids contains contact_id
+    return result
+  endunless
+  assign values = { "customer_group_id": "" }
+  function props = 'modules/support/helpers/props', values: values
+  graphql r = 'modules/support/records/update', id: contact_id, properties: props
+  if r.record.id == blank
+    assign result.error = 'modules/support/customer_groups.errors.not_saved'
+    return result
+  endif
+  function _ = 'modules/support/commands/ticket_events/log', ticket_id: null, actor_type: 'user', actor_id: actor_id, event_type: 'customer_group_person_removed', from_value: contact_id, to_value: null, reason: group.id
+  assign result.valid = true
+  assign result.error = null
+  return result
+%}

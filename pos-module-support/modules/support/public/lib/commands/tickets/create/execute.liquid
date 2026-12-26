@@ -29,6 +29,16 @@
   assign values.requester_id = object.requester_id
   assign values.channel = object.channel
   assign values.follow_up_of_id = object.follow_up_of_id
+  # kept from the requester's customer group in the portal; the follow-up of a
+  # private ticket stays private, however it was opened
+  if object.is_private
+    assign values.is_private = true
+  elsif object.follow_up_of_id != blank
+    graphql before = 'modules/support/tickets/search', id: object.follow_up_of_id, limit: 1
+    if before.records.results.first.is_private
+      assign values.is_private = true
+    endif
+  endif
   # a ticket from a CX review (CX-56) starts with its tags, searchable after the
   # same ' #tags ' marker tickets/update_fields keeps
   if object.tags.size > 0

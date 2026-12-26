@@ -15,7 +15,7 @@ layout: modules/support/portal
 
   assign customer = context.exports.support_portal.support_customer
   assign host = context.location.host
-  function form = 'modules/support/helpers/text_params', params: context.params, names: 'change,first_name,last_name,email,current_password,password,password_confirmation,replies'
+  function form = 'modules/support/helpers/text_params', params: context.params, names: 'change,first_name,last_name,email,current_password,password,password_confirmation,replies,coworkers'
   assign result = { "valid": false, "error": "modules/support/portal.profile.errors.not_saved" }
   assign saved = form.change
   case form.change
@@ -34,6 +34,12 @@ layout: modules/support/portal
       assign values = { "replies_muted": true }
       if form.replies == 'on'
         assign values.replies_muted = false
+      endif
+      if customer.group
+        assign values.coworker_replies = false
+        if form.coworkers == 'on'
+          assign values.coworker_replies = true
+        endif
       endif
       function done = 'modules/support/commands/portal/save_account', customer: customer, values: values
       assign result.valid = done

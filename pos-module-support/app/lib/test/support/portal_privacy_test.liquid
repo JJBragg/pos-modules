@@ -60,9 +60,9 @@
 
   # the customer view is an allow-list: a new field must be added here on purpose
   assign keys = own.ticket | hash_keys | sort | join: ','
-  function contract = 'modules/tests/assertions/equal', contract: contract, given: keys, expected: 'created_at,number,own,status_category,status_label,subject,updated,updated_at', field_name: 'fields of the customer view'
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: keys, expected: 'created_at,number,opened_by,own,private,status_category,status_label,subject,updated,updated_at', field_name: 'fields of the customer view'
   assign keys = own.messages.first | hash_keys | sort | join: ','
-  function contract = 'modules/tests/assertions/equal', contract: contract, given: keys, expected: 'attachments,body_html,created_at,from,id,text', field_name: 'fields of a message'
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: keys, expected: 'attachments,body_html,created_at,from,id,name,text', field_name: 'fields of a message'
 
   # nobody, a blank address, a customer without tickets, and malformed numbers
   assign nobody = {}

@@ -4,6 +4,7 @@
   @param {object} customer - From queries/portal/customer
   @param {string} [subject] - Subject
   @param {string} [text] - Message
+  @param {boolean} [is_private] - Hidden from the customer's group
   @param {object[]} [files] - From helpers/portal/posted_files
 {% enddoc %}
 {% liquid
@@ -20,6 +21,6 @@
   unless contact.valid
     return result
   endunless
-  function result = 'modules/support/commands/messages/create_portal', contact: contact, email: customer.email, text: text, ticket_id: null, subject: title, files: files
+  function result = 'modules/support/commands/messages/create_portal', contact: contact, email: customer.email, text: text, ticket_id: null, subject: title, files: files, is_private: is_private
   return result
 %}

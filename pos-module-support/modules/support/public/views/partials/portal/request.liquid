@@ -2,18 +2,19 @@
   One request with its public messages, oldest first.
   @param {object} ticket - Customer view (queries/portal/ticket_view)
   @param {object[]} messages - From queries/portal/messages
-  @param {string} [sent] - What was just done: reply | follow_up | new | solved
+  @param {string} [sent] - What was just done: reply | follow_up | new | solved | private | shared
   @param {string} [files_sent] - Set when files came with it: they are stored in the background
   @param {string} [error] - Translation key of why the reply was refused
   @param {string} [text] - The refused reply, kept in the box
+  @param {object} [group] - The customer's group, when they are in one
 {% enddoc %}
 {%- capture nl %}
 {% endcapture -%}
-{% assign notices = "reply,follow_up,new,solved" | split: ',' %}
+{% assign notices = "reply,follow_up,new,solved,private,shared" | split: ',' %}
 <p class="pos-support-portal-back"><a href="/support">{% render 'modules/support/icon', name: 'arrow-left', size: 'sm' %}{{ 'modules/support/portal.request.back' | t }}</a></p>
 <header class="pos-support-portal-heading">
   <h1 class="pos-support-title">{{ ticket.subject | raw_escape_string }}</h1>
-  <p class="pos-support-portal-meta pos-support-portal-facts">{% render 'modules/support/portal/status', label: ticket.status_label, category: ticket.status_category %}<span>#{{ ticket.number }} · {{ 'modules/support/portal.request.opened' | t }} {% render 'modules/support/time', time: ticket.created_at, style: 'date' %}</span></p>
+  <p class="pos-support-portal-meta pos-support-portal-facts">{% render 'modules/support/portal/status', label: ticket.status_label, category: ticket.status_category %}<span>#{{ ticket.number }} · {{ 'modules/support/portal.request.opened' | t }} {% render 'modules/support/time', time: ticket.created_at, style: 'date' %}{% if ticket.opened_by != blank %} {{ 'modules/support/portal.privacy.by' | t: name: ticket.opened_by | raw_escape_string }}{% endif %}</span>{% if ticket.private %} <span class="pos-tag">{% render 'modules/support/icon', name: 'lock', size: 'sm' %}{{ 'modules/support/portal.privacy.private' | t }}</span>{% endif %}</p>
 </header>
 {% if sent != blank and notices contains sent %}
   {% assign sent_key = 'modules/support/portal.compose.sent_' | append: sent %}
@@ -25,7 +26,7 @@
     assign lines = message.text | default: '' | replace_regex: '\r', '' | split: nl
   %}
   <article class="pos-support-portal-message pos-support-portal-message-{{ message.from | raw_escape_string }}">
-    <header><strong>{{ author_key | t }}</strong> <span class="pos-support-portal-meta">{% render 'modules/support/time', time: message.created_at, style: 'datetime' %}</span></header>
+    <header><strong>{% if message.name != blank %}{{ message.name | raw_escape_string }}{% else %}{{ author_key | t }}{% endif %}</strong> <span class="pos-support-portal-meta">{% render 'modules/support/time', time: message.created_at, style: 'datetime' %}</span></header>
     {% if message.from == 'team' %}
       <div class="pos-support-message-body">{{ message.body_html | sanitize }}</div>
     {% else %}
@@ -67,3 +68,19 @@
     {% render 'modules/support/portal/compose', text: text, label: 'modules/support/portal.compose.reply', submit: 'modules/support/portal.compose.send_reply' %}
   </form>
 </section>
+{%- comment -%} still offered on a private request after its owner left the group {%- endcomment -%}
+{% if ticket.own %}
+  {% if group or ticket.private %}
+    <section class="pos-support-callout pos-support-portal-solved pos-support-portal-privacy" aria-labelledby="pos-support-privacy">
+      <div>
+        <h2 id="pos-support-privacy" class="pos-heading-3">{{ 'modules/support/portal.privacy.title' | t }}</h2>
+        <p>{% if ticket.private %}{{ 'modules/support/portal.privacy.is_private' | t }}{% else %}{{ 'modules/support/portal.privacy.is_shared' | t: group: group.name | raw_escape_string }}{% endif %}</p>
+      </div>
+      <form action="/support/requests/{{ ticket.number }}" method="post">
+        <input type="hidden" name="authenticity_token" value="{{ context.authenticity_token }}">
+        <input type="hidden" name="change" value="{% if ticket.private %}shared{% else %}private{% endif %}">
+        <button type="submit" class="pos-button">{% if ticket.private %}{{ 'modules/support/portal.privacy.share' | t }}{% else %}{% render 'modules/support/icon', name: 'lock', size: 'sm' %}{{ 'modules/support/portal.privacy.hide' | t }}{% endif %}</button>
+      </form>
+    </section>
+  {% endif %}
+{% endif %}

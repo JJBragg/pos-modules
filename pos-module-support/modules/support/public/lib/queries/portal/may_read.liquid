@@ -1,6 +1,7 @@
 {% doc %}
-  Whether the customer belongs to a ticket: they are its requester or are
-  copied on it. The one rule every portal read goes through; anything it
+  Whether the customer belongs to a ticket: they are its requester, are
+  copied on it, or are in the requester's customer group and the requester
+  did not mark it private. The one rule every portal read goes through; anything it
   cannot decide is a no.
   @param {object} customer - From queries/portal/customer
   @param {object} ticket - From graphql/portal/tickets_*
@@ -21,6 +22,11 @@
   endif
   if customer.contact_id != blank and ticket.requester_id == customer.contact_id
     return true
+  endif
+  if customer.group and ticket.requester_id != blank and ticket.is_private != true
+    if customer.coworker_ids contains ticket.requester_id
+      return true
+    endif
   endif
   if copied_ids != null
     if copied_ids contains ticket.id

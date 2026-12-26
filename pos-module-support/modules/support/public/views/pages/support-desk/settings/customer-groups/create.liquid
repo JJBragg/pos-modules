@@ -1,0 +1,30 @@
+---
+slug: support-desk/settings/customer-groups
+method: post
+layout: ''
+metadata:
+  permission: support.settings.manage
+---
+{% liquid
+  # Customer groups decide who reads whose requests: support admins only.
+  # platformos-check-disable ConvertIncludeToRender, UnreachableCode
+  include 'modules/support/helpers/require_member', permission: context.page.metadata.permission, ticket: null
+  # platformos-check-enable ConvertIncludeToRender, UnreachableCode
+
+  unless context.csrf_request_valid
+    response_status 422
+    render 'modules/support/forbidden'
+    break
+  endunless
+
+  function form = 'modules/support/helpers/text_params', params: context.params, names: 'name'
+  function result = 'modules/support/commands/customer_groups/save', id: null, name: form.name, actor_id: context.exports.support.support_member.profile_id
+  assign target = '/support-desk/settings/customer-groups'
+  if result.valid
+    assign target = target | append: '/' | append: result.id
+    function _ = 'modules/user/helpers/flash', notice: 'modules/support/customer_groups.created', error: null, info: null, force_clear: null
+  else
+    function _ = 'modules/user/helpers/flash', error: result.error, notice: null, info: null, force_clear: null
+  endif
+  redirect_to target
+%}

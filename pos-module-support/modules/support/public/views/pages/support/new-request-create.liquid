@@ -8,14 +8,18 @@ layout: modules/support/portal
   include 'modules/support/helpers/portal/require_customer'
   # platformos-check-enable ConvertIncludeToRender, UnreachableCode
 
-  function form = 'modules/support/helpers/text_params', params: context.params, names: 'subject,text'
+  function form = 'modules/support/helpers/text_params', params: context.params, names: 'subject,text,private'
+  assign is_private = false
+  if form.private == 'on'
+    assign is_private = true
+  endif
   assign result = { "valid": false, "error": "modules/support/portal.compose.errors.expired" }
   if context.csrf_request_valid
     function posted = 'modules/support/helpers/portal/posted_files', params: context.params
     if posted.error
       assign result.error = posted.error
     else
-      function result = 'modules/support/commands/portal/create_request', customer: context.exports.support_portal.support_customer, subject: form.subject, text: form.text, files: posted.files
+      function result = 'modules/support/commands/portal/create_request', customer: context.exports.support_portal.support_customer, subject: form.subject, text: form.text, files: posted.files, is_private: is_private
     endif
   endif
   if result.valid
@@ -29,5 +33,5 @@ layout: modules/support/portal
   response_status 422
   assign title = 'modules/support/portal.compose.new_title' | t
   export title, namespace: 'support_page'
-  render 'modules/support/portal/new_request', subject: form.subject, text: form.text, error: result.error
+  render 'modules/support/portal/new_request', subject: form.subject, text: form.text, error: result.error, group: context.exports.support_portal.support_customer.group, is_private: is_private
 %}

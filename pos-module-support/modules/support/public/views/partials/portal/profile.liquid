@@ -55,9 +55,25 @@
       <input type="hidden" name="change" value="notifications">
       <label class="pos-support-portal-check"><input type="checkbox" name="replies" value="on"{% unless account.replies_muted %} checked{% endunless %} aria-describedby="pos-support-replies-help"> {{ 'modules/support/portal.profile.replies' | t }}</label>
       <p id="pos-support-replies-help" class="pos-supplementary">{{ 'modules/support/portal.profile.replies_help' | t }}</p>
+      {% if customer.group %}
+        <label class="pos-support-portal-check"><input type="checkbox" name="coworkers" value="on"{% if account.coworker_replies %} checked{% endif %}> {{ 'modules/support/portal.profile.coworker_replies' | t }}</label>
+      {% endif %}
       <button type="submit" class="pos-button pos-button-primary">{{ 'modules/support/portal.profile.save_notifications' | t }}</button>
     </form>
   </section>
+
+  {% if customer.group %}
+    <section class="pos-card pos-support-step" aria-labelledby="pos-support-profile-group">
+      <h2 id="pos-support-profile-group" class="pos-heading-3">{{ 'modules/support/portal.profile.group' | t }}</h2>
+      <p><strong>{{ customer.group.name | raw_escape_string }}</strong></p>
+      <p class="pos-supplementary">{{ 'modules/support/portal.profile.group_help' | t }}</p>
+      {% if customer.coworker_ids.size > 0 %}
+        <ul class="pos-support-portal-people">
+          {% for id in customer.coworker_ids %}<li>{{ customer.coworkers[id] | raw_escape_string }}</li>{% endfor %}
+        </ul>
+      {% endif %}
+    </section>
+  {% endif %}
 
   <section class="pos-card pos-support-step" aria-labelledby="pos-support-profile-email">
     <h2 id="pos-support-profile-email" class="pos-heading-3">{{ 'modules/support/portal.profile.email' | t }}</h2>

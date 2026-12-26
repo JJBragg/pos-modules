@@ -4,7 +4,7 @@
   @param {string} profile_id - The account's profile
 {% enddoc %}
 {% liquid
-  assign account = { "id": null, "theme": "device", "layout": "list", "sort": "newest", "replies_muted": false, "pending_email": null, "pending_digest": null, "pending_expires_at": null, "pending_sent_at": null, "pending_day": null, "pending_count": 0 }
+  assign account = { "id": null, "theme": "device", "layout": "list", "sort": "newest", "replies_muted": false, "coworker_replies": false, "pending_email": null, "pending_digest": null, "pending_expires_at": null, "pending_sent_at": null, "pending_day": null, "pending_count": 0 }
   if profile_id == blank
     return account
   endif

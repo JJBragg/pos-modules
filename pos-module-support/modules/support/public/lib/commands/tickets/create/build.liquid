@@ -1,7 +1,7 @@
 {% doc %}
   Normalises a new ticket: priority p0–p3 (default p2), subject trimmed to
   250 characters ("(no subject)" when blank), channel default email.
-  @param {object} object - { subject, department_id, requester_id, organization_id?, channel, priority?, follow_up_of_id?, actor_type, actor_id, auto_reply?, tags?, cx_review_id? }
+  @param {object} object - { subject, department_id, requester_id, organization_id?, channel, priority?, follow_up_of_id?, actor_type, actor_id, auto_reply?, tags?, cx_review_id?, is_private? }
 {% enddoc %}
 {% liquid
   assign priorities = ["p0", "p1", "p2", "p3"]

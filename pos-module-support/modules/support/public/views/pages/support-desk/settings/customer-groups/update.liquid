@@ -1,0 +1,53 @@
+---
+slug: support-desk/settings/customer-groups/:id
+method: post
+layout: ''
+metadata:
+  permission: support.settings.manage
+---
+{% liquid
+  # Customer groups decide who reads whose requests: support admins only.
+  # platformos-check-disable ConvertIncludeToRender, UnreachableCode
+  include 'modules/support/helpers/require_member', permission: context.page.metadata.permission, ticket: null
+  # platformos-check-enable ConvertIncludeToRender, UnreachableCode
+
+  unless context.csrf_request_valid
+    response_status 422
+    render 'modules/support/forbidden'
+    break
+  endunless
+
+  function form = 'modules/support/helpers/text_params', params: context.params, names: 'id,change,name,email,contact_id'
+  assign actor_id = context.exports.support.support_member.profile_id
+  assign result = { "valid": false, "error": "modules/support/customer_groups.errors.not_saved" }
+  assign notice = 'modules/support/settings.saved'
+  assign target = '/support-desk/settings/customer-groups'
+  if form.change != 'delete'
+    function group = 'modules/support/queries/customer_groups/find', id: form.id
+    if group
+      assign target = target | append: '/' | append: group.id
+    endif
+  endif
+  case form.change
+    when 'rename'
+      # without an id save would create a group
+      if group
+        function result = 'modules/support/commands/customer_groups/save', id: group.id, name: form.name, actor_id: actor_id
+      endif
+    when 'add'
+      function result = 'modules/support/commands/customer_groups/add_person', id: form.id, email: form.email, actor_id: actor_id
+      assign notice = 'modules/support/customer_groups.added'
+    when 'remove'
+      function result = 'modules/support/commands/customer_groups/remove_person', id: form.id, contact_id: form.contact_id, actor_id: actor_id
+      assign notice = 'modules/support/customer_groups.removed'
+    when 'delete'
+      function result = 'modules/support/commands/customer_groups/delete', id: form.id, actor_id: actor_id
+      assign notice = 'modules/support/customer_groups.deleted'
+  endcase
+  if result.valid
+    function _ = 'modules/user/helpers/flash', notice: notice, error: null, info: null, force_clear: null
+  else
+    function _ = 'modules/user/helpers/flash', error: result.error, notice: null, info: null, force_clear: null
+  endif
+  redirect_to target
+%}

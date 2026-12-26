@@ -1,0 +1,16 @@
+---
+metadata:
+  priority: default
+  max_attempts: 1
+---
+{% doc %}
+  Emails the ticket's other customers and the coworkers who asked for it
+  (commands/messages/notify_customers). Once: a repeat would mail them again.
+  @param {object} event - support_message_received
+{% enddoc %}
+{% liquid
+  if event.auto_reply
+    return null
+  endif
+  function _ = 'modules/support/commands/messages/notify_customers', ticket_id: event.ticket_id, message_id: event.message_id
+%}

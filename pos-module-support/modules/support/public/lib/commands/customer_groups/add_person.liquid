@@ -1,0 +1,49 @@
+{% doc %}
+  Puts a customer in a group: from then on the people in it see each other's
+  requests, earlier ones too, except private ones. A person is in one group
+  at most; moving someone takes a removal first, so nobody changes company
+  by a slip. An address without a contact gets one.
+  Returns { valid, error }.
+  @param {string} id - The group
+  @param {string} [email] - Address of the person, untrusted
+  @param {string} actor_id - Profile id of the admin
+{% enddoc %}
+{% liquid
+  assign result = { "valid": false, "error": null }
+  function group = 'modules/support/queries/customer_groups/find', id: id
+  if group == blank
+    assign result.error = 'modules/support/customer_groups.errors.not_found'
+    return result
+  endif
+  function contact = 'modules/support/commands/contacts/find_or_create', email: email, name: null
+  unless contact.valid
+    assign result.error = 'modules/support/customer_groups.errors.email'
+    return result
+  endunless
+  if contact.customer_group_id == group.id
+    assign result.valid = true
+    return result
+  endif
+  if contact.customer_group_id != blank
+    function current = 'modules/support/queries/customer_groups/find', id: contact.customer_group_id
+    if current
+      assign result.error = 'modules/support/customer_groups.errors.other_group'
+      return result
+    endif
+  endif
+  if group.total >= 200
+    assign result.error = 'modules/support/customer_groups.errors.full'
+    return result
+  endif
+  assign values = { "customer_group_id": null }
+  assign values.customer_group_id = group.id
+  function props = 'modules/support/helpers/props', values: values
+  graphql r = 'modules/support/records/update', id: contact.id, properties: props
+  if r.record.id == blank
+    assign result.error = 'modules/support/customer_groups.errors.not_saved'
+    return result
+  endif
+  function _ = 'modules/support/commands/ticket_events/log', ticket_id: null, actor_type: 'user', actor_id: actor_id, event_type: 'customer_group_person_added', from_value: null, to_value: contact.id, reason: group.id
+  assign result.valid = true
+  return result
+%}

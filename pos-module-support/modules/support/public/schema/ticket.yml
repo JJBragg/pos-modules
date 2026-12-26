@@ -96,3 +96,6 @@ properties:
     type: datetime
   - name: search_text
     type: text
+  # set by the requester in the portal: their customer group does not see it
+  - name: is_private
+    type: boolean

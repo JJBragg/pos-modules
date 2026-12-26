@@ -1,0 +1,54 @@
+{% doc %}
+  Settings → Customer groups: the groups of coworkers who see each other's
+  requests in the customer portal, 50 per page, and a form for a new one.
+  @param {object} list - From queries/customer_groups/all
+{% enddoc %}
+{% liquid
+  assign base = '/support-desk/settings/customer-groups'
+  assign previous_page = list.page | minus: 1
+  assign next_page = list.page | plus: 1
+%}
+{% render 'modules/support/settings/nav', current: 'customer-groups' %}
+<div class="pos-support-steps">
+  <h1 class="pos-heading-2">{{ 'modules/support/settings.sections.customer_groups' | t }} <span class="pos-supplementary">{{ list.total_entries | raw_escape_string }}</span></h1>
+  <p class="pos-supplementary">{{ 'modules/support/customer_groups.intro' | t }}</p>
+
+  <section class="pos-card pos-support-step">
+    <h2 class="pos-heading-3">{{ 'modules/support/customer_groups.new' | t }}</h2>
+    <form action="{{ base | raw_escape_string }}" method="post" class="pos-form pos-support-settings-form">
+      <input type="hidden" name="authenticity_token" value="{{ context.authenticity_token }}">
+      <fieldset>
+        <label for="cg-name">{{ 'modules/support/settings.name' | t }}</label>
+        <input id="cg-name" type="text" name="name" maxlength="80" autocomplete="off" required aria-describedby="cg-name-help">
+        <p id="cg-name-help" class="pos-supplementary">{{ 'modules/support/customer_groups.name_help' | t }}</p>
+      </fieldset>
+      <button type="submit" class="pos-button pos-button-primary">{{ 'modules/support/customer_groups.create' | t }}</button>
+    </form>
+  </section>
+
+  {% if list.results.size > 0 %}
+    <div class="pos-support-table-wrap">
+      <table class="pos-table pos-support-table">
+        <thead><tr><th scope="col">{{ 'modules/support/settings.name' | t }}</th><th scope="col">{{ 'modules/support/customer_groups.people' | t }}</th></tr></thead>
+        <tbody>
+          {% for group in list.results %}
+            <tr>
+              <td><a href="{{ base | raw_escape_string }}/{{ group.id }}">{{ group.name | raw_escape_string }}</a></td>
+              <td>{{ group.total | raw_escape_string }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% if list.total_pages > 1 %}
+      <nav class="pos-support-pagination" aria-label="{{ 'modules/support/customer_groups.pages' | t }}">
+        {% if list.page > 1 %}<a class="pos-button pos-button-small" href="{{ base | raw_escape_string }}?page={{ previous_page | raw_escape_string }}" rel="prev">{{ 'modules/support/blocklist.previous' | t }}</a>{% endif %}
+        {% if list.page < list.total_pages %}<a class="pos-button pos-button-small" href="{{ base | raw_escape_string }}?page={{ next_page | raw_escape_string }}" rel="next">{{ 'modules/support/blocklist.next' | t }}</a>{% endif %}
+      </nav>
+    {% endif %}
+  {% else %}
+    {% assign empty_title = 'modules/support/customer_groups.empty' | t %}
+    {% assign empty_text = 'modules/support/customer_groups.empty_help' | t %}
+    <div class="pos-support-table-wrap">{% render 'modules/support/empty', icon: 'users', title: empty_title, text: empty_text, action_url: null, action_label: null %}</div>
+  {% endif %}
+</div>

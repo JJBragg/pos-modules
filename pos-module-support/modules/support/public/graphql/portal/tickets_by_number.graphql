@@ -18,6 +18,7 @@ query ($number: Int!, $limit: Int = 100, $page: Int = 1) {
       category: property(name: "category")
       channel: property(name: "channel")
       requester_id: property(name: "requester_id")
+      is_private: property_boolean(name: "is_private")
       merged_into_id: property(name: "merged_into_id")
       last_customer_message_at: property(name: "last_customer_message_at")
       last_agent_reply_at: property(name: "last_agent_reply_at")

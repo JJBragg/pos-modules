@@ -1,0 +1,88 @@
+{% doc %}
+  The customers to email about a new public message, and what it is about:
+  - a message written in the portal: the requester and the people copied,
+    unless they turned emails about replies off (an emailed one reached them
+    by email, and an agent's reply is emailed to them by deliver);
+  - any later message: coworkers who asked for it (queries/portal/followers).
+  Not for the message that opens a ticket, and never its author.
+  Returns { emails, about: { number, subject, who } }.
+  @param {string} ticket_id - The ticket
+  @param {string} message_id - The new message
+{% enddoc %}
+{% liquid
+  assign result = { "emails": [], "about": {} }
+  if ticket_id == blank or message_id == blank
+    return result
+  endif
+  graphql m = 'modules/support/messages/search', id: message_id, limit: 1
+  assign message = m.records.results.first
+  if message == blank or message.visibility != 'public' or message.kind != 'message'
+    return result
+  endif
+  if message.author_type != 'agent' and message.author_type != 'customer'
+    return result
+  endif
+  graphql first = 'modules/support/messages/search', ticket_id: ticket_id, visibility: 'public', limit: 1
+  if first.records.results.first.id == message.id
+    return result
+  endif
+  graphql t = 'modules/support/tickets/search', id: ticket_id, limit: 1
+  assign ticket = t.records.results.first
+  function statuses = 'modules/support/queries/statuses/all'
+  assign status = statuses.by_id[ticket.status_id]
+  if ticket == blank or ticket.requester_id == blank or status.key == 'spam' or ticket.channel == 'cx_review'
+    return result
+  endif
+  graphql c = 'modules/support/contacts/search', id: ticket.requester_id, limit: 1
+  assign requester = c.records.results.first
+  if requester == blank
+    return result
+  endif
+
+  assign told = []
+  assign who = 'modules/support/portal.request.from_team' | t
+  assign author_emails = []
+  if message.author_type == 'customer'
+    assign author_emails << message.from_email
+    if message.author_id != blank
+      graphql a = 'modules/support/contacts/search', id: message.author_id, limit: 1
+      assign author = a.records.results.first
+      assign author_emails = author_emails | concat: author.emails
+    endif
+    assign who = author.name | default: message.from_email
+  endif
+
+  graphql on_ticket = 'modules/support/participants/search', ticket_id: ticket.id, email: null, role: 'cc', limit: 50
+  assign direct = on_ticket.records.results | map: 'email' | array_compact
+  if requester.emails.first != blank and requester.bounced != true
+    assign direct << requester.emails.first
+  endif
+  if message.author_type == 'customer' and message.channel == 'portal'
+    for address in direct
+      if author_emails contains address or told contains address
+        continue
+      endif
+      function muted = 'modules/support/queries/portal/replies_muted', email: address
+      unless muted
+        assign told << address
+      endunless
+    endfor
+  endif
+
+  # people on the ticket already have it, or chose not to
+  function followers = 'modules/support/queries/portal/followers', ticket: ticket, requester: requester
+  for address in followers
+    if author_emails contains address or direct contains address or told contains address
+      continue
+    endif
+    assign told << address
+  endfor
+
+  assign about = { "number": null, "subject": null, "who": null }
+  assign about.number = ticket.number
+  assign about.subject = ticket.subject
+  assign about.who = who | truncate: 80
+  assign result.emails = told
+  assign result.about = about
+  return result
+%}

@@ -1,0 +1,98 @@
+{% doc %}
+  One customer group: its people, adding one by address, suggestions from
+  the same organizations, renaming and deleting.
+  @param {object} group - From queries/customer_groups/find
+  @param {object[]} suggestions - From queries/customer_groups/suggestions
+{% enddoc %}
+{% liquid
+  assign base = '/support-desk/settings/customer-groups'
+  assign action = base | append: '/' | append: group.id
+%}
+{% render 'modules/support/settings/nav', current: 'customer-groups' %}
+<div class="pos-support-steps">
+  <p class="pos-supplementary"><a href="{{ base | raw_escape_string }}">{{ 'modules/support/customer_groups.back' | t }}</a></p>
+  <h1 class="pos-heading-2">{{ group.name | raw_escape_string }}</h1>
+  <p class="pos-supplementary">{{ 'modules/support/customer_groups.group_help' | t }}</p>
+
+  <section class="pos-card pos-support-step">
+    <h2 class="pos-heading-3">{{ 'modules/support/customer_groups.people' | t }} <span class="pos-supplementary">{{ group.total | raw_escape_string }}</span></h2>
+    {% if group.people.size > 0 %}
+      <div class="pos-support-table-wrap">
+        <table class="pos-table pos-support-table">
+          <thead><tr><th scope="col">{{ 'modules/support/settings.name' | t }}</th><th scope="col">{{ 'modules/support/customer_groups.email' | t }}</th><th scope="col"><span class="pos-support-sr-only">{{ 'modules/support/customer_groups.remove' | t }}</span></th></tr></thead>
+          <tbody>
+            {% for person in group.people %}
+              <tr>
+                <td><a href="/support-desk/contacts/{{ person.id }}">{{ person.name | default: person.emails.first | raw_escape_string }}</a></td>
+                <td>{{ person.emails | join: ', ' | raw_escape_string }}</td>
+                <td>
+                  <form action="{{ action | raw_escape_string }}" method="post">
+                    <input type="hidden" name="authenticity_token" value="{{ context.authenticity_token }}">
+                    <input type="hidden" name="change" value="remove">
+                    <input type="hidden" name="contact_id" value="{{ person.id }}">
+                    <button type="submit" class="pos-button pos-button-small" aria-label="{{ 'modules/support/customer_groups.remove' | t }} {{ person.emails.first | raw_escape_string }}">{{ 'modules/support/customer_groups.remove' | t }}</button>
+                  </form>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p class="pos-supplementary">{{ 'modules/support/customer_groups.nobody' | t }}</p>
+    {% endif %}
+    <form action="{{ action | raw_escape_string }}" method="post" class="pos-form pos-support-settings-form">
+      <input type="hidden" name="authenticity_token" value="{{ context.authenticity_token }}">
+      <input type="hidden" name="change" value="add">
+      <fieldset>
+        <label for="cg-email">{{ 'modules/support/customer_groups.add' | t }}</label>
+        <input id="cg-email" type="email" name="email" autocomplete="off" required aria-describedby="cg-email-help">
+        <p id="cg-email-help" class="pos-supplementary">{{ 'modules/support/customer_groups.add_help' | t }}</p>
+      </fieldset>
+      <button type="submit" class="pos-button pos-button-primary">{{ 'modules/support/customer_groups.add_button' | t }}</button>
+    </form>
+  </section>
+
+  {% if suggestions.size > 0 %}
+    <section class="pos-card pos-support-step">
+      <h2 class="pos-heading-3">{{ 'modules/support/customer_groups.suggestions' | t }}</h2>
+      <p class="pos-supplementary">{{ 'modules/support/customer_groups.suggestions_help' | t }}</p>
+      <div class="pos-support-table-wrap">
+        <table class="pos-table pos-support-table">
+          <thead><tr><th scope="col">{{ 'modules/support/settings.name' | t }}</th><th scope="col">{{ 'modules/support/customer_groups.email' | t }}</th><th scope="col"><span class="pos-support-sr-only">{{ 'modules/support/customer_groups.add_button' | t }}</span></th></tr></thead>
+          <tbody>
+            {% for person in suggestions %}
+              <tr>
+                <td>{{ person.name | default: person.emails.first | raw_escape_string }}</td>
+                <td>{{ person.emails | join: ', ' | raw_escape_string }}</td>
+                <td>
+                  <form action="{{ action | raw_escape_string }}" method="post">
+                    <input type="hidden" name="authenticity_token" value="{{ context.authenticity_token }}">
+                    <input type="hidden" name="change" value="add">
+                    <input type="hidden" name="email" value="{{ person.emails.first | raw_escape_string }}">
+                    <button type="submit" class="pos-button pos-button-small" aria-label="{{ 'modules/support/customer_groups.add_button' | t }} {{ person.emails.first | raw_escape_string }}">{{ 'modules/support/customer_groups.add_button' | t }}</button>
+                  </form>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  {% endif %}
+
+  <section class="pos-card pos-support-step">
+    <h2 class="pos-heading-3">{{ 'modules/support/customer_groups.rename' | t }}</h2>
+    <form action="{{ action | raw_escape_string }}" method="post" class="pos-form pos-support-settings-form">
+      <input type="hidden" name="authenticity_token" value="{{ context.authenticity_token }}">
+      <input type="hidden" name="change" value="rename">
+      <fieldset><label for="cg-name">{{ 'modules/support/settings.name' | t }}</label><input id="cg-name" type="text" name="name" value="{{ group.name | raw_escape_string }}" maxlength="80" autocomplete="off" required></fieldset>
+      <button type="submit" class="pos-button">{{ 'modules/support/settings.save' | t }}</button>
+    </form>
+    <form action="{{ action | raw_escape_string }}" method="post">
+      <input type="hidden" name="authenticity_token" value="{{ context.authenticity_token }}">
+      <input type="hidden" name="change" value="delete">
+      <button type="submit" class="pos-button pos-button-danger" data-support-confirm="{{ 'modules/support/customer_groups.delete_confirm' | t }}">{{ 'modules/support/customer_groups.delete' | t }}</button>
+    </form>
+  </section>
+</div>

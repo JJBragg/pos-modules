@@ -1,0 +1,44 @@
+{% doc %}
+  Creates or renames a customer group. Names are unique, so an admin cannot
+  mix two up. Returns { valid, error, id }.
+  @param {string} [id] - Group to rename; blank creates one
+  @param {string} [name] - Name, untrusted
+  @param {string} actor_id - Profile id of the admin
+{% enddoc %}
+{% liquid
+  assign result = { "valid": false, "error": null, "id": null }
+  assign title = name | append: '' | strip | truncate: 80, ''
+  if title == blank
+    assign result.error = 'modules/support/customer_groups.errors.name'
+    return result
+  endif
+  graphql same = 'modules/support/customer_groups/search', name: title, limit: 1
+  assign other = same.records.results.first
+  if other and other.id != id
+    assign result.error = 'modules/support/customer_groups.errors.taken'
+    return result
+  endif
+  assign values = { "name": null }
+  assign values.name = title
+  function props = 'modules/support/helpers/props', values: values
+  assign event_type = 'customer_group_created'
+  if id != blank
+    function group = 'modules/support/queries/customer_groups/find', id: id
+    if group == blank
+      assign result.error = 'modules/support/customer_groups.errors.not_found'
+      return result
+    endif
+    assign event_type = 'customer_group_renamed'
+    graphql r = 'modules/support/records/update', id: group.id, properties: props
+  else
+    graphql r = 'modules/support/records/create_one', table: 'modules/support/customer_group', properties: props
+  endif
+  if r.record.id == blank
+    assign result.error = 'modules/support/customer_groups.errors.not_saved'
+    return result
+  endif
+  function _ = 'modules/support/commands/ticket_events/log', ticket_id: null, actor_type: 'user', actor_id: actor_id, event_type: event_type, from_value: group.name, to_value: title, reason: r.record.id
+  assign result.valid = true
+  assign result.id = r.record.id
+  return result
+%}

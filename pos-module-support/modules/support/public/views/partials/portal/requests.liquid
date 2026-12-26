@@ -67,7 +67,7 @@
               <li>
                 <a class="pos-support-portal-card" href="/support/requests/{{ ticket.number }}">
                   <span class="pos-support-portal-subject">{{ ticket.subject | raw_escape_string }}</span>
-                  <span class="pos-support-portal-meta">#{{ ticket.number }} · {% render 'modules/support/time', time: ticket.updated_at, style: 'relative' %}{% unless ticket.own %} · {{ 'modules/support/portal.requests.copied' | t }}{% endunless %}</span>
+                  <span class="pos-support-portal-meta">#{{ ticket.number }} · {% render 'modules/support/time', time: ticket.updated_at, style: 'relative' %}{% if ticket.opened_by != blank %} · {{ ticket.opened_by | raw_escape_string }}{% elsif ticket.own != true %} · {{ 'modules/support/portal.requests.copied' | t }}{% elsif ticket.private %} · {{ 'modules/support/portal.privacy.private' | t }}{% endif %}</span>
                 </a>
               </li>
             {% endfor %}
@@ -88,7 +88,7 @@
       <li>
         <a href="/support/requests/{{ ticket.number }}">
           <span class="pos-support-portal-subject">{{ ticket.subject | raw_escape_string }}</span>
-          <span class="pos-support-portal-meta">#{{ ticket.number }} · {% render 'modules/support/time', time: ticket.updated_at, style: 'relative' %}{% unless ticket.own %} · {{ 'modules/support/portal.requests.copied' | t }}{% endunless %}</span>
+          <span class="pos-support-portal-meta">#{{ ticket.number }} · {% render 'modules/support/time', time: ticket.updated_at, style: 'relative' %}{% if ticket.opened_by != blank %} · {{ ticket.opened_by | raw_escape_string }}{% elsif ticket.own != true %} · {{ 'modules/support/portal.requests.copied' | t }}{% elsif ticket.private %} · {{ 'modules/support/portal.privacy.private' | t }}{% endif %}</span>
         </a>
         {% render 'modules/support/portal/status', label: ticket.status_label, category: ticket.status_category %}
       </li>

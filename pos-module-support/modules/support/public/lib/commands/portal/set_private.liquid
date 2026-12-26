@@ -1,0 +1,27 @@
+{% doc %}
+  Hides one of the customer's own requests from their customer group, or
+  shows it again. People copied on it and the support team keep seeing it.
+  Only the person who opened it can. Returns whether it was saved.
+  @param {object} customer - From queries/portal/customer
+  @param {string} number - The number from the address, untrusted
+  @param {boolean} is_private - Whether the group may not see it
+{% enddoc %}
+{% liquid
+  function ticket = 'modules/support/queries/portal/ticket_record', customer: customer, number: number
+  if ticket == blank or customer.contact_id == blank or ticket.requester_id != customer.contact_id
+    return false
+  endif
+  assign values = { "is_private": false }
+  assign event_type = 'shared_with_group'
+  if is_private
+    assign values.is_private = true
+    assign event_type = 'made_private'
+  endif
+  function props = 'modules/support/helpers/props', values: values
+  graphql r = 'modules/support/records/update', id: ticket.id, properties: props
+  if r.record.id == blank
+    return false
+  endif
+  function _ = 'modules/support/commands/ticket_events/log', ticket_id: ticket.id, actor_type: 'customer', actor_id: customer.contact_id, event_type: event_type, from_value: null, to_value: null, reason: null
+  return true
+%}

@@ -3,8 +3,9 @@
   messages. A message that came from another ticket (a merge) is shown only
   when the customer also belongs to that ticket: merging two people's
   requests must not show one the other's emails.
-  Returns [{ id, created_at, from (you|customer|team), body_html, text,
+  Returns [{ id, created_at, from (you|customer|team), name, body_html, text,
   attachments: [{ id, filename, size, stored }] }].
+  name is set for a person of the customer's own group only.
   The ticket itself must have passed queries/portal/may_read.
   @param {object} ticket - From graphql/portal/tickets_*
   @param {object} customer - From queries/portal/customer
@@ -51,7 +52,7 @@
         endunless
       endif
 
-      assign row = { "id": null, "created_at": null, "from": null, "body_html": null, "text": null, "attachments": [] }
+      assign row = { "id": null, "created_at": null, "from": null, "name": null, "body_html": null, "text": null, "attachments": [] }
       assign row.id = message.id
       assign row.created_at = message.created_at
       case message.author_type
@@ -64,6 +65,8 @@
             assign row.from = 'you'
           elsif message.from_email == customer.email
             assign row.from = 'you'
+          elsif message.author_id != blank
+            assign row.name = customer.coworkers[message.author_id]
           endif
           assign row.text = message.body_stripped | default: message.body_text
         else

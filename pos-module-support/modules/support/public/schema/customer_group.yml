@@ -1,0 +1,4 @@
+name: customer_group
+properties:
+  - name: name
+    type: string

@@ -1,0 +1,104 @@
+{% doc %}
+  Portal stage 4: what a customer group opens and what it keeps closed.
+  Ann and Bob become coworkers, Cat stays outside.
+  @param {object} contract - The test contract object
+{% enddoc %}
+{% liquid
+  function a = 'support_test_helpers/ticket_fixture', label: 'group-a'
+  function b = 'support_test_helpers/ticket_fixture', label: 'group-b'
+  function c = 'support_test_helpers/ticket_fixture', label: 'group-c'
+  assign ann_email = a.contact.emails.first
+  assign bob_email = b.contact.emails.first
+  assign cat_email = c.contact.emails.first
+  assign admin_id = a.manager_actor.id
+  assign rows = []
+  assign row = { "table": "modules/support/message", "properties": { "visibility": "public", "kind": "message", "author_type": "customer", "body_text": "GROUP-PUBLIC" } }
+  assign row.properties.ticket_id = a.ticket.id
+  assign row.properties.author_id = a.contact.id
+  assign rows << row
+  assign row = { "table": "modules/support/message", "properties": { "visibility": "internal", "kind": "note", "author_type": "agent", "body_text": "GROUP-SECRET" } }
+  assign row.properties.ticket_id = a.ticket.id
+  assign rows << row
+  graphql _ = 'modules/support/records/create_many', records: rows
+
+  # the same organization alone opens nothing
+  function bob = 'modules/support/queries/portal/customer_for', email: bob_email
+  function seen = 'modules/support/queries/portal/ticket', customer: bob, number: a.ticket.number
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: seen, expected: null, field_name: 'the same email domain opens nothing'
+
+  # an admin groups them
+  assign name = 8 | random_string | prepend: 'Group '
+  function made = 'modules/support/commands/customer_groups/save', id: null, name: name, actor_id: admin_id
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: made.valid, expected: true, field_name: 'a group is created'
+  function again = 'modules/support/commands/customer_groups/save', id: null, name: name, actor_id: admin_id
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: again.error, expected: 'modules/support/customer_groups.errors.taken', field_name: 'a name is used once'
+  function _ = 'modules/support/commands/customer_groups/add_person', id: made.id, email: ann_email, actor_id: admin_id
+  function group = 'modules/support/queries/customer_groups/find', id: made.id
+  function suggested = 'modules/support/queries/customer_groups/suggestions', group: group
+  assign suggested_ids = suggested | map: 'id'
+  assign ann_suggested = false
+  if suggested_ids contains a.contact.id
+    assign ann_suggested = true
+  endif
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: ann_suggested, expected: false, field_name: 'someone in a group is not suggested'
+  function _ = 'modules/support/commands/customer_groups/add_person', id: made.id, email: bob_email, actor_id: admin_id
+  function wrong = 'modules/support/commands/customer_groups/add_person', id: made.id, email: 'not an address', actor_id: admin_id
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: wrong.valid, expected: false, field_name: 'a wrong address is refused'
+
+  assign other_name = 8 | random_string | prepend: 'Group '
+  function second = 'modules/support/commands/customer_groups/save', id: null, name: other_name, actor_id: admin_id
+  function moved = 'modules/support/commands/customer_groups/add_person', id: second.id, email: bob_email, actor_id: admin_id
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: moved.error, expected: 'modules/support/customer_groups.errors.other_group', field_name: 'one group per person'
+
+  # coworkers see each other's requests, without notes
+  function ann = 'modules/support/queries/portal/customer_for', email: ann_email
+  function bob = 'modules/support/queries/portal/customer_for', email: bob_email
+  function cat = 'modules/support/queries/portal/customer_for', email: cat_email
+  function seen = 'modules/support/queries/portal/ticket', customer: bob, number: a.ticket.number
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: seen.ticket.number, expected: a.ticket.number, field_name: "a coworker opens the group's request"
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: seen.ticket.own, expected: false, field_name: 'which is not their own'
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: seen.ticket.opened_by, expected: 'Test Requester', field_name: 'and says who opened it'
+  assign texts = seen | json
+  assign leaked = false
+  if texts contains 'GROUP-SECRET'
+    assign leaked = true
+  endif
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: leaked, expected: false, field_name: 'internal notes stay hidden from coworkers'
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: seen.messages.size, expected: 1, field_name: 'only the public message is there'
+  function list = 'modules/support/queries/portal/tickets', customer: bob
+  assign numbers = list | map: 'number' | sort | join: ','
+  assign expected = []
+  assign expected << a.ticket.number
+  assign expected << b.ticket.number
+  assign expected = expected | sort | join: ','
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: numbers, expected: expected, field_name: 'the list has both'
+  function outside = 'modules/support/queries/portal/ticket', customer: cat, number: a.ticket.number
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: outside, expected: null, field_name: 'someone outside the group sees nothing'
+  function outside = 'modules/support/queries/portal/tickets', customer: cat
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: outside.size, expected: 1, field_name: 'and lists only their own'
+
+  # they comment
+  function sent = 'modules/support/commands/portal/reply', customer: bob, number: a.ticket.number, text: 'Same here', files: null
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: sent.number, expected: a.ticket.number, field_name: 'a coworker replies'
+  function page = 'modules/support/queries/portal/ticket', customer: ann, number: a.ticket.number
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: page.messages.last.name, expected: 'Test Requester', field_name: 'under their name'
+
+  # out of the group: access ends both ways
+  function _ = 'modules/support/commands/customer_groups/remove_person', id: made.id, contact_id: b.contact.id, actor_id: admin_id
+  function bob = 'modules/support/queries/portal/customer_for', email: bob_email
+  function ann = 'modules/support/queries/portal/customer_for', email: ann_email
+  function gone = 'modules/support/queries/portal/ticket', customer: bob, number: a.ticket.number
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: gone, expected: null, field_name: 'removed: no access any more'
+  function gone = 'modules/support/queries/portal/ticket', customer: ann, number: b.ticket.number
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: gone, expected: null, field_name: 'and none to theirs'
+
+  # deleting a group
+  function _ = 'modules/support/commands/customer_groups/add_person', id: made.id, email: bob_email, actor_id: admin_id
+  function _ = 'modules/support/commands/customer_groups/delete', id: made.id, actor_id: admin_id
+  function _ = 'modules/support/commands/customer_groups/delete', id: second.id, actor_id: admin_id
+  function bob = 'modules/support/queries/portal/customer_for', email: bob_email
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: bob.group, expected: null, field_name: 'a deleted group has nobody'
+  function gone = 'modules/support/queries/portal/ticket', customer: bob, number: a.ticket.number
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: gone, expected: null, field_name: 'and opens nothing'
+
+%}

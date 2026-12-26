@@ -1,6 +1,7 @@
 {% doc %}
-  The customer's tickets, latest first: the ones they opened and the ones
-  they are copied on (the latest 500 of each). Merged-away tickets are left
+  The customer's tickets, latest first: the ones they opened, the ones
+  they are copied on and their customer group's (the latest 500 of each).
+  Private ones of the group are left out by may_read. Merged-away tickets are left
   out; the ticket they went into is listed when the customer belongs to it.
   With q, only those whose number, subject or shown messages match.
   Returns an array of customer views (queries/portal/ticket_view).
@@ -20,6 +21,16 @@
       graphql own = 'modules/support/portal/tickets_by_requester', requester_id: customer.contact_id, page: page
       assign found = found | concat: own.records.results
       if page >= own.records.total_pages
+        break
+      endif
+    endfor
+  endif
+  # a blank list in a GraphQL filter is ignored and would match every ticket
+  if customer.coworker_ids.size > 0
+    for page in (1..5)
+      graphql shared = 'modules/support/portal/tickets_by_requesters', requester_ids: customer.coworker_ids, page: page
+      assign found = found | concat: shared.records.results
+      if page >= shared.records.total_pages
         break
       endif
     endfor

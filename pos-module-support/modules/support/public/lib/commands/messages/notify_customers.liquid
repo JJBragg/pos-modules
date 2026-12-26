@@ -1,0 +1,24 @@
+{% doc %}
+  Tells the other customers of a ticket about a new public message
+  (queries/messages/customers_to_tell), with a link to the portal instead of
+  its text, so what they may read is decided when they open it. Nothing
+  while email is off. Returns the addresses.
+  @param {string} ticket_id - The ticket
+  @param {string} message_id - The new message
+{% enddoc %}
+{% liquid
+  assign told = []
+  function settings = 'modules/support/helpers/settings'
+  if settings.email_status.enabled != true
+    return told
+  endif
+  function tell = 'modules/support/queries/messages/customers_to_tell', ticket_id: ticket_id, message_id: message_id
+  if tell.emails.size == 0
+    return told
+  endif
+  assign path = '/support/requests/' | append: tell.about.number
+  for address in tell.emails
+    background _ = 'modules/support/commands/portal/send_notice', kind: 'new_message', email: address, host: null, path: path, new_email: null, about: tell.about, source_name: 'support_portal_notice', max_attempts: 1
+  endfor
+  return tell.emails
+%}

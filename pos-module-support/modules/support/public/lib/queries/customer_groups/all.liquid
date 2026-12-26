@@ -1,0 +1,23 @@
+{% doc %}
+  Customer groups, newest first, 50 per page, each with its number of people.
+  Returns { results, page, total_pages, total_entries }.
+  @param {string} [page] - Page number, untrusted
+{% enddoc %}
+{% liquid
+  assign current = page | to_positive_integer: 1
+  graphql r = 'modules/support/customer_groups/search', page: current
+  assign list = { "results": [], "page": 1, "total_pages": 1, "total_entries": 0 }
+  assign list.page = current
+  assign list.total_pages = r.records.total_pages
+  assign list.total_entries = r.records.total_entries
+  assign groups = []
+  # platformos-check-disable NestedGraphQLQuery
+  for group in r.records.results
+    graphql p = 'modules/support/customer_groups/people', id: group.id, group_id: group.id, limit: 1
+    assign group.total = p.people.total_entries
+    assign groups << group
+  endfor
+  # platformos-check-enable NestedGraphQLQuery
+  assign list.results = groups
+  return list
+%}

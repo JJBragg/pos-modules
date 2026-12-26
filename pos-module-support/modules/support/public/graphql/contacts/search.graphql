@@ -17,6 +17,7 @@ query ($id: ID, $ids: [ID!], $emails: [String!], $organization_id: String, $limi
       name: property(name: "name")
       emails: property_array(name: "emails")
       organization_id: property(name: "organization_id")
+      customer_group_id: property(name: "customer_group_id")
       phone: property(name: "phone")
       profile_id: property(name: "profile_id")
       bounced: property_boolean(name: "bounced")

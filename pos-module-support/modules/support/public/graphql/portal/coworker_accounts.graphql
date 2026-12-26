@@ -1,0 +1,15 @@
+# Accounts that asked for emails about their coworkers' requests.
+query ($emails: [String!]!, $limit: Int = 200) {
+  records(
+    per_page: $limit
+    filter: {
+      table: { value: "modules/support/portal_account" }
+      properties: [{ name: "email", value_in: $emails }, { name: "coworker_replies", value_boolean: true }]
+    }
+  ) {
+    results {
+      profile_id: property(name: "profile_id")
+      email: property(name: "email")
+    }
+  }
+}

@@ -1,0 +1,32 @@
+{% doc %}
+  Addresses of the requester's coworkers who asked for emails about their
+  group's requests. Nobody for a private ticket or without a group.
+  @param {object} ticket - The ticket, with requester_id and is_private
+  @param {object} requester - Its contact
+{% enddoc %}
+{% liquid
+  assign addresses = []
+  if ticket.is_private or requester.id == blank or ticket.requester_id != requester.id or ticket.channel == 'cx_review'
+    return addresses
+  endif
+  function group = 'modules/support/queries/customer_groups/find', id: requester.customer_group_id
+  assign emails = []
+  for person in group.people
+    if person.id != requester.id and person.blocked != true
+      assign emails = emails | concat: person.emails
+    endif
+  endfor
+  # a blank list in a GraphQL filter is ignored and would match every account
+  if emails.size == 0
+    return addresses
+  endif
+  graphql r = 'modules/support/portal/coworker_accounts', emails: emails
+  for account in r.records.results
+    function current = 'modules/support/queries/portal/account_uses', profile_id: account.profile_id, email: account.email
+    if current
+      assign addresses << account.email
+    endif
+  endfor
+  assign addresses = addresses | uniq
+  return addresses
+%}

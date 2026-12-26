@@ -1,0 +1,16 @@
+query ($id: ID, $name: String, $limit: Int = 50, $page: Int = 1) {
+  records(
+    page: $page
+    per_page: $limit
+    filter: { id: { value: $id }, table: { value: "modules/support/customer_group" }, properties: [{ name: "name", value: $name }] }
+    sort: [{ created_at: { order: DESC } }]
+  ) {
+    total_entries
+    total_pages
+    results {
+      id
+      created_at
+      name: property(name: "name")
+    }
+  }
+}

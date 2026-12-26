@@ -1,0 +1,21 @@
+{% doc %}
+  One customer group with its people, or null when it does not exist.
+  Returns { id, name, people: [contact], total }.
+  @param {string} [id] - The group's id, may be untrusted
+{% enddoc %}
+{% liquid
+  assign text = id | append: ''
+  assign is_id = text | matches: '\A[1-9][0-9]{0,17}\z'
+  # a blank GraphQL filter is ignored and would match every contact
+  if is_id == false
+    return null
+  endif
+  graphql r = 'modules/support/customer_groups/people', id: text, group_id: text
+  assign group = r.group.results.first
+  if group == blank
+    return null
+  endif
+  assign group.people = r.people.results
+  assign group.total = r.people.total_entries
+  return group
+%}

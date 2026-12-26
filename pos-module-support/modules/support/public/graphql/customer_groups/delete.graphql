@@ -1,0 +1,14 @@
+# Takes everyone out of the group, then deletes it.
+mutation ($id: ID!, $group_id: String!) {
+  people: records_update_all(
+    table: "modules/support/contact"
+    sync: true
+    filter: { properties: [{ name: "customer_group_id", value: $group_id }] }
+    record: { properties: [{ name: "customer_group_id", value: "" }] }
+  ) {
+    count
+  }
+  record: record_delete(id: $id, table: "modules/support/customer_group") {
+    id
+  }
+}

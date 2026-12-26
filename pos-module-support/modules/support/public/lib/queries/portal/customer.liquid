@@ -6,8 +6,9 @@
   The contact is looked up by the confirmed address on every request and is
   never stored on the account, so it follows a merged or edited contact and
   a changed address. A customer without a contact sees an empty portal.
-  Returns { user_id, profile_id, email, name, contact_id, account }, account
-  being their portal settings (queries/portal/account).
+  Returns { user_id, profile_id, email, name, contact_id, group, coworkers,
+  coworker_ids, account }: the group fields from queries/portal/customer_for,
+  account being their portal settings (queries/portal/account).
 {% enddoc %}
 {% liquid
   if context.session.original_user_id != blank or context.session.support_sign_in_locked == 'true'

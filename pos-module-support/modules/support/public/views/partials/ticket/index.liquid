@@ -67,6 +67,7 @@
       {% if ticket.channel != blank %}<span aria-hidden="true">·</span><span>{{ channel_label | raw_escape_string }}</span>{% endif %}
       <span aria-hidden="true">·</span>
       <span>{% if entry_count == 1 %}{{ 'modules/support/ticket.one_entry' | t }}{% else %}{{ 'modules/support/ticket.entries' | t: count: entry_count | raw_escape_string }}{% endif %}</span>
+      {% if ticket.is_private %}<span class="pos-tag" title="{{ 'modules/support/ticket.private_hint' | t }}">{% render 'modules/support/icon', name: 'lock', size: 'sm' %}{{ 'modules/support/ticket.private' | t }}</span>{% endif %}
       {% if ticket.merged_into_id %}<span class="pos-tag">{% render 'modules/support/icon', name: 'git-merge', size: 'sm' %}{{ 'modules/support/ticket.merged' | t }}</span>{% endif %}
       {% if ticket.follow_up_of_id %}<a href="/support-desk/tickets/{{ ticket.follow_up_of_id }}">{{ 'modules/support/ticket.follow_up_of' | t }}</a>{% endif %}
     </p>

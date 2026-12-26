@@ -3,8 +3,8 @@
   @param {string} current - Current section key
 {% enddoc %}
 {% liquid
-  assign groups = [["routing", ["departments", "statuses", "categories", "assignment", "sla"]], ["content", ["saved-replies", "branding"]], ["channels", ["email", "integrations"]], ["people", ["team", "blocklist"]]]
-  assign icons = { "departments": "building", "statuses": "circle-dot", "categories": "tag","assignment": "shuffle", "sla": "timer", "saved-replies": "message-square-text", "branding": "palette", "email": "mail", "integrations": "plug", "team": "users", "blocklist": "shield-ban" }
+  assign groups = [["routing", ["departments", "statuses", "categories", "assignment", "sla"]], ["content", ["saved-replies", "branding"]], ["channels", ["email", "integrations"]], ["people", ["team", "customer-groups", "blocklist"]]]
+  assign icons = { "departments": "building", "statuses": "circle-dot", "categories": "tag","assignment": "shuffle", "sla": "timer", "saved-replies": "message-square-text", "branding": "palette", "email": "mail", "integrations": "plug", "team": "users", "customer-groups": "building", "blocklist": "shield-ban" }
   assign current_key = current | replace: '-', '_'
   assign section_title = 'modules/support/settings.sections.' | append: current_key | t
   assign settings_title = 'modules/support/settings.title' | t

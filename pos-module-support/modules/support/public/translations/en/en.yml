@@ -256,6 +256,16 @@ en:
       newer: Newer
       older: Older
       page: "Page %{page} of %{pages}"
+    privacy:
+      private: Private
+      by: "by %{name}"
+      checkbox: Make this request private
+      checkbox_help: "Your coworkers in %{group} won't see it. The support team will."
+      title: Who can see this request
+      is_shared: "Your coworkers in %{group} can read this request and reply to it."
+      is_private: You, the people copied on it and the support team. Your coworkers can't see it.
+      hide: Make it private
+      share: Share with my coworkers
     compose:
       new_title: New request
       subject: Subject
@@ -272,6 +282,8 @@ en:
       sent_follow_up: That request was closed, so we've opened this new one with your reply.
       sent_new: Your request is sent. We'll answer here and by email.
       sent_solved: Thanks for letting us know. This request is closed.
+      sent_private: This request is now private.
+      sent_shared: Your coworkers can see this request now.
       files_later: Your files will show up here in a moment.
       errors:
         text: Write a message first.
@@ -316,7 +328,10 @@ en:
       view: How requests look
       view_help: You can also switch these on the requests page. We'll remember your choice.
       notifications: Email notifications
-      replies: Email me when the support team replies to my requests
+      replies: Email me about replies to my requests
+      coworker_replies: Email me about replies to my coworkers' requests
+      group: Your coworkers
+      group_help: The support team put you in this group. You can see and reply to each other's requests, except the private ones.
       replies_help: If you turn this off, you'll find replies only here. Emails about your account's safety are always sent.
       save_notifications: Save notifications
       confirm_title: Change your email address?
@@ -373,6 +388,10 @@ en:
       email_changed_heading: "Your %{brand} email address was changed"
       email_changed_body: "Your account now uses %{email}. If you made this change, there's nothing to do. If you didn't, reply to this email right away so the support team can help."
       email_changed_reason: "You're getting this email because this was the address of your account with %{brand}."
+      new_message_heading: "New reply on request #%{number}"
+      new_message_body: "%{who} replied to “%{subject}”. Use the button below to read it and answer. Sign in with this email address."
+      new_message_button: Open the request
+      new_message_reason: "You're getting this email because you're on this request, or asked to hear about your coworkers' requests with %{brand}. You can turn these emails off on your profile page."
   no_access:
     portal: "Looking for your own support requests?"
     portal_link: Go to your requests
@@ -515,6 +534,40 @@ en:
       last_admin: The last active admin can't be disabled or demoted.
       password: Use at least 12 characters.
       none_expired: No invitation has expired.
+  customer_groups:
+    intro: People in a group are coworkers. In the customer portal they see each other's requests and can reply to them, except requests marked private. Internal notes are never shown.
+    new: New group
+    name_help: "For example the company's name. The people in the group see it."
+    create: Create group
+    created: Group created. Add the people who belong to it.
+    people: People
+    pages: Pages of groups
+    empty: No customer groups yet
+    empty_help: Without a group, customers only see their own requests and the ones they're copied on.
+    back: All customer groups
+    group_help: These people see each other's requests, including earlier ones, unless the person who opened a request made it private.
+    email: Email address
+    nobody: Nobody is in this group yet.
+    add: Add a person
+    add_help: "Check the address before you add it. This person will see the group's requests right away."
+    add_button: Add
+    added: The person is in the group now.
+    remove: Remove
+    removed: The person is out of the group and no longer sees its requests.
+    suggestions: People from the same organization
+    suggestions_help: They're in no group yet. Nobody is added until you do it.
+    rename: Group settings
+    delete: Delete group
+    delete_confirm: "Delete this group? Its people will only see their own requests."
+    deleted: The group is deleted.
+    errors:
+      name: Enter a name for the group.
+      taken: There's already a group with this name.
+      email: Enter a valid email address.
+      other_group: This person is already in another group. Remove them there first.
+      full: A group can have up to 200 people.
+      not_found: That group or person doesn't exist any more.
+      not_saved: Something went wrong and nothing was changed. Try again.
   contacts:
     tickets: Tickets
     no_tickets: No tickets you can see.
@@ -716,6 +769,8 @@ en:
     unverified_sender_hint: "The sender's address did not pass the email checks (SPF/DKIM), so this message may not come from them. Don't act on requests to change payment or contact details without checking."
     show: Show
     merged: Merged into another ticket
+    private: Private
+    private_hint: The customer hid this request from their coworkers in the portal.
     follow_up_of: Follow-up of a closed ticket
     conversation: Conversation
     respond: Respond
@@ -840,6 +895,8 @@ en:
     message_moved: moved a message
     linked: "linked %{to}"
     participant_added: "added %{to} as CC"
+    made_private: made the request private
+    shared_with_group: shared the request with their coworkers
     unverified_sender: "received a reply from %{to} that failed the sender checks (SPF/DKIM): it may not come from them"
     acknowledgement_sent: sent the acknowledgement
     confirmation_sent: asked the customer to confirm
@@ -1302,6 +1359,7 @@ en:
       saved_replies: Saved replies
       assignment: Assignment
       team: Team
+      customer_groups: Customer groups
       blocklist: Blocklist
       email: Email
       branding: Branding

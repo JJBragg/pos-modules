@@ -1,0 +1,24 @@
+{% doc %}
+  People who probably belong to a group: contacts of the same organizations
+  (email domains, free mail left out) that are in no group. Only offered to
+  the admin, who adds them one by one. At most 20.
+  @param {object} group - From queries/customer_groups/find
+{% enddoc %}
+{% liquid
+  assign found = []
+  assign organization_ids = group.people | map: 'organization_id' | array_compact | uniq | slice: 0, 3
+  # platformos-check-disable NestedGraphQLQuery
+  for organization_id in organization_ids
+    if organization_id == blank
+      continue
+    endif
+    graphql r = 'modules/support/contacts/search', organization_id: organization_id, limit: 100
+    for contact in r.records.results
+      if contact.customer_group_id == blank and contact.blocked != true and found.size < 20
+        assign found << contact
+      endif
+    endfor
+  endfor
+  # platformos-check-enable NestedGraphQLQuery
+  return found
+%}

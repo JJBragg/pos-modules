@@ -11,17 +11,9 @@
   endif
   graphql r = 'modules/support/portal/muted_account', email: address
   assign row = r.records.results.first
-  if row == blank or row.profile_id == blank
+  if row == blank
     return false
   endif
-  function profile = 'modules/user/queries/profiles/find', id: row.profile_id, user_id: null, uuid: null, first_name: null, last_name: null
-  if profile.user_id == blank or profile.email_verified_at == blank
-    return false
-  endif
-  function user = 'modules/user/queries/user/load', id: profile.user_id
-  assign current = user.email | append: '' | strip | downcase
-  if current == address
-    return true
-  endif
-  return false
+  function muted = 'modules/support/queries/portal/account_uses', profile_id: row.profile_id, email: address
+  return muted
 %}

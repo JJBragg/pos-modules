@@ -1,0 +1,15 @@
+---
+slug: support-desk/settings/customer-groups
+layout: modules/support/support
+metadata:
+  permission: support.settings.manage
+---
+{% liquid
+  # Customer groups decide who reads whose requests: support admins only.
+  # platformos-check-disable ConvertIncludeToRender, UnreachableCode
+  include 'modules/support/helpers/require_member', permission: context.page.metadata.permission, ticket: null
+  # platformos-check-enable ConvertIncludeToRender, UnreachableCode
+
+  function list = 'modules/support/queries/customer_groups/all', page: context.params.page
+  render 'modules/support/settings/customer_groups', list: list
+%}

@@ -1,0 +1,23 @@
+{% doc %}
+  Whether an account's confirmed address is this one right now. Settings rows
+  keep a copy of the address; a row left from before a change of address must
+  not speak for whoever has the address today.
+  @param {string} profile_id - The account's profile
+  @param {string} email - The address
+{% enddoc %}
+{% liquid
+  assign address = email | append: '' | strip | downcase
+  if profile_id == blank or address == blank
+    return false
+  endif
+  function profile = 'modules/user/queries/profiles/find', id: profile_id, user_id: null, uuid: null, first_name: null, last_name: null
+  if profile.user_id == blank or profile.email_verified_at == blank
+    return false
+  endif
+  function user = 'modules/user/queries/user/load', id: profile.user_id
+  assign current = user.email | append: '' | strip | downcase
+  if current == address
+    return true
+  endif
+  return false
+%}
