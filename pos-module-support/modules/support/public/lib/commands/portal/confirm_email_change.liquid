@@ -49,23 +49,23 @@
     return result
   endif
 
+  # noted before the new address is confirmed, so that admin recovery
+  # (helpers/resolve_member) trusts only the later confirmation
+  function _ = 'modules/support/commands/ticket_events/log', ticket_id: null, actor_type: 'user', actor_id: customer.profile_id, event_type: 'account_email_changed', from_value: null, to_value: null, reason: null
+
   # the link proved the new address: the same steps as pos-module-user's own
   # change of address, followed by its confirmation
-  assign values = { "email": null }
+  # (written here: the released pos-module-user 5.3.2 has no command that
+  # clears email_verified_at)
+  assign values = { "email": null, "email_verified_at": null }
   assign values.email = new_email
   function props = 'modules/support/helpers/props', values: values
   graphql _ = 'modules/support/records/update', id: customer.profile_id, properties: props
-  graphql _ = 'modules/user/profiles/clear_email_verified', id: customer.profile_id
   assign user = { "id": null, "email": null }
   assign user.id = customer.user_id
   assign user.email = new_email
   function profile = 'modules/user/queries/profiles/find', id: customer.profile_id, user_id: null, uuid: null, first_name: null, last_name: null
   function _ = 'modules/user/commands/email_verifications/confirm', user: user, profile: profile
-  assign payload = { "actor_id": null, "object": null, "actor": null, "target": null, "object_id": null, "target_id": null }
-  assign payload.actor_id = customer.user_id
-  assign payload.object = user
-  assign payload.actor = user
-  function _ = 'modules/core/commands/events/publish', type: 'email_updated', object: payload, delay: null, max_attempts: null
 
   if merge
     function _ = 'modules/support/commands/contacts/merge', source: other, target: contact

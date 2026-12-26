@@ -298,8 +298,15 @@
       padding: 1rem 1rem 2.5rem;
     }
 
+    /* columns under each other, so that no request hides behind a swipe */
+    .pos-support-portal-board {
+      flex-direction: column;
+      overflow: visible;
+    }
+
     .pos-support-portal-board .pos-support-column {
-      flex: 0 0 85%;
+      flex: none;
+      min-block-size: 0;
     }
 
     .pos-support-portal-list li {

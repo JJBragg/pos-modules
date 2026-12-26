@@ -242,7 +242,7 @@ en:
       empty_title: No requests yet
       empty_text: "Requests sent from %{email} will show up here."
       search: Search your requests
-      search_placeholder: Search by subject, message or number
+      search_placeholder: Subject, message or number
       search_button: Search
       results_one: "1 request matches “%{q}”"
       results: "%{count} requests match “%{q}”"
