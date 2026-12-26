@@ -176,7 +176,7 @@
   }
 
   .pos-support-portal-toolbar .pos-support-title {
-    flex: 1 1 60%;
+    flex: 1 1 max(50%, 100% - 13rem); /* the search starts the next line at every width */
   }
 
   .pos-support-portal-search {
@@ -279,6 +279,11 @@
 
   .pos-support .pos-support-portal-compose :is(textarea, input[type="text"]) {
     inline-size: 100%;
+    max-inline-size: none;
+  }
+
+  /* wider than the 36rem of the settings forms */
+  .pos-support .pos-support-step .pos-support-portal-compose fieldset {
     max-inline-size: none;
   }
 

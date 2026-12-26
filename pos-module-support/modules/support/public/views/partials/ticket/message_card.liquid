@@ -17,7 +17,7 @@
     {% if is_note %}
       <span class="pos-support-message-meta">{% render 'modules/support/icon', name: 'lock', size: 'sm' %}{{ 'modules/support/ticket.internal_note' | t }}</span>
     {% elsif message.author_type == 'customer' %}
-      <span class="pos-support-message-meta">{% render 'modules/support/icon', name: 'arrow-down-left', size: 'sm' %}{{ 'modules/support/ticket.received' | t }}</span>
+      <span class="pos-support-message-meta">{% render 'modules/support/icon', name: 'arrow-down-left', size: 'sm' %}{% if message.channel == 'portal' %}{{ 'modules/support/ticket.received_portal' | t }}{% else %}{{ 'modules/support/ticket.received' | t }}{% endif %}</span>
       {%- comment -%} PRD EM-10: the From address did not pass SPF/DKIM (older messages have no result and show nothing) {%- endcomment -%}
       {% if message.auth_results.verified == false %}
         <span class="pos-support-unverified" title="{{ 'modules/support/ticket.unverified_sender_hint' | t }}">{% render 'modules/support/icon', name: 'triangle-alert', size: 'sm' %}{{ 'modules/support/ticket.unverified_sender' | t }}</span>
