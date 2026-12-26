@@ -1,9 +1,11 @@
 {% doc %}
   The customer's tickets, latest first: the ones they opened and the ones
-  they are copied on (the latest 100 of each). Merged-away tickets are left
+  they are copied on (the latest 500 of each). Merged-away tickets are left
   out; the ticket they went into is listed when the customer belongs to it.
+  With q, only those whose number, subject or shown messages match.
   Returns an array of customer views (queries/portal/ticket_view).
   @param {object} customer - From queries/portal/customer
+  @param {string} [q] - Searched text, untrusted
 {% enddoc %}
 {% liquid
   assign views = []
@@ -12,29 +14,67 @@
   endif
 
   assign found = []
+  # platformos-check-disable NestedGraphQLQuery
   if customer.contact_id != blank
-    graphql own = 'modules/support/portal/tickets_by_requester', requester_id: customer.contact_id
-    assign found = own.records.results
+    for page in (1..5)
+      graphql own = 'modules/support/portal/tickets_by_requester', requester_id: customer.contact_id, page: page
+      assign found = found | concat: own.records.results
+      if page >= own.records.total_pages
+        break
+      endif
+    endfor
   endif
-  graphql rows = 'modules/support/portal/cc_rows', email: customer.email
-  assign ids = rows.records.results | map: 'ticket_id' | array_compact | uniq
-  if ids.size > 0
-    graphql copied = 'modules/support/portal/tickets_by_ids', ids: ids
-    assign found = found | concat: copied.records.results
-  endif
+  assign copied_ids = []
+  for page in (1..5)
+    graphql rows = 'modules/support/portal/cc_rows', email: customer.email, page: page
+    assign ids = rows.records.results | map: 'ticket_id' | array_compact | uniq
+    if ids.size > 0
+      graphql copied = 'modules/support/portal/tickets_by_ids', ids: ids
+      assign found = found | concat: copied.records.results
+      assign copied_ids = copied_ids | concat: ids
+    endif
+    if page >= rows.records.total_pages
+      break
+    endif
+  endfor
 
   assign seen = {}
-  # platformos-check-disable NestedGraphQLQuery
+  assign readable_ids = []
+  assign listed = []
   for ticket in found
-    if seen[ticket.id] or ticket.merged_into_id != blank
+    if seen[ticket.id]
       continue
     endif
     assign seen[ticket.id] = true
-    function allowed = 'modules/support/queries/portal/may_read', customer: customer, ticket: ticket
+    function allowed = 'modules/support/queries/portal/may_read', customer: customer, ticket: ticket, copied_ids: copied_ids
     if allowed
-      function view = 'modules/support/queries/portal/ticket_view', ticket: ticket, customer: customer
-      assign views << view
+      assign readable_ids << ticket.id
+      if ticket.merged_into_id == blank
+        assign listed << ticket
+      endif
     endif
+  endfor
+
+  assign text = q | append: '' | strip | downcase | truncate: 100, ''
+  assign number = text | remove_first: '#'
+  if text != blank
+    assign listed_ids = listed | map: 'id'
+    function matches = 'modules/support/queries/portal/message_matches', ticket_ids: listed_ids, readable_ids: readable_ids, q: text
+  endif
+  for ticket in listed
+    if text != blank
+      assign subject = ticket.subject | append: '' | downcase
+      assign ticket_number = ticket.number | append: ''
+      assign matched = false
+      if subject contains text or matches contains ticket.id or ticket_number == number
+        assign matched = true
+      endif
+      unless matched
+        continue
+      endunless
+    endif
+    function view = 'modules/support/queries/portal/ticket_view', ticket: ticket, customer: customer
+    assign views << view
   endfor
   # platformos-check-enable NestedGraphQLQuery
   assign views = views | sort: 'updated' | reverse

@@ -1,0 +1,27 @@
+# Public messages containing a text, within tickets the customer may read
+# (queries/portal/message_matches passes their ids, never an empty list).
+query ($ticket_ids: [String!]!, $q: String!, $limit: Int = 100, $page: Int = 1) {
+  records(
+    page: $page
+    per_page: $limit
+    filter: {
+      table: { value: "modules/support/message" }
+      properties: [
+        { name: "ticket_id", value_in: $ticket_ids }
+        { name: "visibility", value: "public" }
+        { name: "kind", value: "message" }
+        { name: "body_text", contains: $q }
+      ]
+    }
+    sort: [{ created_at: { order: DESC } }]
+  ) {
+    total_pages
+    results {
+      ticket_id: property(name: "ticket_id")
+      author_type: property(name: "author_type")
+      body_text: property(name: "body_text")
+      body_stripped: property(name: "body_stripped")
+      moved_from_ticket_id: property(name: "moved_from_ticket_id")
+    }
+  }
+}

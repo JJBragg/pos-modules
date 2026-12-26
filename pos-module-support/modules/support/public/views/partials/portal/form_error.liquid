@@ -1,0 +1,5 @@
+{% doc %}
+  Why a form was refused.
+  @param {string} error - Translation key
+{% enddoc %}
+<p class="pos-support-callout pos-support-callout-danger" role="alert">{% render 'modules/support/icon', name: 'triangle-alert', size: null %}{{ error | t }}</p>

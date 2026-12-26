@@ -3,7 +3,8 @@
   messages. A message that came from another ticket (a merge) is shown only
   when the customer also belongs to that ticket: merging two people's
   requests must not show one the other's emails.
-  Returns [{ id, created_at, from (you|customer|team), body_html, text }].
+  Returns [{ id, created_at, from (you|customer|team), body_html, text,
+  attachments: [{ id, filename, size, stored }] }].
   The ticket itself must have passed queries/portal/may_read.
   @param {object} ticket - From graphql/portal/tickets_*
   @param {object} customer - From queries/portal/customer
@@ -15,9 +16,26 @@
   endif
 
   assign origins = {}
+  assign files = {}
   # platformos-check-disable NestedGraphQLQuery
   for page in (1..10)
     graphql r = 'modules/support/portal/messages', ticket_id: ticket.id, page: page
+    assign message_ids = r.records.results | map: 'id'
+    if message_ids.size > 0
+      graphql a = 'modules/support/portal/attachments', message_ids: message_ids
+      for attachment in a.records.results
+        assign file = { "id": null, "filename": null, "size": null, "stored": false }
+        assign file.id = attachment.id
+        assign file.filename = attachment.filename
+        assign file.size = attachment.size
+        if attachment.file.url != blank
+          assign file.stored = true
+        endif
+        assign list = files[attachment.message_id] | default: []
+        assign list << file
+        assign files[attachment.message_id] = list
+      endfor
+    endif
     for message in r.records.results
       if message.visibility != 'public'
         continue
@@ -25,10 +43,7 @@
       assign origin = message.moved_from_ticket_id
       if origin != blank
         if origins[origin] == null
-          assign ids = []
-          assign ids << origin
-          graphql from = 'modules/support/portal/tickets_by_ids', ids: ids, limit: 1
-          function origin_allowed = 'modules/support/queries/portal/may_read', customer: customer, ticket: from.records.results.first
+          function origin_allowed = 'modules/support/queries/portal/may_read_origin', customer: customer, ticket_id: origin
           assign origins[origin] = origin_allowed
         endif
         unless origins[origin]
@@ -36,7 +51,7 @@
         endunless
       endif
 
-      assign row = { "id": null, "created_at": null, "from": null, "body_html": null, "text": null }
+      assign row = { "id": null, "created_at": null, "from": null, "body_html": null, "text": null, "attachments": [] }
       assign row.id = message.id
       assign row.created_at = message.created_at
       case message.author_type
@@ -54,6 +69,7 @@
         else
           continue
       endcase
+      assign row.attachments = files[message.id] | default: []
       assign shown << row
     endfor
     if page >= r.records.total_pages

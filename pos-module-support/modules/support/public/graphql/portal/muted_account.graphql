@@ -1,0 +1,13 @@
+query ($email: String!) {
+  records(
+    per_page: 1
+    filter: {
+      table: { value: "modules/support/portal_account" }
+      properties: [{ name: "email", value: $email }, { name: "replies_muted", value_boolean: true }]
+    }
+  ) {
+    results {
+      profile_id: property(name: "profile_id")
+    }
+  }
+}

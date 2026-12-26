@@ -1,0 +1,11 @@
+# A customer changed their address: the tickets it is copied on follow.
+mutation ($old_email: String!, $new_email: String!) {
+  records_update_all(
+    table: "modules/support/participant"
+    sync: true
+    filter: { properties: [{ name: "email", value: $old_email }, { name: "role", value: "cc" }] }
+    record: { properties: [{ name: "email", value: $new_email }] }
+  ) {
+    count
+  }
+}

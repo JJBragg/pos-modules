@@ -1,0 +1,19 @@
+# One message by id, public ones only (see messages.graphql).
+query ($id: ID!) {
+  records(
+    per_page: 1
+    filter: {
+      id: { value: $id }
+      table: { value: "modules/support/message" }
+      properties: [{ name: "visibility", value: "public" }, { name: "kind", value: "message" }]
+    }
+  ) {
+    results {
+      id
+      ticket_id: property(name: "ticket_id")
+      visibility: property(name: "visibility")
+      author_type: property(name: "author_type")
+      moved_from_ticket_id: property(name: "moved_from_ticket_id")
+    }
+  }
+}

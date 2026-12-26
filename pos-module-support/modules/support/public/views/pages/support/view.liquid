@@ -1,0 +1,22 @@
+---
+slug: support/view
+method: post
+layout: ''
+---
+{% liquid
+  # platformos-check-disable ConvertIncludeToRender, UnreachableCode
+  include 'modules/support/helpers/portal/require_customer'
+  # platformos-check-enable ConvertIncludeToRender, UnreachableCode
+
+  function form = 'modules/support/helpers/text_params', params: context.params, names: 'change,value,back,q'
+  function target = 'modules/support/helpers/portal/view_back', path: form.back
+  # an expired form changes nothing and goes back, where a new one is ready
+  if context.csrf_request_valid
+    function _ = 'modules/support/commands/portal/set_view', customer: context.exports.support_portal.support_customer, change: form.change, value: form.value
+  endif
+  if target == '/support' and form.q != blank
+    assign encoded_q = form.q | truncate: 100, '' | url_encode
+    assign target = '/support?q=' | append: encoded_q
+  endif
+  redirect_to target
+%}

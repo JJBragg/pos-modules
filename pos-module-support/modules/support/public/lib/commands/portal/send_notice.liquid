@@ -1,0 +1,45 @@
+{% doc %}
+  Sends one of the portal's account emails. They are about the account's
+  safety, so no notification setting turns them off.
+  @param {string} kind - password_changed | email_change (confirm link) | email_taken | email_changed
+  @param {string} email - Recipient
+  @param {string} [host] - The request's host, used when the desk has no address yet
+  @param {string} [path] - Where the button leads, inside the portal
+  @param {string} [new_email] - The address the account moved to
+{% enddoc %}
+{% liquid
+  assign kinds = ["password_changed", "email_change", "email_taken", "email_changed"]
+  if email == blank
+    return false
+  endif
+  unless kinds contains kind
+    return false
+  endunless
+  function base_url = 'modules/support/helpers/portal/base_url', host: host
+  assign url = null
+  assign label = null
+  if path != blank
+    assign url = base_url | append: path
+    assign key = 'modules/support/portal.emails.' | append: kind | append: '_button'
+    assign label = key | t
+  endif
+  function brand = 'modules/support/helpers/branding'
+  function support_name = 'modules/support/helpers/support_name', brand: brand
+  assign prefix = 'modules/support/portal.emails.' | append: kind
+  assign key = prefix | append: '_heading'
+  assign heading = key | t: brand: support_name
+  assign key = prefix | append: '_body'
+  assign body = key | t: brand: support_name, email: new_email
+  assign expiry = null
+  if kind == 'email_change'
+    assign expiry = 'modules/support/portal.emails.email_change_expiry' | t
+  endif
+  assign key = prefix | append: '_reason'
+  assign reason = key | t: brand: support_name
+  capture html
+    render 'modules/support/emails/team', brand: brand, heading: heading, body: body, link: url, link_label: label, steps: null, expiry: expiry, reason: reason
+  endcapture
+  function text = 'modules/support/helpers/team/email_text', brand: brand, heading: heading, body: body, steps: null, link: url, link_label: label, expiry: expiry, reason: reason
+  function sent = 'modules/support/commands/email/send_simple', to_email: email, to_name: null, subject: heading, html: html, text: text
+  return sent.ok
+%}

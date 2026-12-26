@@ -1,0 +1,17 @@
+{% doc %}
+  Whether a message that a merge brought from another ticket may be shown:
+  only when the customer belongs to that ticket too. A message that was
+  never moved may.
+  @param {object} customer - From queries/portal/customer
+  @param {string} [ticket_id] - The message's moved_from_ticket_id
+{% enddoc %}
+{% liquid
+  if ticket_id == blank
+    return true
+  endif
+  assign ids = []
+  assign ids << ticket_id
+  graphql from = 'modules/support/portal/tickets_by_ids', ids: ids, limit: 1
+  function allowed = 'modules/support/queries/portal/may_read', customer: customer, ticket: from.records.results.first
+  return allowed
+%}

@@ -1,0 +1,59 @@
+---
+slug: support/profile
+method: post
+layout: modules/support/portal
+---
+{% liquid
+  # platformos-check-disable ConvertIncludeToRender, UnreachableCode
+  include 'modules/support/helpers/portal/require_customer'
+  # platformos-check-enable ConvertIncludeToRender, UnreachableCode
+
+  unless context.csrf_request_valid
+    redirect_to '/support/profile'
+    break
+  endunless
+
+  assign customer = context.exports.support_portal.support_customer
+  assign host = context.location.host
+  function form = 'modules/support/helpers/text_params', params: context.params, names: 'change,first_name,last_name,email,current_password,password,password_confirmation,replies'
+  assign result = { "valid": false, "error": "modules/support/portal.profile.errors.not_saved" }
+  assign saved = form.change
+  case form.change
+    when 'name'
+      function result = 'modules/support/commands/portal/change_name', customer: customer, form: form
+    when 'password'
+      function result = 'modules/support/commands/portal/change_password', customer: customer, form: form, host: host
+    when 'email'
+      function result = 'modules/support/commands/portal/request_email_change', customer: customer, form: form, host: host
+      assign saved = 'email_sent'
+    when 'cancel_email'
+      function done = 'modules/support/commands/portal/cancel_email_change', customer: customer
+      assign result.valid = done
+      assign saved = 'email_cancelled'
+    when 'notifications'
+      assign values = { "replies_muted": true }
+      if form.replies == 'on'
+        assign values.replies_muted = false
+      endif
+      function done = 'modules/support/commands/portal/save_account', customer: customer, values: values
+      assign result.valid = done
+  endcase
+  if result.valid
+    assign target = '/support/profile?saved=' | append: saved
+    redirect_to target
+    break
+  endif
+
+  function profile = 'modules/user/queries/profiles/find', id: customer.profile_id, user_id: null, uuid: null, first_name: null, last_name: null
+  assign names = { "first_name": null, "last_name": null }
+  assign names.first_name = profile.first_name
+  assign names.last_name = profile.last_name
+  if form.change == 'name'
+    assign names.first_name = form.first_name
+    assign names.last_name = form.last_name
+  endif
+  response_status 422
+  assign title = 'modules/support/portal.profile.title' | t
+  export title, namespace: 'support_page'
+  render 'modules/support/portal/profile', customer: customer, names: names, saved: null, failed: form.change, error: result.error, new_email: form.email
+%}

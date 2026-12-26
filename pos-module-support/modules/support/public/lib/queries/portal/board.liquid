@@ -1,0 +1,29 @@
+{% doc %}
+  The customer's tickets in columns, one per status as customers see it:
+  statuses that share a customer label share a column. Empty columns stay,
+  so the board always reads the same. Spam has none.
+  Returns [{ label, tickets, total }], at most 30 tickets a column.
+  @param {object[]} tickets - Customer views (queries/portal/tickets)
+{% enddoc %}
+{% liquid
+  function statuses = 'modules/support/queries/statuses/all'
+  assign columns = []
+  assign labels = []
+  for status in statuses.list
+    if status.key == 'spam'
+      continue
+    endif
+    function label = 'modules/support/helpers/portal/status_label', status: status
+    if labels contains label
+      continue
+    endif
+    assign labels << label
+    assign in_column = tickets | where: 'status_label', label
+    assign column = { "label": null, "tickets": [], "total": 0 }
+    assign column.label = label
+    assign column.total = in_column.size
+    assign column.tickets = in_column | slice: 0, 30
+    assign columns << column
+  endfor
+  return columns
+%}

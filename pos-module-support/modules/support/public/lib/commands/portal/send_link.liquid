@@ -39,11 +39,7 @@
     return false
   endif
 
-  function settings = 'modules/support/helpers/settings'
-  assign base_url = settings.base_url
-  if base_url == blank
-    assign base_url = 'https://' | append: host
-  endif
+  function base_url = 'modules/support/helpers/portal/base_url', host: host
   assign encoded_token = with_token.token | url_encode
   assign encoded_email = address | url_encode
   assign url = base_url | append: '/support/password/new?token=' | append: encoded_token | append: '&email=' | append: encoded_email

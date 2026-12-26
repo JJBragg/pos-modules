@@ -9,11 +9,7 @@
 {% liquid
   function statuses = 'modules/support/queries/statuses/all'
   assign status = statuses.by_id[ticket.status_id]
-  assign label = status.customer_label
-  if label == blank
-    assign label_key = 'modules/support/portal.status.' | append: status.category
-    assign label = label_key | t
-  endif
+  function label = 'modules/support/helpers/portal/status_label', status: status
 
   assign updated_at = ticket.created_at
   assign updated = ticket.created_at | to_time | strftime: '%s' | plus: 0

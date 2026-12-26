@@ -4,7 +4,9 @@
   Stores the Message-ID before sending; 2xx marks the message sent, 4xx
   (except 408 and 429) or a configuration error (no provider, key or From
   address) marks it failed with the reason, 5xx or no response retries up
-  to three attempts and 408/429 up to five, then marks it failed. A department without a From address uses the default
+  to three attempts and 408/429 up to five, then marks it failed. A customer
+  who turned these emails off in the portal is left out (state muted when
+  nobody else is copied). A department without a From address uses the default
   department's.
   @param {string} message_id - The message record id
   @param {number} [attempt] - 1-based attempt number
@@ -93,6 +95,25 @@
     assign item.email = address
     assign cc << item
   endfor
+
+  # a customer who turned off emails about replies reads this one in the
+  # portal; people copied on it still get theirs
+  if message.author_type == 'agent'
+    function muted = 'modules/support/queries/portal/replies_muted', email: recipient.email
+    if muted
+      assign to = []
+      for item in cc
+        if item.email != recipient.email
+          assign to << item
+        endif
+      endfor
+      assign cc = []
+      if to.size == 0
+        graphql u = 'modules/support/messages/update_delivery', id: message.id, delivery_state: 'muted', delivery_error: null, email_message_id: email_message_id
+        return null
+      endif
+    endif
+  endif
 
   assign email = { "custom_args": {} }
   assign email.from = built.from

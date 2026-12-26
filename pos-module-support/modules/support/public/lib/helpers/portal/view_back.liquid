@@ -1,0 +1,16 @@
+{% doc %}
+  The page to come back to after switching light and dark. Addresses that
+  only take a form (or an emailed token) lead to the page around them.
+  @param {string} [path] - The current or posted path, untrusted
+{% enddoc %}
+{% liquid
+  function target = 'modules/support/helpers/portal/return_path', target: path
+  if target contains '/support/profile'
+    return '/support/profile'
+  endif
+  assign is_request = target | matches: '\A/support/requests/[0-9]+\z'
+  if is_request
+    return target
+  endif
+  return '/support'
+%}

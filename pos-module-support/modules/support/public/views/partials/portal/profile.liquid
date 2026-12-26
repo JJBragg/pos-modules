@@ -1,0 +1,112 @@
+{% doc %}
+  The customer's profile: name, address, password, view and notifications.
+  @param {object} customer - From queries/portal/customer
+  @param {object} [names] - { first_name, last_name } to show
+  @param {string} [saved] - What was just saved: name | password | email | email_sent | email_cancelled | notifications
+  @param {string} [failed] - The form that was refused: name | password | email
+  @param {string} [error] - Translation key of why
+  @param {string} [new_email] - The address typed in the refused form
+{% enddoc %}
+{% liquid
+  assign saved_values = "name,password,email,email_sent,email_cancelled,notifications" | split: ','
+  assign name_fields = "first_name,last_name" | split: ','
+  assign name_autocomplete = { "first_name": "given-name", "last_name": "family-name" }
+  assign account = customer.account
+%}
+<p class="pos-support-portal-back"><a href="/support">{% render 'modules/support/icon', name: 'arrow-left', size: 'sm' %}{{ 'modules/support/portal.request.back' | t }}</a></p>
+<div class="pos-support-steps">
+  <h1 class="pos-support-title">{{ 'modules/support/portal.profile.title' | t }}</h1>
+  {% if saved != blank and saved_values contains saved %}
+    {% assign saved_key = 'modules/support/portal.profile.saved_' | append: saved %}
+    <p class="pos-support-callout" role="status">{% render 'modules/support/icon', name: 'circle-check', size: null %}{{ saved_key | t }}</p>
+  {% endif %}
+
+  <section class="pos-card pos-support-step" aria-labelledby="pos-support-profile-name">
+    <h2 id="pos-support-profile-name" class="pos-heading-3">{{ 'modules/support/portal.profile.name' | t }}</h2>
+    <p class="pos-supplementary">{{ 'modules/support/portal.profile.name_help' | t }}</p>
+    {% if failed == 'name' %}{% render 'modules/support/portal/form_error', error: error %}{% endif %}
+    <form action="/support/profile" method="post" class="pos-form pos-support-portal-form">
+      <input type="hidden" name="authenticity_token" value="{{ context.authenticity_token }}">
+      <input type="hidden" name="change" value="name">
+      {% for field in name_fields %}
+        {% assign label_key = 'modules/support/portal.sign_up.' | append: field %}
+        <fieldset>
+          <label for="pos-support-{{ field | raw_escape_string }}">{{ label_key | t }}</label>
+          <input type="text" name="{{ field | raw_escape_string }}" id="pos-support-{{ field | raw_escape_string }}" value="{{ names[field] | raw_escape_string }}" autocomplete="{{ name_autocomplete[field] | raw_escape_string }}" maxlength="39" required>
+        </fieldset>
+      {% endfor %}
+      <button type="submit" class="pos-button pos-button-primary">{{ 'modules/support/portal.profile.save_name' | t }}</button>
+    </form>
+  </section>
+
+  <section class="pos-card pos-support-step" aria-labelledby="pos-support-profile-view">
+    <h2 id="pos-support-profile-view" class="pos-heading-3">{{ 'modules/support/portal.profile.view' | t }}</h2>
+    <p class="pos-supplementary">{{ 'modules/support/portal.profile.view_help' | t }}</p>
+    <div class="pos-support-portal-switches">
+      {% render 'modules/support/portal/view_switch', change: 'theme', options: 'light,dark,device', current: account.theme, back: '/support/profile', q: null, compact: null %}
+      {% render 'modules/support/portal/view_switch', change: 'layout', options: 'list,board', current: account.layout, back: '/support/profile', q: null, compact: null %}
+    </div>
+  </section>
+
+  <section class="pos-card pos-support-step" aria-labelledby="pos-support-profile-notifications">
+    <h2 id="pos-support-profile-notifications" class="pos-heading-3">{{ 'modules/support/portal.profile.notifications' | t }}</h2>
+    <form action="/support/profile" method="post" class="pos-form pos-support-portal-form">
+      <input type="hidden" name="authenticity_token" value="{{ context.authenticity_token }}">
+      <input type="hidden" name="change" value="notifications">
+      <label class="pos-support-portal-check"><input type="checkbox" name="replies" value="on"{% unless account.replies_muted %} checked{% endunless %} aria-describedby="pos-support-replies-help"> {{ 'modules/support/portal.profile.replies' | t }}</label>
+      <p id="pos-support-replies-help" class="pos-supplementary">{{ 'modules/support/portal.profile.replies_help' | t }}</p>
+      <button type="submit" class="pos-button pos-button-primary">{{ 'modules/support/portal.profile.save_notifications' | t }}</button>
+    </form>
+  </section>
+
+  <section class="pos-card pos-support-step" aria-labelledby="pos-support-profile-email">
+    <h2 id="pos-support-profile-email" class="pos-heading-3">{{ 'modules/support/portal.profile.email' | t }}</h2>
+    <p><strong class="pos-support-portal-address">{{ customer.email | raw_escape_string }}</strong></p>
+    <p class="pos-supplementary">{{ 'modules/support/portal.profile.email_help' | t }}</p>
+    {% if account.pending_email != blank %}
+      <div class="pos-support-callout">{% render 'modules/support/icon', name: 'mail', size: null %}<span>{{ 'modules/support/portal.profile.email_pending' | t: email: account.pending_email | raw_escape_string }}</span></div>
+      <form action="/support/profile" method="post">
+        <input type="hidden" name="authenticity_token" value="{{ context.authenticity_token }}">
+        <input type="hidden" name="change" value="cancel_email">
+        <button type="submit" class="pos-button pos-button-small">{{ 'modules/support/portal.profile.cancel_email' | t }}</button>
+      </form>
+    {% endif %}
+    {% if failed == 'email' %}{% render 'modules/support/portal/form_error', error: error %}{% endif %}
+    <form action="/support/profile" method="post" class="pos-form pos-support-portal-form">
+      <input type="hidden" name="authenticity_token" value="{{ context.authenticity_token }}">
+      <input type="hidden" name="change" value="email">
+      <fieldset>
+        <label for="pos-support-new-email">{{ 'modules/support/portal.profile.new_email' | t }}</label>
+        <input type="email" name="email" id="pos-support-new-email" value="{{ new_email | raw_escape_string }}" autocomplete="email" spellcheck="false" required>
+      </fieldset>
+      <fieldset>
+        <label for="pos-support-email-password">{{ 'modules/support/portal.profile.current_password' | t }}</label>
+        <input type="password" name="current_password" id="pos-support-email-password" autocomplete="current-password" required>
+      </fieldset>
+      <button type="submit" class="pos-button pos-button-primary">{{ 'modules/support/portal.profile.change_email' | t }}</button>
+    </form>
+  </section>
+
+  <section class="pos-card pos-support-step" aria-labelledby="pos-support-profile-password">
+    <h2 id="pos-support-profile-password" class="pos-heading-3">{{ 'modules/support/portal.profile.password' | t }}</h2>
+    {% if failed == 'password' %}{% render 'modules/support/portal/form_error', error: error %}{% endif %}
+    <form action="/support/profile" method="post" class="pos-form pos-support-portal-form">
+      <input type="hidden" name="authenticity_token" value="{{ context.authenticity_token }}">
+      <input type="hidden" name="change" value="password">
+      <fieldset>
+        <label for="pos-support-current-password">{{ 'modules/support/portal.profile.current_password' | t }}</label>
+        <input type="password" name="current_password" id="pos-support-current-password" autocomplete="current-password" required>
+      </fieldset>
+      <fieldset>
+        <label for="pos-support-new-password">{{ 'modules/support/portal.profile.new_password' | t }}</label>
+        <input type="password" name="password" id="pos-support-new-password" minlength="12" autocomplete="new-password" required aria-describedby="pos-support-new-password-help">
+        <p id="pos-support-new-password-help" class="pos-supplementary">{{ 'modules/support/team.password_help' | t }}</p>
+      </fieldset>
+      <fieldset>
+        <label for="pos-support-confirm-password">{{ 'modules/support/portal.profile.confirm_password' | t }}</label>
+        <input type="password" name="password_confirmation" id="pos-support-confirm-password" minlength="12" autocomplete="new-password" required>
+      </fieldset>
+      <button type="submit" class="pos-button pos-button-primary">{{ 'modules/support/portal.profile.change_password' | t }}</button>
+    </form>
+  </section>
+</div>

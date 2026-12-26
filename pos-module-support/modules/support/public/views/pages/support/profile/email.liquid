@@ -1,0 +1,20 @@
+---
+slug: support/profile/email/:token
+layout: modules/support/portal
+---
+{% liquid
+  # platformos-check-disable ConvertIncludeToRender, UnreachableCode
+  include 'modules/support/helpers/portal/require_customer'
+  # platformos-check-enable ConvertIncludeToRender, UnreachableCode
+
+  # opening the link changes nothing: a mail scanner may do that. Signed out,
+  # the gate asks to sign in first and comes back here.
+  assign customer = context.exports.support_portal.support_customer
+  function change = 'modules/support/queries/portal/email_change', customer: customer, token: context.params.token
+  if change == blank
+    response_status 404
+    render 'modules/support/portal/email_change', token: null, old_email: null, new_email: null, error: 'modules/support/portal.profile.errors.link'
+    break
+  endif
+  render 'modules/support/portal/email_change', token: context.params.token, old_email: customer.email, new_email: change.new_email, error: null
+%}

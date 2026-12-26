@@ -1,0 +1,21 @@
+{% doc %}
+  Remembers how a customer likes the portal: light or dark, list or board.
+  An unknown setting or value changes nothing.
+  @param {object} customer - From queries/portal/customer
+  @param {string} [change] - theme | layout
+  @param {string} [value] - device, light, dark | list, board
+{% enddoc %}
+{% liquid
+  assign choices = { "theme": ["device", "light", "dark"], "layout": ["list", "board"] }
+  assign allowed = choices[change]
+  if change == blank or value == blank or allowed == blank
+    return false
+  endif
+  unless allowed contains value
+    return false
+  endunless
+  assign values = {}
+  assign values[change] = value
+  function saved = 'modules/support/commands/portal/save_account', customer: customer, values: values
+  return saved
+%}

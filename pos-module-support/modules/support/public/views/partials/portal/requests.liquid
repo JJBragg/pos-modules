@@ -1,12 +1,77 @@
 {% doc %}
-  The customer's requests, latest first.
-  @param {object[]} tickets - Customer views (queries/portal/tickets)
+  The customer's requests, latest first, as a list or a board. The board is
+  for reading only: its cards are links and do not move.
+  @param {object[]} tickets - This page's customer views (queries/portal/tickets)
+  @param {object[]} [columns] - From queries/portal/board, in the board layout
+  @param {string} layout - list | board
+  @param {number} total - Requests on all pages
+  @param {number} page - Current page of the list
+  @param {number} pages - Pages of the list
+  @param {string} [q] - The search
   @param {string} email - The confirmed address the list belongs to
 {% enddoc %}
-<header class="pos-support-portal-heading">
+{% liquid
+  assign query = ''
+  if q != blank
+    assign encoded_q = q | url_encode
+    assign query = '&q=' | append: encoded_q
+  endif
+%}
+<header class="pos-support-portal-heading pos-support-portal-toolbar">
   <h1 class="pos-support-title">{{ 'modules/support/portal.requests.title' | t }}</h1>
+  <form class="pos-support-portal-search" method="get" action="/support" role="search">
+    <div class="pos-support-search">
+      {% render 'modules/support/icon', name: 'search', size: null %}
+      <label for="pos-support-q" class="pos-support-sr-only">{{ 'modules/support/portal.requests.search' | t }}</label>
+      <input type="search" id="pos-support-q" name="q" value="{{ q | raw_escape_string }}" maxlength="100" placeholder="{{ 'modules/support/portal.requests.search_placeholder' | t }}" autocomplete="off">
+    </div>
+    <button type="submit" class="pos-button">{{ 'modules/support/portal.requests.search_button' | t }}</button>
+  </form>
+  {% render 'modules/support/portal/view_switch', change: 'layout', options: 'list,board', current: layout, back: '/support', q: q, compact: null %}
 </header>
-{% if tickets.size > 0 %}
+{% if q != blank and total > 0 %}
+  <p class="pos-support-portal-meta pos-support-portal-found" role="status">{% if total == 1 %}{{ 'modules/support/portal.requests.results_one' | t: q: q | raw_escape_string }}{% else %}{{ 'modules/support/portal.requests.results' | t: count: total, q: q | raw_escape_string }}{% endif %} · <a href="/support">{{ 'modules/support/portal.requests.clear' | t }}</a></p>
+{% endif %}
+{% if total == 0 and q != blank %}
+  {% liquid
+    assign title = 'modules/support/portal.requests.no_results_title' | t
+    assign text = 'modules/support/portal.requests.no_results_text' | t: q: q
+    assign clear = 'modules/support/portal.requests.clear' | t
+    render 'modules/support/empty', icon: 'search', title: title, text: text, action_url: '/support', action_label: clear
+  %}
+{% elsif total == 0 %}
+  {% liquid
+    assign title = 'modules/support/portal.requests.empty_title' | t
+    assign text = 'modules/support/portal.requests.empty_text' | t: email: email
+    render 'modules/support/empty', icon: 'inbox', title: title, text: text, action_url: null, action_label: null
+  %}
+{% elsif layout == 'board' %}
+  <div class="pos-support-board pos-support-portal-board" role="region" tabindex="0" aria-label="{{ 'modules/support/portal.requests.title' | t }}">
+    {% for column in columns %}
+      <section class="pos-support-column" aria-labelledby="pos-support-column-{{ forloop.index }}">
+        <h2 class="pos-support-column-head" id="pos-support-column-{{ forloop.index }}">{{ column.label | raw_escape_string }} <span class="pos-support-count">{{ column.total | raw_escape_string }}</span></h2>
+        {% if column.total > 0 %}
+          <ul class="pos-support-column-cards">
+            {% for ticket in column.tickets %}
+              <li>
+                <a class="pos-support-portal-card" href="/support/requests/{{ ticket.number }}">
+                  <span class="pos-support-portal-subject">{{ ticket.subject | raw_escape_string }}</span>
+                  <span class="pos-support-portal-meta">#{{ ticket.number }} · {% render 'modules/support/time', time: ticket.updated_at, style: 'relative' %}{% unless ticket.own %} · {{ 'modules/support/portal.requests.copied' | t }}{% endunless %}</span>
+                </a>
+              </li>
+            {% endfor %}
+          </ul>
+          {% if column.total > column.tickets.size %}
+            {% assign more = column.total | minus: column.tickets.size %}
+            <p class="pos-support-portal-meta pos-support-portal-more">{{ 'modules/support/portal.requests.column_more' | t: count: more | raw_escape_string }}</p>
+          {% endif %}
+        {% else %}
+          <p class="pos-support-portal-meta pos-support-portal-more">{{ 'modules/support/portal.requests.column_empty' | t }}</p>
+        {% endif %}
+      </section>
+    {% endfor %}
+  </div>
+{% else %}
   <ul class="pos-support-portal-list">
     {% for ticket in tickets %}
       <li>
@@ -18,10 +83,15 @@
       </li>
     {% endfor %}
   </ul>
-{% else %}
-  {% liquid
-    assign title = 'modules/support/portal.requests.empty_title' | t
-    assign text = 'modules/support/portal.requests.empty_text' | t: email: email
-    render 'modules/support/empty', icon: 'inbox', title: title, text: text, action_url: null, action_label: null
-  %}
+  {% if pages > 1 %}
+    {% liquid
+      assign newer = page | minus: 1
+      assign older = page | plus: 1
+    %}
+    <nav class="pos-support-portal-pages" aria-label="{{ 'modules/support/portal.requests.pages' | t }}">
+      {% if newer > 0 %}<a class="pos-button pos-button-small" href="/support?page={{ newer | raw_escape_string }}{{ query | raw_escape_string }}">{{ 'modules/support/portal.requests.newer' | t }}</a>{% endif %}
+      <span class="pos-support-portal-meta">{{ 'modules/support/portal.requests.page' | t: page: page, pages: pages | raw_escape_string }}</span>
+      {% if page < pages %}<a class="pos-button pos-button-small" href="/support?page={{ older | raw_escape_string }}{{ query | raw_escape_string }}">{{ 'modules/support/portal.requests.older' | t }}</a>{% endif %}
+    </nav>
+  {% endif %}
 {% endif %}

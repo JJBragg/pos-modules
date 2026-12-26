@@ -1,0 +1,25 @@
+{% doc %}
+  A group of buttons that changes and remembers one view setting. Works
+  without JavaScript: each button posts to /support/view.
+  @param {string} change - theme | layout
+  @param {string} options - Comma-separated values
+  @param {string} [current] - The value in use
+  @param {string} back - Page to return to
+  @param {string} [q] - The search to keep
+  @param {boolean} [compact] - Icons only, the names stay for screen readers
+{% enddoc %}
+{% liquid
+  assign values = options | split: ','
+  assign icons = { "light": "sun", "dark": "moon", "list": "list", "board": "square-kanban" }
+  assign group_key = 'modules/support/portal.view.' | append: change
+%}
+<form action="/support/view" method="post" class="pos-support-segmented" role="group" aria-label="{{ group_key | t }}">
+  <input type="hidden" name="authenticity_token" value="{{ context.authenticity_token }}">
+  <input type="hidden" name="change" value="{{ change | raw_escape_string }}">
+  <input type="hidden" name="back" value="{{ back | raw_escape_string }}">
+  {% if q != blank %}<input type="hidden" name="q" value="{{ q | raw_escape_string }}">{% endif %}
+  {% for value in values %}
+    {% assign label_key = 'modules/support/portal.view.' | append: value %}
+    <button type="submit" name="value" value="{{ value | raw_escape_string }}" aria-pressed="{% if current == value %}true{% else %}false{% endif %}"{% if compact %} title="{{ label_key | t }}"{% endif %}>{% if icons[value] %}{% render 'modules/support/icon', name: icons[value], size: 'sm' %}{% endif %}<span{% if compact %} class="pos-support-sr-only"{% endif %}>{{ label_key | t }}</span></button>
+  {% endfor %}
+</form>

@@ -6,7 +6,8 @@
   The contact is looked up by the confirmed address on every request and is
   never stored on the account, so it follows a merged or edited contact and
   a changed address. A customer without a contact sees an empty portal.
-  Returns { user_id, profile_id, email, name, contact_id }.
+  Returns { user_id, profile_id, email, name, contact_id, account }, account
+  being their portal settings (queries/portal/account).
 {% enddoc %}
 {% liquid
   if context.session.original_user_id != blank or context.session.support_sign_in_locked == 'true'
@@ -28,5 +29,7 @@
   assign customer.user_id = profile.user.id
   assign customer.profile_id = profile.id
   assign customer.name = profile.name | strip
+  function account = 'modules/support/queries/portal/account', profile_id: profile.id
+  assign customer.account = account
   return customer
 %}

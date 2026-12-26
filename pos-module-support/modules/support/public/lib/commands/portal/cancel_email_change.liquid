@@ -1,0 +1,10 @@
+{% doc %}
+  Forgets an address change that was not confirmed; its link stops working.
+  The count of the day stays.
+  @param {object} customer - From queries/portal/customer
+{% enddoc %}
+{% liquid
+  assign values = { "pending_email": null, "pending_digest": null, "pending_expires_at": null }
+  function saved = 'modules/support/commands/portal/save_account', customer: customer, values: values
+  return saved
+%}

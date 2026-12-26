@@ -241,12 +241,80 @@ en:
       copied: you're copied
       empty_title: No requests yet
       empty_text: "Requests sent from %{email} will show up here."
+      search: Search your requests
+      search_placeholder: Search by subject, message or number
+      search_button: Search
+      results_one: "1 request matches “%{q}”"
+      results: "%{count} requests match “%{q}”"
+      clear: Clear search
+      no_results_title: Nothing found
+      no_results_text: "No request matches “%{q}”. Try another word or a request number."
+      column_empty: Nothing here
+      column_more: "And %{count} more. See them all in the list view."
+      pages: Pages
+      newer: Newer
+      older: Older
+      page: "Page %{page} of %{pages}"
+    view:
+      theme: Appearance
+      light: Light
+      dark: Dark
+      device: Follow my device
+      layout: Layout
+      list: List
+      board: Board
+    profile:
+      title: Your profile
+      saved_name: Your name is saved.
+      saved_password: Your password is changed.
+      saved_email: Your email address is changed. Use the new one the next time you sign in.
+      saved_email_sent: Check your new inbox. We've sent it an email about this change.
+      saved_email_cancelled: The change of email address is cancelled.
+      saved_notifications: Your notification settings are saved.
+      name: Name
+      name_help: The support team sees this name on your requests.
+      save_name: Save name
+      email: Email address
+      email_help: You sign in with this address, and it decides which requests you see.
+      email_pending: "Waiting for you to open the link we sent to %{email}. Until then nothing changes."
+      cancel_email: Cancel this change
+      new_email: New email address
+      current_password: Current password
+      change_email: Send confirmation link
+      password: Password
+      new_password: New password
+      confirm_password: Repeat the new password
+      change_password: Change password
+      view: How requests look
+      view_help: You can also switch these on the requests page. We'll remember your choice.
+      notifications: Email notifications
+      replies: Email me when the support team replies to my requests
+      replies_help: If you turn this off, you'll find replies only here. Emails about your account's safety are always sent.
+      save_notifications: Save notifications
+      confirm_title: Change your email address?
+      confirm_text: "Your requests and your sign-in move from %{old} to %{new}."
+      confirm_button: Yes, change it
+      link_title: This link doesn't work
+      errors:
+        name: Enter your first and last name, up to 40 characters each.
+        wrong: The current password isn't right.
+        locked: Too many attempts. Try again in 15 minutes.
+        email: Enter a valid email address.
+        same_email: That's already your email address.
+        wait: We've just sent a link. Wait a minute before asking for another.
+        wait_day: You've asked for five changes today. Try again tomorrow.
+        not_saved: Something went wrong and nothing was changed. Try again.
+        link: It has expired, was used already, or belongs to another account. You can ask for a new one on your profile page.
+        taken: That address has an account of its own by now, so nothing was changed.
+        other_contact: That address is linked to other requests, so we can't move your account by ourselves. Contact the support team and they'll sort it out.
     request:
       back: All requests
       opened: Opened
       from_you: You
       from_customer: Another person on this request
       from_team: Support team
+      attachments: Files
+      attachment_lost: This file couldn't be saved. Please send it again.
     not_found:
       title: We can't find that request
       text: It may belong to another email address, or the link may be wrong.
@@ -261,6 +329,22 @@ en:
       reset_button: Choose a new password
       reset_expiry: The link works for one hour.
       reset_reason: "You're getting this email because you have an account with %{brand}. If you didn't ask for this, ignore it: your password stays the same."
+      password_changed_heading: "Your %{brand} password was changed"
+      password_changed_body: The password of your account was just changed. If it was you, there's nothing to do. If it wasn't, use the button below to choose a new one right away.
+      password_changed_button: Choose a new password
+      password_changed_reason: "You're getting this email because it's about the safety of your account with %{brand}."
+      email_change_heading: Confirm your new email address
+      email_change_body: "Someone signed in to %{brand} asked to use this address for their account. If it was you, use the button below to confirm it. Open the link in the browser you're signed in with."
+      email_change_button: Confirm this address
+      email_change_expiry: The link works for 24 hours.
+      email_change_reason: "You're getting this email because this address was entered as the new one for an account with %{brand}. If it wasn't you, ignore it: nothing changes."
+      email_taken_heading: "This address already has a %{brand} account"
+      email_taken_body: Someone asked to move their account to this address, but it already has an account of its own. If it was you, sign in with this address instead.
+      email_taken_button: Sign in
+      email_taken_reason: "You're getting this email because this address was entered as the new one for an account with %{brand}. If it wasn't you, ignore it: nothing changes."
+      email_changed_heading: "Your %{brand} email address was changed"
+      email_changed_body: "Your account now uses %{email}. If you made this change, there's nothing to do. If you didn't, reply to this email right away so the support team can help."
+      email_changed_reason: "You're getting this email because this was the address of your account with %{brand}."
   no_access:
     portal: "Looking for your own support requests?"
     portal_link: Go to your requests
@@ -701,6 +785,7 @@ en:
     delivery_bounced: Bounced
     delivery_dropped: Dropped
     delivery_failed: Not sent
+    delivery_muted: "Not emailed: this customer reads replies in the portal"
     automatic_email: Automatic email
     bounced_warning: Email to this customer bounced before. Check the address before replying.
   activity:

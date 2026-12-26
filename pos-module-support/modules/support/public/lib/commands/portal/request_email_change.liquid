@@ -1,0 +1,64 @@
+{% doc %}
+  Starts moving an account to another address: nothing changes until the
+  link sent there is confirmed. The answer is the same whether or not the
+  new address already has an account; the email sent there differs.
+  One request a minute, five a day. Returns { valid, error }.
+  @param {object} customer - From queries/portal/customer
+  @param {object} form - { email, current_password }
+  @param {string} [host] - The request's host
+{% enddoc %}
+{% liquid
+  assign result = { "valid": false, "error": null }
+  assign address = form.email | append: '' | strip | downcase
+  assign is_email = address | is_email_valid
+  if address == blank or is_email == false
+    assign result.error = 'modules/support/portal.profile.errors.email'
+    return result
+  endif
+  if address == customer.email
+    assign result.error = 'modules/support/portal.profile.errors.same_email'
+    return result
+  endif
+
+  function account = 'modules/support/queries/portal/account', profile_id: customer.profile_id
+  assign today = 'now' | strftime: '%Y-%m-%d', 'UTC'
+  assign count = 0
+  if account.pending_day == today
+    assign count = account.pending_count | plus: 0
+  endif
+  assign minute_ago = 'now' | add_to_time: -1, 'minutes' | to_time
+  if account.pending_sent_at != blank
+    assign sent_at = account.pending_sent_at | to_time
+    if sent_at > minute_ago
+      assign result.error = 'modules/support/portal.profile.errors.wait'
+      return result
+    endif
+  endif
+  if count >= 5
+    assign result.error = 'modules/support/portal.profile.errors.wait_day'
+    return result
+  endif
+
+  function refused = 'modules/support/commands/portal/check_password', customer: customer, password: form.current_password
+  if refused
+    assign result.error = 'modules/support/portal.profile.errors.' | append: refused
+    return result
+  endif
+
+  assign values = { "pending_digest": null, "pending_expires_at": null }
+  assign values.pending_email = address
+  assign values.pending_sent_at = 'now' | to_time
+  assign values.pending_day = today
+  assign values.pending_count = count | plus: 1
+  function saved = 'modules/support/commands/portal/save_account', customer: customer, values: values
+  unless saved
+    assign result.error = 'modules/support/portal.profile.errors.not_saved'
+    return result
+  endunless
+  assign asker = { "profile_id": null, "email": null }
+  assign asker.profile_id = customer.profile_id
+  assign asker.email = customer.email
+  background _ = 'modules/support/commands/portal/send_email_change', customer: asker, host: host, source_name: 'support_portal_email_change', priority: 'high', max_attempts: 1
+  assign result.valid = true
+  return result
+%}

@@ -1,0 +1,17 @@
+---
+slug: support/attachments/:id
+layout: modules/support/portal
+---
+{% liquid
+  # platformos-check-disable ConvertIncludeToRender, UnreachableCode
+  include 'modules/support/helpers/portal/require_customer'
+  # platformos-check-enable ConvertIncludeToRender, UnreachableCode
+
+  function url = 'modules/support/queries/portal/attachment', customer: context.exports.support_portal.support_customer, id: context.params.id
+  if url == blank
+    response_status 404
+    render 'modules/support/portal/not_found'
+    break
+  endif
+  redirect_to url
+%}

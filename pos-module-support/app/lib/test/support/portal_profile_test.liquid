@@ -1,0 +1,105 @@
+{% doc %}
+  Portal profile: name, password, the change of address and its safeguards,
+  and the switch for emails about replies. Mail goes to this instance's stub.
+  @param {object} contract - The test contract object
+{% enddoc %}
+{% liquid
+  assign host = context.location.host
+  assign stub = 'https://' | append: host | append: '/test/sendgrid-stub'
+  function _ = 'modules/support/commands/settings/set', key: 'email_api_base_url', value: stub
+  function a = 'support_test_helpers/ticket_fixture', label: 'profile'
+  assign old_email = a.contact.emails.first
+  assign suffix = 8 | random_string | downcase
+  assign new_email = 'moved-' | append: suffix | append: '@example.com'
+
+  function _ = 'modules/support/commands/portal/create_account', first_name: 'Pat', last_name: 'Test', email: old_email, host: host
+  function user = 'modules/user/queries/user/find', email: old_email, id: null, with_token: null, expires_in: null
+  function _ = 'modules/support/commands/auth/set_password', user_id: user.id, password: 'Old-password-2026!', password_confirmation: 'Old-password-2026!'
+  function profile = 'modules/user/queries/profiles/find', user_id: user.id, id: null, uuid: null, first_name: null, last_name: null
+  function customer = 'modules/support/queries/portal/customer_for', email: old_email
+  assign customer.user_id = user.id
+  assign customer.profile_id = profile.id
+
+  # name: on the account and on the contact the desk shows
+  assign form = { "first_name": "Patricia", "last_name": "" }
+  function saved = 'modules/support/commands/portal/change_name', customer: customer, form: form
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: saved.valid, expected: false, field_name: 'a missing last name is refused'
+  assign form.last_name = 'Tester'
+  function saved = 'modules/support/commands/portal/change_name', customer: customer, form: form
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: saved.valid, expected: true, field_name: 'the name is saved'
+  assign emails = []
+  assign emails << old_email
+  graphql r = 'modules/support/contacts/search', emails: emails, limit: 1
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: r.records.results.first.name, expected: 'Patricia Tester', field_name: "the contact's name follows"
+
+  # password: only with the current one
+  assign form = { "current_password": "nope", "password": "New-password-2026!", "password_confirmation": "New-password-2026!" }
+  function saved = 'modules/support/commands/portal/change_password', customer: customer, form: form, host: host
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: saved.error, expected: 'modules/support/portal.profile.errors.wrong', field_name: 'a wrong current password is refused'
+  assign form.current_password = 'Old-password-2026!'
+  function saved = 'modules/support/commands/portal/change_password', customer: customer, form: form, host: host
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: saved.valid, expected: true, field_name: 'the password is changed'
+
+  # replies turned off, for this account's present address only
+  assign values = { "replies_muted": true }
+  function _ = 'modules/support/commands/portal/save_account', customer: customer, values: values
+  function muted = 'modules/support/queries/portal/replies_muted', email: old_email
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: muted, expected: true, field_name: 'replies are off for the customer'
+  function muted = 'modules/support/queries/portal/replies_muted', email: 'someone-else@example.com'
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: muted, expected: false, field_name: 'and for nobody else'
+  function muted = 'modules/support/queries/portal/replies_muted', email: ''
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: muted, expected: false, field_name: 'a blank address silences nobody'
+
+  function before = 'modules/support/helpers/settings'
+  assign original_status = before.email_status | default: {}
+  assign enabled_status = original_status | hash_merge: enabled: true
+  function _ = 'modules/support/commands/settings/set', key: 'email_status', value: enabled_status
+  function message = 'support_test_helpers/delivery_case', subject: 'Muted reply', contact: a.contact
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: message.delivery_state, expected: 'muted', field_name: 'a reply is not emailed to them'
+  function _ = 'modules/support/commands/settings/set', key: 'email_status', value: original_status
+
+  # the address: nothing moves until the right account opens the right link
+  assign form = { "current_password": "New-password-2026!" }
+  assign form.email = new_email
+  function asked = 'modules/support/commands/portal/request_email_change', customer: customer, form: form, host: host
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: asked.valid, expected: true, field_name: 'the change is asked for'
+  function again = 'modules/support/commands/portal/request_email_change', customer: customer, form: form, host: host
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: again.error, expected: 'modules/support/portal.profile.errors.wait', field_name: 'not twice in a minute'
+  function token = 'modules/support/commands/portal/send_email_change', customer: customer, host: host
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: token.size, expected: 40, field_name: 'the new address gets a link'
+  function still = 'modules/user/queries/user/load', id: user.id
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: still.email, expected: old_email, field_name: 'the address has not changed yet'
+  function wrong = 'modules/support/commands/portal/confirm_email_change', customer: customer, token: 'wrong', host: host
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: wrong.valid, expected: false, field_name: 'a wrong link is refused'
+  assign stranger = { "user_id": "1", "profile_id": "test-stranger", "email": "stranger@example.com" }
+  function wrong = 'modules/support/commands/portal/confirm_email_change', customer: stranger, token: token, host: host
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: wrong.valid, expected: false, field_name: "another account cannot use the link"
+
+  function _ = 'modules/support/commands/participants/add', ticket_id: 'test-copied-ticket', role: 'cc', email: old_email, contact_id: null, profile_id: null
+  function moved = 'modules/support/commands/portal/confirm_email_change', customer: customer, token: token, host: host
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: moved.valid, expected: true, field_name: 'the link moves the account'
+  function now = 'modules/user/queries/user/load', id: user.id
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: now.email, expected: new_email, field_name: 'the account has the new address'
+  function profile = 'modules/user/queries/profiles/find', user_id: user.id, id: null, uuid: null, first_name: null, last_name: null
+  function contract = 'modules/tests/assertions/presence', contract: contract, object: profile, field_name: 'email_verified_at'
+  function customer = 'modules/support/queries/portal/customer_for', email: new_email
+  function tickets = 'modules/support/queries/portal/tickets', customer: customer, q: null
+  assign numbers = tickets | map: 'number'
+  assign moved_along = false
+  if numbers contains a.ticket.number
+    assign moved_along = true
+  endif
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: moved_along, expected: true, field_name: 'their request moved along'
+  function former = 'modules/support/queries/portal/customer_for', email: old_email
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: former.contact_id, expected: null, field_name: 'the old address opens nothing'
+  graphql copies = 'modules/support/participants/search', ticket_id: 'test-copied-ticket', email: new_email, role: 'cc', limit: 1
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: copies.records.results.size, expected: 1, field_name: 'copies follow'
+  assign customer.user_id = user.id
+  assign customer.profile_id = profile.id
+  function reused = 'modules/support/commands/portal/confirm_email_change', customer: customer, token: token, host: host
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: reused.valid, expected: false, field_name: 'the link works once'
+  function muted = 'modules/support/queries/portal/replies_muted', email: new_email
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: muted, expected: true, field_name: 'the notification setting moved along'
+
+  function _ = 'modules/support/commands/settings/set', key: 'email_api_base_url', value: null
+%}

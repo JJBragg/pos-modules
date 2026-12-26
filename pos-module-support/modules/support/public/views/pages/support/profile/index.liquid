@@ -1,0 +1,19 @@
+---
+slug: support/profile
+layout: modules/support/portal
+---
+{% liquid
+  # platformos-check-disable ConvertIncludeToRender, UnreachableCode
+  include 'modules/support/helpers/portal/require_customer'
+  # platformos-check-enable ConvertIncludeToRender, UnreachableCode
+
+  assign customer = context.exports.support_portal.support_customer
+  function profile = 'modules/user/queries/profiles/find', id: customer.profile_id, user_id: null, uuid: null, first_name: null, last_name: null
+  assign names = { "first_name": null, "last_name": null }
+  assign names.first_name = profile.first_name
+  assign names.last_name = profile.last_name
+  function form = 'modules/support/helpers/text_params', params: context.params, names: 'saved'
+  assign title = 'modules/support/portal.profile.title' | t
+  export title, namespace: 'support_page'
+  render 'modules/support/portal/profile', customer: customer, names: names, saved: form.saved, failed: null, error: null, new_email: null
+%}

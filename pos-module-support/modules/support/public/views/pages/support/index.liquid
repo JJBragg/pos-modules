@@ -8,8 +8,32 @@ layout: modules/support/portal
   # platformos-check-enable ConvertIncludeToRender, UnreachableCode
 
   assign customer = context.exports.support_portal.support_customer
-  function tickets = 'modules/support/queries/portal/tickets', customer: customer
+  function form = 'modules/support/helpers/text_params', params: context.params, names: 'q,page'
+  assign q = form.q | strip | truncate: 100, ''
+  function tickets = 'modules/support/queries/portal/tickets', customer: customer, q: q
+  assign total = tickets.size
+
+  assign columns = null
+  assign page = 1
+  assign pages = 1
+  assign layout = customer.account.layout
+  if layout == 'board'
+    function columns = 'modules/support/queries/portal/board', tickets: tickets
+  else
+    assign pages = total | plus: 24 | divided_by: 25
+    assign wanted = form.page | append: ''
+    assign is_page = wanted | matches: '\A[1-9][0-9]{0,3}\z'
+    if is_page
+      assign page = wanted | plus: 0
+    endif
+    if page > pages
+      assign page = 1
+    endif
+    assign start = page | minus: 1 | times: 25
+    assign tickets = tickets | slice: start, 25
+  endif
+
   assign title = 'modules/support/portal.requests.title' | t
   export title, namespace: 'support_page'
-  render 'modules/support/portal/requests', tickets: tickets, email: customer.email
+  render 'modules/support/portal/requests', tickets: tickets, columns: columns, layout: layout, total: total, page: page, pages: pages, q: q, email: customer.email
 %}

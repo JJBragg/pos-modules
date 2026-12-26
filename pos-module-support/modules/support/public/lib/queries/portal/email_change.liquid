@@ -1,0 +1,28 @@
+{% doc %}
+  The address change an emailed link stands for, or null. The link counts
+  only for the signed-in account that asked for it: otherwise a stranger
+  could ask to move their own account to a customer's address and, once the
+  customer opens the link, read the customer's requests.
+  Returns { new_email }.
+  @param {object} customer - From queries/portal/customer
+  @param {string} token - The token from the address, untrusted
+{% enddoc %}
+{% liquid
+  assign text = token | append: ''
+  if text == blank or customer.profile_id == blank
+    return null
+  endif
+  function account = 'modules/support/queries/portal/account', profile_id: customer.profile_id
+  if account.pending_email == blank or account.pending_digest == blank or account.pending_expires_at == blank
+    return null
+  endif
+  function digest = 'modules/support/helpers/team/token_digest', token: text
+  assign now = 'now' | to_time
+  assign expires_at = account.pending_expires_at | to_time
+  if digest != account.pending_digest or expires_at < now
+    return null
+  endif
+  assign change = { "new_email": null }
+  assign change.new_email = account.pending_email
+  return change
+%}

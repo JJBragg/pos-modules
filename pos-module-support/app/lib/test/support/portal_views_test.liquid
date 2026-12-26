@@ -1,0 +1,128 @@
+{% doc %}
+  Portal stage 2, what a customer can find and open: search, board, files,
+  and the remembered view.
+  @param {object} contract - The test contract object
+{% enddoc %}
+{% liquid
+  function a = 'support_test_helpers/ticket_fixture', label: 'views-a'
+  function b = 'support_test_helpers/ticket_fixture', label: 'views-b'
+  function ann = 'modules/support/queries/portal/customer_for', email: a.contact.emails.first
+  function bob = 'modules/support/queries/portal/customer_for', email: b.contact.emails.first
+
+  assign specs = [{ "on": "a", "by": "customer", "visibility": "public", "kind": "message", "text": "Zebra Crossing broken", "quoted": "Zebra Crossing broken quotedword" }, { "on": "a", "by": "agent", "visibility": "internal", "kind": "note", "text": "secretnote" }, { "on": "a", "by": "system", "visibility": "public", "kind": "message", "text": "systemword" }, { "on": "b", "by": "customer", "visibility": "public", "kind": "message", "text": "bobsword" }]
+  assign rows = []
+  for spec in specs
+    assign row = { "table": "modules/support/message", "properties": {} }
+    assign row.properties.visibility = spec.visibility
+    assign row.properties.kind = spec.kind
+    assign row.properties.author_type = spec.by
+    assign row.properties.body_text = spec.quoted | default: spec.text
+    assign row.properties.body_stripped = spec.text
+    assign row.properties.body_html = spec.text
+    assign row.properties.ticket_id = a.ticket.id
+    if spec.on == 'b'
+      assign row.properties.ticket_id = b.ticket.id
+    endif
+    assign rows << row
+  endfor
+  graphql created = 'modules/support/records/create_many', records: rows
+
+  # search: what the page shows, whatever the case, and nothing else
+  assign number_query = a.ticket.number | append: '' | prepend: '#'
+  assign finds = { "zebra crossing": 1, "FIXTURE TICKET": 1, "quotedword": 0, "secretnote": 0, "systemword": 0, "bobsword": 0, "%": 0 }
+  assign finds[number_query] = 1
+  # platformos-check-disable NestedGraphQLQuery
+  for pair in finds
+    function found = 'modules/support/queries/portal/tickets', customer: ann, q: pair[0]
+    assign field = 'search: ' | append: pair[0]
+    function contract = 'modules/tests/assertions/equal', contract: contract, given: found.size, expected: pair[1], field_name: field
+  endfor
+  # platformos-check-enable NestedGraphQLQuery
+
+  # the board: the ticket once, in the column of its customer label, no spam column
+  function tickets = 'modules/support/queries/portal/tickets', customer: ann, q: null
+  function columns = 'modules/support/queries/portal/board', tickets: tickets
+  assign on_board = 0
+  for column in columns
+    assign on_board = on_board | plus: column.total
+    if column.total > 0
+      function contract = 'modules/tests/assertions/equal', contract: contract, given: column.label, expected: tickets.first.status_label, field_name: 'the column is the status'
+    endif
+  endfor
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: on_board, expected: 1, field_name: 'the board holds the ticket once'
+  assign labels = columns | map: 'label'
+  assign unique_labels = labels | uniq
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: unique_labels.size, expected: labels.size, field_name: 'one column per label'
+
+  # files: on a public message, on a note, and on someone else's message
+  assign files = []
+  # platformos-check-disable NestedGraphQLQuery
+  for record in created.records
+    assign file = { "filename": "f.txt", "content_type": "text/plain", "content_base64": "aGVsbG8=" }
+    assign ticket_id = a.ticket.id
+    if forloop.last
+      assign ticket_id = b.ticket.id
+    endif
+    unless forloop.index0 == 2
+      function stored = 'modules/support/commands/attachments/store', ticket_id: ticket_id, message_id: record.id, file: file
+      assign files << stored.id
+    endunless
+  endfor
+  # platformos-check-enable NestedGraphQLQuery
+  function own = 'modules/support/queries/portal/attachment', customer: ann, id: files[0]
+  assign opened = false
+  if own contains 'https://'
+    assign opened = true
+  endif
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: opened, expected: true, field_name: 'a file on their message opens'
+  function none = 'modules/support/queries/portal/attachment', customer: ann, id: files[1]
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: none, expected: null, field_name: 'a file on an internal note does not'
+  function none = 'modules/support/queries/portal/attachment', customer: ann, id: files[2]
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: none, expected: null, field_name: "nor a file of another customer"
+  function none = 'modules/support/queries/portal/attachment', customer: bob, id: files[0]
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: none, expected: null, field_name: "nor theirs for another customer"
+  assign bad_ids = '0,abc,1 or 1,,-5' | split: ','
+  # platformos-check-disable NestedGraphQLQuery
+  for bad in bad_ids
+    function none = 'modules/support/queries/portal/attachment', customer: ann, id: bad
+    assign field = 'file id refused: ' | append: bad
+    function contract = 'modules/tests/assertions/equal', contract: contract, given: none, expected: null, field_name: field
+  endfor
+  # platformos-check-enable NestedGraphQLQuery
+  function page = 'modules/support/queries/portal/ticket', customer: ann, number: a.ticket.number
+  assign shown = page.messages.first.attachments
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: shown.size, expected: 1, field_name: 'the page lists the file'
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: shown.first.stored, expected: true, field_name: 'as one that opens'
+  assign keys = shown.first | hash_keys | sort | join: ','
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: keys, expected: 'filename,id,size,stored', field_name: 'fields of a file'
+
+  # a merge brings Bob's message: neither its words nor its file reach Ann
+  function _ = 'modules/support/commands/tickets/merge', source: b.ticket, target: a.ticket, actor: a.manager_actor
+  function found = 'modules/support/queries/portal/tickets', customer: ann, q: 'bobsword'
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: found.size, expected: 0, field_name: "a merged message of someone else is not searched"
+  function none = 'modules/support/queries/portal/attachment', customer: ann, id: files[2]
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: none, expected: null, field_name: "nor is its file opened"
+
+  # the remembered view
+  assign person = { "email": "views@example.com" }
+  assign person.profile_id = 10 | random_string | prepend: 'test-view-'
+  function account = 'modules/support/queries/portal/account', profile_id: person.profile_id
+  assign before = account.theme | append: ',' | append: account.layout | append: ',' | append: account.replies_muted
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: before, expected: 'device,list,false', field_name: 'defaults'
+  function _ = 'modules/support/commands/portal/set_view', customer: person, change: 'theme', value: 'dark'
+  function _ = 'modules/support/commands/portal/set_view', customer: person, change: 'layout', value: 'board'
+  function refused = 'modules/support/commands/portal/set_view', customer: person, change: 'replies_muted', value: 'true'
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: refused, expected: false, field_name: 'only view settings change here'
+  function refused = 'modules/support/commands/portal/set_view', customer: person, change: 'theme', value: 'pink'
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: refused, expected: false, field_name: 'and only to known values'
+  function account = 'modules/support/queries/portal/account', profile_id: person.profile_id
+  assign after = account.theme | append: ',' | append: account.layout
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: after, expected: 'dark,board', field_name: 'remembered'
+
+  assign backs = { "/support": "/support", "/support/requests/12": "/support/requests/12", "/support/profile/email/abc": "/support/profile", "/support/sign-in": "/support", "//evil.example": "/support", "/support-desk": "/support" }
+  for pair in backs
+    function path = 'modules/support/helpers/portal/view_back', path: pair[0]
+    assign field = 'back to ' | append: pair[0]
+    function contract = 'modules/tests/assertions/equal', contract: contract, given: path, expected: pair[1], field_name: field
+  endfor
+%}

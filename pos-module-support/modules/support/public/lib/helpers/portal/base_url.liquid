@@ -1,0 +1,12 @@
+{% doc %}
+  The address links in portal emails start with.
+  @param {string} [host] - The request's host, used when the desk has no address yet
+{% enddoc %}
+{% liquid
+  function settings = 'modules/support/helpers/settings'
+  assign base_url = settings.base_url
+  if base_url == blank
+    assign base_url = 'https://' | append: host
+  endif
+  return base_url
+%}

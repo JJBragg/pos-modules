@@ -1,0 +1,27 @@
+name: portal_account
+properties:
+  - name: profile_id
+    type: string
+  # the account's confirmed address when the row was last saved, so that
+  # sending a reply finds the row by the recipient (queries/portal/replies_muted)
+  - name: email
+    type: string
+  - name: theme
+    type: string
+  - name: layout
+    type: string
+  - name: replies_muted
+    type: boolean
+  # an address change waiting for its emailed link; only the token's digest is stored
+  - name: pending_email
+    type: string
+  - name: pending_digest
+    type: string
+  - name: pending_expires_at
+    type: datetime
+  - name: pending_sent_at
+    type: datetime
+  - name: pending_day
+    type: string
+  - name: pending_count
+    type: integer

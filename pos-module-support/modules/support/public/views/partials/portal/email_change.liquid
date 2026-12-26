@@ -1,0 +1,21 @@
+{% doc %}
+  Confirms a change of address from its emailed link, or says why it can't.
+  @param {string} [token] - The token, when the link is usable
+  @param {string} [old_email] - The account's address now
+  @param {string} [new_email] - The address it moves to
+  @param {string} [error] - Translation key, when it is not
+{% enddoc %}
+<section class="pos-support-gate" aria-labelledby="pos-support-portal-title">
+  {% if error == blank %}
+    <h1 id="pos-support-portal-title" class="pos-support-title">{{ 'modules/support/portal.profile.confirm_title' | t }}</h1>
+    <p class="pos-support-portal-address">{{ 'modules/support/portal.profile.confirm_text' | t: old: old_email, new: new_email | raw_escape_string }}</p>
+    <form action="/support/profile/email/{{ token | raw_escape_string }}" method="post" class="pos-form">
+      <input type="hidden" name="authenticity_token" value="{{ context.authenticity_token }}">
+      <button type="submit" class="pos-button pos-button-primary">{{ 'modules/support/portal.profile.confirm_button' | t }}</button>
+    </form>
+  {% else %}
+    <h1 id="pos-support-portal-title" class="pos-support-title">{{ 'modules/support/portal.profile.link_title' | t }}</h1>
+    <p>{{ error | t }}</p>
+  {% endif %}
+  <p><a href="/support/profile">{{ 'modules/support/portal.profile.title' | t }}</a></p>
+</section>

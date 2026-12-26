@@ -1,0 +1,18 @@
+# Files of messages the customer may read (queries/portal/messages picks the ids).
+query ($message_ids: [String!]!, $limit: Int = 500) {
+  records(
+    per_page: $limit
+    filter: { table: { value: "modules/support/attachment" }, properties: [{ name: "message_id", value_in: $message_ids }] }
+    sort: [{ created_at: { order: ASC } }]
+  ) {
+    results {
+      id
+      message_id: property(name: "message_id")
+      filename: property(name: "filename")
+      size: property_int(name: "size")
+      file: property_upload(name: "file", expires_in: 60) {
+        url
+      }
+    }
+  }
+}

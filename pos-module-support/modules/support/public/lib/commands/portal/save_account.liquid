@@ -1,0 +1,24 @@
+{% doc %}
+  Stores portal settings of one account, creating its row the first time.
+  @param {object} customer - From queries/portal/customer
+  @param {object} values - Properties of schema/portal_account to change
+{% enddoc %}
+{% liquid
+  if customer.profile_id == blank or customer.email == blank
+    return false
+  endif
+  assign values.email = customer.email
+  function account = 'modules/support/queries/portal/account', profile_id: customer.profile_id
+  if account.id == blank
+    assign values.profile_id = customer.profile_id
+    function props = 'modules/support/helpers/props', values: values
+    graphql r = 'modules/support/records/create_one', table: 'modules/support/portal_account', properties: props
+  else
+    function props = 'modules/support/helpers/props', values: values
+    graphql r = 'modules/support/records/update', id: account.id, properties: props
+  endif
+  if r.record.id == blank
+    return false
+  endif
+  return true
+%}

@@ -1,0 +1,97 @@
+{% doc %}
+  Moves the account to the address whose link was opened, and with it the
+  customer's requests: their contact gets the new address in place of the
+  old one, and tickets the old one is copied on follow. When the new address
+  already belongs to another contact, both were proved to be one person's, so
+  that contact is merged in; not when either has further addresses, because
+  whoever holds those would gain requests that nobody proved are theirs.
+  The old address is told. Returns { valid, error, email }.
+  @param {object} customer - From queries/portal/customer
+  @param {string} token - The token from the address, untrusted
+  @param {string} [host] - The request's host
+{% enddoc %}
+{% liquid
+  assign result = { "valid": false, "error": "modules/support/portal.profile.errors.link", "email": null }
+  function change = 'modules/support/queries/portal/email_change', customer: customer, token: token
+  if change == blank or customer.user_id == blank
+    return result
+  endif
+  assign old_email = customer.email
+  assign new_email = change.new_email
+
+  function taken = 'modules/user/queries/user/find', email: new_email, id: null, with_token: null, expires_in: null
+  if taken.id != blank
+    assign result.error = 'modules/support/portal.profile.errors.taken'
+    return result
+  endif
+
+  assign emails = []
+  assign emails << old_email
+  graphql mine = 'modules/support/contacts/search', emails: emails, limit: 1
+  assign contact = mine.records.results.first
+  assign emails = []
+  assign emails << new_email
+  graphql theirs = 'modules/support/contacts/search', emails: emails, limit: 1
+  assign other = theirs.records.results.first
+  assign merge = false
+  if contact.id != blank and other.id != blank and contact.id != other.id
+    if contact.emails.size > 1 or other.emails.size > 1
+      assign result.error = 'modules/support/portal.profile.errors.other_contact'
+      return result
+    endif
+    assign merge = true
+  endif
+
+  graphql moved = 'modules/user/user/email_update', id: customer.user_id, email: new_email
+  if moved.errors or moved.user.id == blank
+    log moved.errors, type: 'ERROR modules/support/commands/portal/confirm_email_change'
+    assign result.error = 'modules/support/portal.profile.errors.not_saved'
+    return result
+  endif
+
+  # the link proved the new address: the same steps as pos-module-user's own
+  # change of address, followed by its confirmation
+  assign values = { "email": null }
+  assign values.email = new_email
+  function props = 'modules/support/helpers/props', values: values
+  graphql _ = 'modules/support/records/update', id: customer.profile_id, properties: props
+  graphql _ = 'modules/user/profiles/clear_email_verified', id: customer.profile_id
+  assign user = { "id": null, "email": null }
+  assign user.id = customer.user_id
+  assign user.email = new_email
+  function profile = 'modules/user/queries/profiles/find', id: customer.profile_id, user_id: null, uuid: null, first_name: null, last_name: null
+  function _ = 'modules/user/commands/email_verifications/confirm', user: user, profile: profile
+  assign payload = { "actor_id": null, "object": null, "actor": null, "target": null, "object_id": null, "target_id": null }
+  assign payload.actor_id = customer.user_id
+  assign payload.object = user
+  assign payload.actor = user
+  function _ = 'modules/core/commands/events/publish', type: 'email_updated', object: payload, delay: null, max_attempts: null
+
+  if merge
+    function _ = 'modules/support/commands/contacts/merge', source: other, target: contact
+  endif
+  if contact.id != blank
+    assign kept = []
+    assign kept << new_email
+    for address in contact.emails
+      if address != old_email and address != new_email
+        assign kept << address
+      endif
+    endfor
+    assign values = { "emails": null, "bounced": false }
+    assign values.emails = kept
+    function props = 'modules/support/helpers/props', values: values
+    graphql _ = 'modules/support/records/update', id: contact.id, properties: props
+  endif
+  if old_email != blank
+    graphql _ = 'modules/support/portal/move_copies', old_email: old_email, new_email: new_email
+  endif
+
+  assign customer.email = new_email
+  function _ = 'modules/support/commands/portal/cancel_email_change', customer: customer
+  background _ = 'modules/support/commands/portal/send_notice', kind: 'email_changed', email: old_email, host: host, path: null, new_email: new_email, source_name: 'support_portal_notice', priority: 'high', max_attempts: 1
+  assign result.valid = true
+  assign result.error = null
+  assign result.email = new_email
+  return result
+%}

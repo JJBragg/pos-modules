@@ -4,6 +4,7 @@
   cannot decide is a no.
   @param {object} customer - From queries/portal/customer
   @param {object} ticket - From graphql/portal/tickets_*
+  @param {string[]} [copied_ids] - Tickets the customer is copied on, when a list already read them; else it is looked up
 {% enddoc %}
 {% liquid
   if customer.email == blank or ticket.id == blank
@@ -20,6 +21,12 @@
   endif
   if customer.contact_id != blank and ticket.requester_id == customer.contact_id
     return true
+  endif
+  if copied_ids != null
+    if copied_ids contains ticket.id
+      return true
+    endif
+    return false
   endif
   function copied = 'modules/support/queries/portal/copied_on', customer: customer, ticket_id: ticket.id
   return copied

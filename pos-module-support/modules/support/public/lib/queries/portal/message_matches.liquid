@@ -1,0 +1,46 @@
+{% doc %}
+  Which of the customer's tickets have a message with the searched text.
+  Only text the ticket's page shows counts: a match in a quoted history or
+  in a message that came from someone else's ticket would tell the customer
+  about words they cannot see.
+  Returns an array of ticket ids.
+  @param {string[]} ticket_ids - Tickets the customer may read
+  @param {string[]} readable_ids - The same plus merged-away tickets they may read
+  @param {string} q - Searched text, lower case
+{% enddoc %}
+{% liquid
+  assign matches = []
+  # a blank GraphQL filter is ignored and would match every ticket's messages
+  if ticket_ids.size == 0 or q == blank
+    return matches
+  endif
+  # platformos-check-disable NestedGraphQLQuery
+  for page in (1..5)
+    graphql r = 'modules/support/portal/message_matches', ticket_ids: ticket_ids, q: q, page: page
+    for message in r.records.results
+      assign shown = message.body_text
+      case message.author_type
+        when 'agent'
+        when 'customer'
+          assign shown = message.body_stripped | default: message.body_text
+        else
+          continue
+      endcase
+      if message.moved_from_ticket_id != blank
+        unless readable_ids contains message.moved_from_ticket_id
+          continue
+        endunless
+      endif
+      assign shown = shown | downcase
+      if shown contains q
+        assign matches << message.ticket_id
+      endif
+    endfor
+    if page >= r.records.total_pages
+      break
+    endif
+  endfor
+  # platformos-check-enable NestedGraphQLQuery
+  assign matches = matches | uniq
+  return matches
+%}

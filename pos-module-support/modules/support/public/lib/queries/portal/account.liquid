@@ -1,0 +1,23 @@
+{% doc %}
+  A customer's own portal settings, with the defaults filled in. The row is
+  created the first time they change one.
+  @param {string} profile_id - The account's profile
+{% enddoc %}
+{% liquid
+  assign account = { "id": null, "theme": "device", "layout": "list", "replies_muted": false, "pending_email": null, "pending_digest": null, "pending_expires_at": null, "pending_sent_at": null, "pending_day": null, "pending_count": 0 }
+  if profile_id == blank
+    return account
+  endif
+  graphql r = 'modules/support/records/find_by', table: 'modules/support/portal_account', name: 'profile_id', value: profile_id
+  assign row = r.records.results.first
+  if row == blank
+    return account
+  endif
+  for pair in row.properties
+    if pair[1] != blank
+      assign account[pair[0]] = pair[1]
+    endif
+  endfor
+  assign account.id = row.id
+  return account
+%}

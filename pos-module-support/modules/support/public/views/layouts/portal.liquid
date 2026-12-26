@@ -31,10 +31,26 @@
   elsif brand.theme_mode == 'light'
     assign color_scheme = 'light'
   endif
+  # a customer's own choice wins over the desk's
+  assign theme_class = brand.theme_class
+  case customer.account.theme
+    when 'dark'
+      assign color_scheme = 'dark'
+      assign theme_class = 'pos-theme-dark pos-theme-darkEnabled'
+    when 'light'
+      assign color_scheme = 'light'
+      assign theme_class = ''
+    when 'device'
+      assign color_scheme = 'light dark'
+      assign theme_class = 'pos-theme-darkEnabled'
+  endcase
+  # the light and dark buttons come back to the page they were pressed on
+  function back = 'modules/support/helpers/portal/view_back', path: context.location.pathname
+  function searched = 'modules/support/helpers/text_params', params: context.params, names: 'q'
   assign favicon = brand.favicon_url | default: brand.icon_url
 %}
 <!DOCTYPE html>
-<html class="pos-app {{ brand.theme_class | raw_escape_string }}" lang="{{ context.language | default: 'en' | raw_escape_string }}">
+<html class="pos-app {{ theme_class | raw_escape_string }}" lang="{{ context.language | default: 'en' | raw_escape_string }}">
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -52,13 +68,16 @@
     {% if customer %}
       <header class="pos-support-portal-bar">
         <a class="pos-support-portal-name" href="/support">{% if brand.icon_url != blank %}<img src="{{ brand.icon_url | raw_escape_string }}" alt="" width="28" height="28">{% endif %}{{ brand.app_name | raw_escape_string }}</a>
-        <form action="/sessions" method="post">
-          <input type="hidden" name="authenticity_token" value="{{ context.authenticity_token }}">
-          <input type="hidden" name="_method" value="delete">
-          <input type="hidden" name="redirect_to" value="/support/sign-in">
-          <span class="pos-support-portal-meta">{{ customer.email | raw_escape_string }}</span>
-          <button type="submit" class="pos-button pos-button-small">{{ 'modules/support/shell.sign_out' | t }}</button>
-        </form>
+        <div class="pos-support-portal-actions">
+          {% render 'modules/support/portal/view_switch', change: 'theme', options: 'light,dark', current: customer.account.theme, back: back, q: searched.q, compact: true %}
+          <a class="pos-button pos-button-small" href="/support/profile">{% render 'modules/support/icon', name: 'circle-user', size: 'sm' %}{{ 'modules/support/portal.profile.title' | t }}</a>
+          <form action="/sessions" method="post">
+            <input type="hidden" name="authenticity_token" value="{{ context.authenticity_token }}">
+            <input type="hidden" name="_method" value="delete">
+            <input type="hidden" name="redirect_to" value="/support/sign-in">
+            <button type="submit" class="pos-button pos-button-small">{{ 'modules/support/shell.sign_out' | t }}</button>
+          </form>
+        </div>
       </header>
       <main id="pos-support-content" class="pos-support-portal" tabindex="-1">
         {{ content_for_layout }}

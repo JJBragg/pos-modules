@@ -1,0 +1,32 @@
+{% doc %}
+  Changes the customer's name on the account and on their contact, which is
+  what the support team sees. Returns { valid, error }.
+  @param {object} customer - From queries/portal/customer
+  @param {object} form - { first_name, last_name }
+{% enddoc %}
+{% liquid
+  assign result = { "valid": false, "error": "modules/support/portal.profile.errors.name" }
+  assign names = { "first_name": null, "last_name": null }
+  assign names.first_name = form.first_name | strip
+  assign names.last_name = form.last_name | strip
+  if names.first_name == blank or names.last_name == blank or customer.profile_id == blank
+    return result
+  endif
+  function profile = 'modules/user/queries/profiles/find', id: customer.profile_id, user_id: null, uuid: null, first_name: null, last_name: null
+  if profile.id == blank
+    return result
+  endif
+  function saved = 'modules/user/commands/profiles/update', object: names, profile: profile
+  unless saved.valid
+    return result
+  endunless
+  if customer.contact_id != blank
+    assign values = { "name": null }
+    assign values.name = names.first_name | append: ' ' | append: names.last_name
+    function props = 'modules/support/helpers/props', values: values
+    graphql _ = 'modules/support/records/update', id: customer.contact_id, properties: props
+  endif
+  assign result.valid = true
+  assign result.error = null
+  return result
+%}

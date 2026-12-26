@@ -1,0 +1,13 @@
+{% doc %}
+  A status as customers see it: its customer label, or the default one of
+  its category.
+  @param {object} [status] - From queries/statuses/all
+{% enddoc %}
+{% liquid
+  assign label = status.customer_label
+  if label == blank
+    assign label_key = 'modules/support/portal.status.' | append: status.category
+    assign label = label_key | t
+  endif
+  return label
+%}

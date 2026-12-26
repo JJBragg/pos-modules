@@ -1,0 +1,30 @@
+{% doc %}
+  Background part of commands/portal/request_email_change: emails the link
+  to the new address, or, when that address already has an account, a note
+  saying so. Returns the token it sent (for tests), or null.
+  @param {object} customer - { profile_id, email }
+  @param {string} [host] - The request's host
+{% enddoc %}
+{% liquid
+  function account = 'modules/support/queries/portal/account', profile_id: customer.profile_id
+  if account.pending_email == blank
+    return null
+  endif
+  function taken = 'modules/user/queries/user/find', email: account.pending_email, id: null, with_token: null, expires_in: null
+  if taken.id != blank
+    function _ = 'modules/support/commands/portal/send_notice', kind: 'email_taken', email: account.pending_email, host: host, path: '/support/sign-in', new_email: null
+    return null
+  endif
+  assign token = 40 | random_string
+  function digest = 'modules/support/helpers/team/token_digest', token: token
+  assign values = { "pending_digest": null }
+  assign values.pending_digest = digest
+  assign values.pending_expires_at = 'now' | add_to_time: 24, 'hours' | to_time
+  function saved = 'modules/support/commands/portal/save_account', customer: customer, values: values
+  unless saved
+    return null
+  endunless
+  assign path = '/support/profile/email/' | append: token
+  function _ = 'modules/support/commands/portal/send_notice', kind: 'email_change', email: account.pending_email, host: host, path: path, new_email: null
+  return token
+%}

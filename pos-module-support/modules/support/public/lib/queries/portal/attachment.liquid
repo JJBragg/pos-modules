@@ -1,0 +1,42 @@
+{% doc %}
+  The short-lived link of a file, or null when it does not exist or hangs on
+  a message the customer may not read (the page answers 404 to both). The
+  message decides, not the ticket id stored on the file: a merge moves
+  messages, and files on internal notes must stay inside.
+  @param {object} customer - From queries/portal/customer
+  @param {string} id - The id from the address, untrusted
+{% enddoc %}
+{% liquid
+  assign text = id | append: ''
+  assign is_id = text | matches: '\A[1-9][0-9]{0,17}\z'
+  if is_id == false or customer.email == blank
+    return null
+  endif
+  graphql r = 'modules/support/portal/attachment', id: text
+  assign attachment = r.records.results.first
+  if attachment == blank or attachment.message_id == blank or attachment.file.url == blank
+    return null
+  endif
+
+  graphql m = 'modules/support/portal/message', id: attachment.message_id
+  assign message = m.records.results.first
+  if message == blank or message.visibility != 'public' or message.ticket_id == blank
+    return null
+  endif
+  assign shown_authors = ["agent", "customer"]
+  unless shown_authors contains message.author_type
+    return null
+  endunless
+
+  assign ids = []
+  assign ids << message.ticket_id
+  graphql t = 'modules/support/portal/tickets_by_ids', ids: ids, limit: 1
+  function allowed = 'modules/support/queries/portal/may_read', customer: customer, ticket: t.records.results.first
+  if allowed
+    function allowed = 'modules/support/queries/portal/may_read_origin', customer: customer, ticket_id: message.moved_from_ticket_id
+  endif
+  unless allowed
+    return null
+  endunless
+  return attachment.file.url
+%}

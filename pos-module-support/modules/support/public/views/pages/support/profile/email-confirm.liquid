@@ -1,0 +1,30 @@
+---
+slug: support/profile/email/:token
+method: post
+layout: modules/support/portal
+---
+{% liquid
+  # platformos-check-disable ConvertIncludeToRender, UnreachableCode
+  include 'modules/support/helpers/portal/require_customer'
+  # platformos-check-enable ConvertIncludeToRender, UnreachableCode
+
+  unless context.csrf_request_valid
+    redirect_to '/support/profile'
+    break
+  endunless
+  assign customer = context.exports.support_portal.support_customer
+  function result = 'modules/support/commands/portal/confirm_email_change', customer: customer, token: context.params.token, host: context.location.host
+  unless result.valid
+    response_status 422
+    render 'modules/support/portal/email_change', token: null, old_email: null, new_email: null, error: result.error
+    break
+  endunless
+  # this session proved both addresses, so it stays open; any other session
+  # of the account has to sign in again
+  assign user = { "id": null, "email": null }
+  assign user.id = customer.user_id
+  assign user.email = result.email
+  function mark = 'modules/support/helpers/portal/session_mark', user: user
+  session support_portal_mark = mark
+  redirect_to '/support/profile?saved=email'
+%}

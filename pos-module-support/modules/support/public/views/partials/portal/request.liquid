@@ -5,10 +5,10 @@
 {% enddoc %}
 {%- capture nl %}
 {% endcapture -%}
-<p><a href="/support">{{ 'modules/support/portal.request.back' | t }}</a></p>
+<p class="pos-support-portal-back"><a href="/support">{% render 'modules/support/icon', name: 'arrow-left', size: 'sm' %}{{ 'modules/support/portal.request.back' | t }}</a></p>
 <header class="pos-support-portal-heading">
   <h1 class="pos-support-title">{{ ticket.subject | raw_escape_string }}</h1>
-  <p class="pos-support-portal-meta">#{{ ticket.number }} · {{ 'modules/support/portal.request.opened' | t }} {% render 'modules/support/time', time: ticket.created_at, style: 'date' %} {% render 'modules/support/portal/status', label: ticket.status_label, category: ticket.status_category %}</p>
+  <p class="pos-support-portal-meta pos-support-portal-facts">{% render 'modules/support/portal/status', label: ticket.status_label, category: ticket.status_category %}<span>#{{ ticket.number }} · {{ 'modules/support/portal.request.opened' | t }} {% render 'modules/support/time', time: ticket.created_at, style: 'date' %}</span></p>
 </header>
 {% for message in messages %}
   {% liquid
@@ -21,6 +21,18 @@
       <div class="pos-support-message-body">{{ message.body_html | sanitize }}</div>
     {% else %}
       <div class="pos-support-message-body">{% for line in lines %}{{ line | raw_escape_string }}{% unless forloop.last %}<br>{% endunless %}{% endfor %}</div>
+    {% endif %}
+    {% if message.attachments.size > 0 %}
+      <ul class="pos-support-attachments" aria-label="{{ 'modules/support/portal.request.attachments' | t }}">
+        {% for attachment in message.attachments %}
+          {% function size_label = 'modules/support/helpers/filesize', bytes: attachment.size %}
+          {% if attachment.stored %}
+            <li><a href="/support/attachments/{{ attachment.id }}" target="_blank" rel="noopener">{% render 'modules/support/icon', name: 'paperclip', size: 'sm' %}{{ attachment.filename | raw_escape_string }} <span class="pos-support-muted">{{ size_label | raw_escape_string }}</span></a></li>
+          {% else %}
+            <li class="pos-support-attachment-lost">{% render 'modules/support/icon', name: 'triangle-alert', size: 'sm' %}{{ attachment.filename | raw_escape_string }} <span>{% if message.from == 'you' %}{{ 'modules/support/portal.request.attachment_lost' | t }}{% endif %}</span></li>
+          {% endif %}
+        {% endfor %}
+      </ul>
     {% endif %}
   </article>
 {% endfor %}
