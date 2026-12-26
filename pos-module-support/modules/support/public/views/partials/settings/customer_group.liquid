@@ -18,7 +18,7 @@
     <h2 class="pos-heading-3">{{ 'modules/support/customer_groups.people' | t }} <span class="pos-supplementary">{{ group.total | raw_escape_string }}</span></h2>
     {% if group.people.size > 0 %}
       <div class="pos-support-table-wrap">
-        <table class="pos-table pos-support-table">
+        <table class="pos-table pos-support-table pos-support-people-table">
           <thead><tr><th scope="col">{{ 'modules/support/settings.name' | t }}</th><th scope="col">{{ 'modules/support/customer_groups.email' | t }}</th><th scope="col"><span class="pos-support-sr-only">{{ 'modules/support/customer_groups.remove' | t }}</span></th></tr></thead>
           <tbody>
             {% for person in group.people %}
@@ -58,7 +58,7 @@
       <h2 class="pos-heading-3">{{ 'modules/support/customer_groups.suggestions' | t }}</h2>
       <p class="pos-supplementary">{{ 'modules/support/customer_groups.suggestions_help' | t }}</p>
       <div class="pos-support-table-wrap">
-        <table class="pos-table pos-support-table">
+        <table class="pos-table pos-support-table pos-support-people-table">
           <thead><tr><th scope="col">{{ 'modules/support/settings.name' | t }}</th><th scope="col">{{ 'modules/support/customer_groups.email' | t }}</th><th scope="col"><span class="pos-support-sr-only">{{ 'modules/support/customer_groups.add_button' | t }}</span></th></tr></thead>
           <tbody>
             {% for person in suggestions %}

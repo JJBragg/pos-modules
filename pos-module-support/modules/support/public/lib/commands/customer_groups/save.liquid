@@ -12,14 +12,16 @@
     assign result.error = 'modules/support/customer_groups.errors.name'
     return result
   endif
-  graphql same = 'modules/support/customer_groups/search', name: title, limit: 1
+  assign name_key = title | downcase
+  graphql same = 'modules/support/customer_groups/search', name_key: name_key, limit: 1
   assign other = same.records.results.first
   if other and other.id != id
     assign result.error = 'modules/support/customer_groups.errors.taken'
     return result
   endif
-  assign values = { "name": null }
+  assign values = { "name": null, "name_key": null }
   assign values.name = title
+  assign values.name_key = name_key
   function props = 'modules/support/helpers/props', values: values
   assign event_type = 'customer_group_created'
   if id != blank

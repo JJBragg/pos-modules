@@ -39,6 +39,29 @@
   else
     assign messages = r.messages.results | reverse
   endif
+  # customers other than the requester (coworkers, people copied) by name
+  assign author_ids = []
+  for message in messages
+    if message.author_type == 'customer' and message.author_id != blank and message.author_id != ticket.requester_id
+      assign author_ids << message.author_id
+    endif
+  endfor
+  assign author_ids = author_ids | uniq
+  if author_ids.size > 0
+    graphql people = 'modules/support/contacts/search', ids: author_ids, limit: 100
+    assign names = {}
+    for person in people.records.results
+      assign names[person.id] = person.name
+    endfor
+    assign named = []
+    for message in messages
+      if message.author_type == 'customer' and names[message.author_id] != blank
+        assign message.author_name = names[message.author_id]
+      endif
+      assign named << message
+    endfor
+    assign messages = named
+  endif
   assign data.messages = messages
   assign data.earlier_messages = r.messages.total_entries | minus: messages.size | at_least: 0
 

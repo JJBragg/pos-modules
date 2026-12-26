@@ -23,7 +23,7 @@
   elsif message.author_type == 'system'
     assign author = 'modules/support/ticket.automatic_email' | t
   elsif message.author_type == 'customer'
-    assign author = message.from_email | default: requester.name
+    assign author = message.author_name | default: message.from_email | default: requester.name
     assign author_email = message.from_email
     if message.author_id == requester.id
       assign author = requester.name | default: message.from_email

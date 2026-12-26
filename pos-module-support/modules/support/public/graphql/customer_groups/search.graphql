@@ -1,8 +1,8 @@
-query ($id: ID, $name: String, $limit: Int = 50, $page: Int = 1) {
+query ($id: ID, $name_key: String, $limit: Int = 50, $page: Int = 1) {
   records(
     page: $page
     per_page: $limit
-    filter: { id: { value: $id }, table: { value: "modules/support/customer_group" }, properties: [{ name: "name", value: $name }] }
+    filter: { id: { value: $id }, table: { value: "modules/support/customer_group" }, properties: [{ name: "name_key", value: $name_key }] }
     sort: [{ created_at: { order: DESC } }]
   ) {
     total_entries

@@ -17,6 +17,7 @@ query ($id: ID!, $group_id: String!, $limit: Int = 200) {
       id
       name: property(name: "name")
       emails: property_array(name: "emails")
+      customer_group_id: property(name: "customer_group_id")
       organization_id: property(name: "organization_id")
       blocked: property_boolean(name: "blocked")
     }

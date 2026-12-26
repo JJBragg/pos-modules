@@ -61,6 +61,18 @@ if [ -n "$DESK_READS" ]; then
   echo "ci-static: the customer portal reads through the desk's queries (use queries/portal):"; echo "$DESK_READS"; FAIL=1
 fi
 
+# 3c. `matches` answers null for a blank value, so a check written
+#     `x == false` lets a blank id through, and a blank GraphQL filter then
+#     matches every record.
+BLANK_PASS=$(for f in $PORTAL_FILES $(find "$ROOT" -path '*/customer_groups/*.liquid'); do
+  for v in $(grep -oE "assign [a-z_]+ = .*\| matches:" "$f" | awk '{print $2}'); do
+    grep -nHE "\b$v == false" "$f" || true
+  done
+done)
+if [ -n "$BLANK_PASS" ]; then
+  echo "ci-static: a blank value passes this check (write != true):"; echo "$BLANK_PASS"; FAIL=1
+fi
+
 # 4. Hex colours only in --pos-support-* token definitions (08 §2, WL-1).
 CSS="$ROOT/assets/style/pos-support.css"
 if [ -f "$CSS" ]; then

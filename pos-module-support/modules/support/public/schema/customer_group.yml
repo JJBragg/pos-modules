@@ -2,3 +2,6 @@ name: customer_group
 properties:
   - name: name
     type: string
+  # lower case, so that names differ by more than capitals
+  - name: name_key
+    type: string

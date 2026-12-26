@@ -2793,6 +2793,16 @@
     vertical-align: middle;
   }
 
+  /* long addresses wrap, so the button of the row stays in view on a phone */
+  .pos-support-people-table td {
+    overflow-wrap: anywhere;
+  }
+
+  .pos-support-people-table td .pos-button {
+    white-space: nowrap;
+    overflow-wrap: normal;
+  }
+
   .pos-support-table tbody tr:last-child > * {
     border-block-end: 0;
   }

@@ -30,8 +30,9 @@
   assign name = 8 | random_string | prepend: 'Group '
   function made = 'modules/support/commands/customer_groups/save', id: null, name: name, actor_id: admin_id
   function contract = 'modules/tests/assertions/equal', contract: contract, given: made.valid, expected: true, field_name: 'a group is created'
-  function again = 'modules/support/commands/customer_groups/save', id: null, name: name, actor_id: admin_id
-  function contract = 'modules/tests/assertions/equal', contract: contract, given: again.error, expected: 'modules/support/customer_groups.errors.taken', field_name: 'a name is used once'
+  assign shouted = name | upcase
+  function again = 'modules/support/commands/customer_groups/save', id: null, name: shouted, actor_id: admin_id
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: again.error, expected: 'modules/support/customer_groups.errors.taken', field_name: 'a name is used once, whatever its capitals'
   function _ = 'modules/support/commands/customer_groups/add_person', id: made.id, email: ann_email, actor_id: admin_id
   function group = 'modules/support/queries/customer_groups/find', id: made.id
   function suggested = 'modules/support/queries/customer_groups/suggestions', group: group
@@ -44,6 +45,13 @@
   function _ = 'modules/support/commands/customer_groups/add_person', id: made.id, email: bob_email, actor_id: admin_id
   function wrong = 'modules/support/commands/customer_groups/add_person', id: made.id, email: 'not an address', actor_id: admin_id
   function contract = 'modules/tests/assertions/equal', contract: contract, given: wrong.valid, expected: false, field_name: 'a wrong address is refused'
+
+  # with groups around, no group is still no group
+  function nobody = 'modules/support/queries/customer_groups/find', id: null
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: nobody, expected: null, field_name: 'a blank id finds no group'
+  function outsider = 'modules/support/queries/portal/customer_for', email: cat_email
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: outsider.group, expected: null, field_name: 'a customer without a group has none'
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: outsider.coworker_ids.size, expected: 0, field_name: 'and no coworkers'
 
   assign other_name = 8 | random_string | prepend: 'Group '
   function second = 'modules/support/commands/customer_groups/save', id: null, name: other_name, actor_id: admin_id

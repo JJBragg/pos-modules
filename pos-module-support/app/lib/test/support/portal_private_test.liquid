@@ -25,6 +25,13 @@
   function bob = 'modules/support/queries/portal/customer_for', email: bob_email
   function cat = 'modules/support/queries/portal/customer_for', email: cat_email
 
+  # the desk query names coworkers and knows how a message came in
+  function _ = 'modules/support/commands/portal/reply', customer: bob, number: a.ticket.number, text: 'Me too', files: null
+  function ticket = 'modules/support/queries/tickets/find', id: a.ticket.id, number: null, member: null
+  function desk = 'modules/support/queries/tickets/page_data', ticket: ticket, member: a.manager_actor.member, profile: null
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: desk.messages.last.channel, expected: 'portal', field_name: 'the desk knows it came from the portal'
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: desk.messages.last.author_name, expected: 'Test Requester', field_name: 'and who wrote it'
+
   # only the owner decides
   function done = 'modules/support/commands/portal/set_private', customer: bob, number: a.ticket.number, is_private: true
   function contract = 'modules/tests/assertions/equal', contract: contract, given: done, expected: false, field_name: 'a coworker cannot make it private'

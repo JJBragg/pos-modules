@@ -6,16 +6,23 @@
 {% liquid
   assign text = id | append: ''
   assign is_id = text | matches: '\A[1-9][0-9]{0,17}\z'
-  # a blank GraphQL filter is ignored and would match every contact
-  if is_id == false
+  # matches answers null, not false, for a blank text; and a blank GraphQL
+  # filter is ignored and would match any group and every contact
+  if text == blank or is_id != true
     return null
   endif
   graphql r = 'modules/support/customer_groups/people', id: text, group_id: text
   assign group = r.group.results.first
-  if group == blank
+  if group == blank or group.id != text
     return null
   endif
-  assign group.people = r.people.results
+  assign people = []
+  for person in r.people.results
+    if person.customer_group_id == text
+      assign people << person
+    endif
+  endfor
+  assign group.people = people
   assign group.total = r.people.total_entries
   return group
 %}

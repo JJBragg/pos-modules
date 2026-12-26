@@ -7,7 +7,7 @@
 {% liquid
   assign text = number | append: ''
   assign is_number = text | matches: '\A[1-9][0-9]{0,8}\z'
-  if is_number == false or customer.email == blank
+  if is_number != true or customer.email == blank
     return null
   endif
   assign wanted = text | plus: 0

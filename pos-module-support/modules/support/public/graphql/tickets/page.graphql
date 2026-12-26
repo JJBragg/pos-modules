@@ -26,6 +26,8 @@ query (
       author_type: property(name: "author_type")
       author_id: property(name: "author_id")
       visibility: property(name: "visibility")
+      channel: property(name: "channel")
+      auth_results: property_object(name: "auth_results")
       kind: property(name: "kind")
       body_html: property(name: "body_html")
       body_text: property(name: "body_text")
