@@ -38,6 +38,13 @@ layout: modules/support/portal
       function done = 'modules/support/commands/portal/save_account', customer: customer, values: values
       assign result.valid = done
   endcase
+  # a new password ends every session of the account, this one too
+  if result.valid and form.change == 'password'
+    session support_portal_mark = null
+    session return_to = '/support/profile'
+    redirect_to '/support/sign-in?saved=password'
+    break
+  endif
   if result.valid
     assign target = '/support/profile?saved=' | append: saved
     redirect_to target

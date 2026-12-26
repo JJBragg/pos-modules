@@ -8,21 +8,10 @@
   @param {string} number - The number from the address, untrusted
 {% enddoc %}
 {% liquid
-  assign text = number | append: ''
-  assign is_number = text | matches: '\A[1-9][0-9]{0,8}\z'
-  if is_number == false or customer.email == blank
+  function ticket = 'modules/support/queries/portal/ticket_record', customer: customer, number: number
+  if ticket == blank
     return null
   endif
-  assign wanted = text | plus: 0
-  graphql r = 'modules/support/portal/tickets_by_number', number: wanted, limit: 1
-  assign ticket = r.records.results.first
-  if ticket == blank or ticket.number != wanted
-    return null
-  endif
-  function allowed = 'modules/support/queries/portal/may_read', customer: customer, ticket: ticket
-  unless allowed
-    return null
-  endunless
 
   assign result = { "ticket": null, "messages": [], "merged_into": null }
   if ticket.merged_into_id != blank

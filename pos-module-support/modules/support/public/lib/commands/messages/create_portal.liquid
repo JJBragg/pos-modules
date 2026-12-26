@@ -1,0 +1,123 @@
+{% doc %}
+  Stores a message a customer wrote in the portal, as commands/messages/
+  create_inbound does for an email: the category rule for customer replies
+  and support_message_received, so agents, SLA and live updates follow. A
+  reply to a closed ticket opens a follow-up, like an emailed one. Files are
+  stored in the background.
+  The caller has checked that the customer may write on the ticket
+  (commands/portal/reply, commands/portal/create_request).
+  Returns { valid, error, number, follow_up }.
+  @param {object} contact - The customer's contact
+  @param {string} email - Their confirmed address
+  @param {string} text - What they wrote
+  @param {string} [ticket_id] - The ticket replied to; blank opens a new one
+  @param {string} [subject] - Subject of a new ticket
+  @param {object[]} [files] - From helpers/portal/posted_files
+{% enddoc %}
+{% liquid
+  assign result = { "valid": false, "error": null, "number": null, "follow_up": false }
+  assign body = text | append: '' | strip | truncate: 50000, ''
+  if body == blank or contact.id == blank
+    assign result.error = 'modules/support/portal.compose.errors.text'
+    return result
+  endif
+  assign addresses = []
+  assign addresses << email
+  function blocked = 'modules/support/queries/blocklist/match', addresses: addresses
+  if blocked or contact.blocked
+    assign result.error = 'modules/support/portal.compose.errors.refused'
+    return result
+  endif
+
+  assign since = 'now' | add_to_time: -10, 'minutes' | strftime: '%Y-%m-%dT%H:%M:%S%z'
+  graphql recent = 'modules/support/portal/recent_messages', author_id: contact.id, since: since
+  if recent.records.total_entries >= 20
+    assign result.error = 'modules/support/portal.compose.errors.wait'
+    return result
+  endif
+
+  assign ticket = null
+  if ticket_id != blank
+    function ticket = 'modules/support/queries/tickets/find', id: ticket_id, number: null, member: null
+    if ticket == blank
+      assign result.error = 'modules/support/portal.compose.errors.refused'
+      return result
+    endif
+  endif
+
+  # the button pressed twice sends once
+  assign last = recent.records.results.first
+  if last and last.body_text == body
+    function sent = 'modules/support/queries/tickets/find', id: last.ticket_id, number: null, member: null
+    assign same = false
+    if ticket == blank
+      if last.subject == subject
+        assign same = true
+      endif
+    elsif ticket.id == sent.id or ticket.id == sent.follow_up_of_id
+      assign same = true
+    endif
+    if same and sent.number != blank
+      assign result.valid = true
+      assign result.number = sent.number
+      return result
+    endif
+  endif
+
+  if ticket == blank or ticket.category == 'closed'
+    assign object = { "channel": "portal", "actor_type": "customer" }
+    assign object.requester_id = contact.id
+    assign object.actor_id = contact.id
+    assign object.subject = subject
+    if ticket
+      assign object.subject = ticket.subject
+      assign object.follow_up_of_id = ticket.id
+      assign result.follow_up = true
+      graphql d = 'modules/support/departments/search', id: ticket.department_id, limit: 1
+      assign department = d.records.results.first
+    endif
+    if department == blank or department.active == false and department.quiet != true
+      graphql d = 'modules/support/records/find_by', table: 'modules/support/department', name: 'is_default', value: 'true'
+      assign department = d.records.results.first
+    endif
+    assign object.department_id = department.id
+    function ticket = 'modules/support/commands/tickets/create', object: object
+    unless ticket.valid
+      log ticket.errors, type: 'ERROR modules/support/commands/messages/create_portal'
+      assign result.error = 'modules/support/portal.compose.errors.refused'
+      return result
+    endunless
+  endif
+
+  assign values = { "author_type": "customer", "visibility": "public", "channel": "portal", "kind": "message" }
+  assign values.ticket_id = ticket.id
+  assign values.author_id = contact.id
+  assign values.from_email = email
+  assign values.subject = subject | default: ticket.subject
+  assign values.body_text = body
+  assign values.body_stripped = body
+  # the person signed in with a confirmed address
+  assign auth = { "auto_reply": false, "verified": true }
+  assign values.auth_results = auth | json
+  function props = 'modules/support/helpers/props', values: values
+  graphql r = 'modules/support/records/create_one', table: 'modules/support/message', properties: props
+  assign message_id = r.record.id
+  if message_id == blank
+    log r.errors, type: 'ERROR modules/support/commands/messages/create_portal'
+    assign result.error = 'modules/support/portal.compose.errors.refused'
+    return result
+  endif
+
+  assign number = ticket.number
+  function _ = 'modules/support/commands/tickets/apply_customer_reply', ticket: ticket, auto_reply: false
+  assign payload = { "ticket_id": null, "message_id": null, "auto_reply": false }
+  assign payload.ticket_id = ticket.id
+  assign payload.message_id = message_id
+  function _ = 'modules/core/commands/events/publish', type: 'support_message_received', object: payload, delay: null, max_attempts: null
+  if files.size > 0
+    background _ = 'modules/support/commands/messages/attach_files', message_id: message_id, ticket_id: ticket.id, files: files, source_name: 'support_portal_files', priority: 'high', max_attempts: 1
+  endif
+  assign result.valid = true
+  assign result.number = number
+  return result
+%}

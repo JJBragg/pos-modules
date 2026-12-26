@@ -212,6 +212,7 @@ en:
       title: Sign in to see your requests
       lede: Use the email address you contact us from.
       saved: Your password is saved and your email is confirmed. Sign in to continue.
+      password_changed: Your password is changed. Sign in with the new one.
       new_here: New here?
       create: Create an account
     sign_up:
@@ -255,6 +256,30 @@ en:
       newer: Newer
       older: Older
       page: "Page %{page} of %{pages}"
+    compose:
+      new_title: New request
+      subject: Subject
+      how: How can we help?
+      reply: Your reply
+      send_reply: Send reply
+      send_request: Send request
+      attach: Add files
+      closed_help: This request is closed. If you reply, we'll open a new one for you.
+      solved_title: Is this solved?
+      solved_text: If it isn't, reply below and we'll pick it up again.
+      solved_button: Yes, close it
+      sent_reply: Your reply is sent.
+      sent_follow_up: That request was closed, so we've opened this new one with your reply.
+      sent_new: Your request is sent. We'll answer here and by email.
+      sent_solved: Thanks for letting us know. This request is closed.
+      files_later: Your files will show up here in a moment.
+      errors:
+        text: Write a message first.
+        subject: Enter a subject.
+        files: You can add up to 20 files, 10 MB in total. Choose them again.
+        wait: You've sent a lot of messages in a short time. Try again in a few minutes.
+        refused: We couldn't send this. Email the support team instead.
+        expired: This page was open for too long. Send it again.
     view:
       theme: Appearance
       light: Light
@@ -263,10 +288,13 @@ en:
       layout: Layout
       list: List
       board: Board
+      sort: Sort by
+      newest: Latest activity
+      oldest: Oldest activity
+      status: Status
     profile:
       title: Your profile
       saved_name: Your name is saved.
-      saved_password: Your password is changed.
       saved_email: Your email address is changed. Use the new one the next time you sign in.
       saved_email_sent: Check your new inbox. We've sent it an email about this change.
       saved_email_cancelled: The change of email address is cancelled.
@@ -717,6 +745,7 @@ en:
     via:
       email: via email
       agent: created by an agent
+      portal: from the customer portal
       cx_review: ★ via CX review
     saved_replies: Saved reply
     choose_saved: Insert a saved reply…

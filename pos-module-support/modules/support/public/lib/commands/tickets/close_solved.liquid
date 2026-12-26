@@ -1,0 +1,16 @@
+{% doc %}
+  Closes a solved ticket because its requester confirmed the solution in
+  the portal (commands/portal/confirm_solved checked who they are).
+  @param {string} ticket_id - The ticket
+  @param {string} contact_id - The requester
+{% enddoc %}
+{% liquid
+  function ticket = 'modules/support/queries/tickets/find', id: ticket_id, number: null, member: null
+  if ticket == blank or ticket.category != 'solved'
+    return false
+  endif
+  assign actor = { "type": "customer", "id": null, "member": null }
+  assign actor.id = contact_id
+  function changed = 'modules/support/commands/tickets/change_status', ticket: ticket, status_key: 'closed', actor: actor
+  return changed.valid
+%}

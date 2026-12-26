@@ -1,0 +1,22 @@
+{% doc %}
+  A customer's reply to a request they may read. Returns { valid, error,
+  number, follow_up }: number is where the reply went, a new request when
+  the old one was closed.
+  @param {object} customer - From queries/portal/customer
+  @param {string} number - The number from the address, untrusted
+  @param {string} [text] - The reply
+  @param {object[]} [files] - From helpers/portal/posted_files
+{% enddoc %}
+{% liquid
+  assign result = { "valid": false, "error": "modules/support/portal.compose.errors.refused", "number": null, "follow_up": false }
+  function ticket = 'modules/support/queries/portal/ticket_record', customer: customer, number: number
+  if ticket == blank
+    return result
+  endif
+  function contact = 'modules/support/commands/contacts/find_or_create', email: customer.email, name: customer.name
+  unless contact.valid
+    return result
+  endunless
+  function result = 'modules/support/commands/messages/create_portal', contact: contact, email: customer.email, text: text, ticket_id: ticket.id, subject: null, files: files
+  return result
+%}

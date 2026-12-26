@@ -1,6 +1,6 @@
 {% doc %}
   @param {string} [error] - invalid | locked
-  @param {string} [notice] - saved: a password was just set
+  @param {string} [notice] - saved: a password was just set from a link | password_changed: on the profile
   @param {string} [email] - The email to prefill
   @param {boolean} [captcha_failed] - The captcha was not solved
 {% enddoc %}
@@ -13,8 +13,9 @@
     <p class="pos-support-callout pos-support-callout-danger" role="alert">{% render 'modules/support/icon', name: 'triangle-alert', size: null %}{{ 'modules/support/sign_in.locked' | t }}</p>
   {% elsif error %}
     <p class="pos-support-callout pos-support-callout-danger" role="alert">{% render 'modules/support/icon', name: 'triangle-alert', size: null %}{{ 'modules/support/sign_in.invalid' | t }}</p>
-  {% elsif notice == 'saved' %}
-    <p class="pos-support-callout" role="status">{% render 'modules/support/icon', name: 'circle-check', size: null %}{{ 'modules/support/portal.sign_in.saved' | t }}</p>
+  {% elsif notice != blank %}
+    {% assign notice_key = 'modules/support/portal.sign_in.' | append: notice %}
+    <p class="pos-support-callout" role="status">{% render 'modules/support/icon', name: 'circle-check', size: null %}{{ notice_key | t }}</p>
   {% endif %}
   <form action="/support/sign-in" method="post" class="pos-form">
     <input type="hidden" name="authenticity_token" value="{{ context.authenticity_token }}">

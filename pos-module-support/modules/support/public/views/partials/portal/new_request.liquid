@@ -1,0 +1,21 @@
+{% doc %}
+  The form for a new request.
+  @param {string} [subject] - Subject to keep after a refused form
+  @param {string} [text] - Text to keep
+  @param {string} [error] - Translation key of why it was refused
+{% enddoc %}
+<p class="pos-support-portal-back"><a href="/support">{% render 'modules/support/icon', name: 'arrow-left', size: 'sm' %}{{ 'modules/support/portal.request.back' | t }}</a></p>
+<header class="pos-support-portal-heading">
+  <h1 class="pos-support-title">{{ 'modules/support/portal.compose.new_title' | t }}</h1>
+</header>
+<section class="pos-card pos-support-step">
+  {% if error %}{% render 'modules/support/portal/form_error', error: error %}{% endif %}
+  <form action="/support/new-request" method="post" enctype="multipart/form-data" class="pos-form pos-support-portal-compose" data-portal-compose data-sending="{{ 'modules/support/ticket.sending' | t }}" data-too-large="{{ 'modules/support/portal.compose.errors.files' | t }}" data-unreadable="{{ 'modules/support/ticket.attach_unreadable' | t }}" data-remove-file="{{ 'modules/support/ticket.attach_remove' | t }}">
+    <input type="hidden" name="authenticity_token" value="{{ context.authenticity_token }}">
+    <fieldset>
+      <label for="pos-support-subject">{{ 'modules/support/portal.compose.subject' | t }}</label>
+      <input type="text" id="pos-support-subject" name="subject" value="{{ subject | raw_escape_string }}" maxlength="250" autocomplete="off" required>
+    </fieldset>
+    {% render 'modules/support/portal/compose', text: text, label: 'modules/support/portal.compose.how', submit: 'modules/support/portal.compose.send_request' %}
+  </form>
+</section>

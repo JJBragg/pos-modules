@@ -2,14 +2,23 @@
   One request with its public messages, oldest first.
   @param {object} ticket - Customer view (queries/portal/ticket_view)
   @param {object[]} messages - From queries/portal/messages
+  @param {string} [sent] - What was just done: reply | follow_up | new | solved
+  @param {string} [files_sent] - Set when files came with it: they are stored in the background
+  @param {string} [error] - Translation key of why the reply was refused
+  @param {string} [text] - The refused reply, kept in the box
 {% enddoc %}
 {%- capture nl %}
 {% endcapture -%}
+{% assign notices = "reply,follow_up,new,solved" | split: ',' %}
 <p class="pos-support-portal-back"><a href="/support">{% render 'modules/support/icon', name: 'arrow-left', size: 'sm' %}{{ 'modules/support/portal.request.back' | t }}</a></p>
 <header class="pos-support-portal-heading">
   <h1 class="pos-support-title">{{ ticket.subject | raw_escape_string }}</h1>
   <p class="pos-support-portal-meta pos-support-portal-facts">{% render 'modules/support/portal/status', label: ticket.status_label, category: ticket.status_category %}<span>#{{ ticket.number }} · {{ 'modules/support/portal.request.opened' | t }} {% render 'modules/support/time', time: ticket.created_at, style: 'date' %}</span></p>
 </header>
+{% if sent != blank and notices contains sent %}
+  {% assign sent_key = 'modules/support/portal.compose.sent_' | append: sent %}
+  <p class="pos-support-callout pos-support-portal-notice" role="status">{% render 'modules/support/icon', name: 'circle-check', size: null %}<span>{{ sent_key | t }}{% if files_sent == '1' %} {{ 'modules/support/portal.compose.files_later' | t }}{% endif %}</span></p>
+{% endif %}
 {% for message in messages %}
   {% liquid
     assign author_key = 'modules/support/portal.request.from_' | append: message.from
@@ -36,3 +45,25 @@
     {% endif %}
   </article>
 {% endfor %}
+{% if ticket.status_category == 'solved' and ticket.own %}
+  <section class="pos-support-callout pos-support-portal-solved" aria-labelledby="pos-support-solved">
+    <div>
+      <h2 id="pos-support-solved" class="pos-heading-3">{{ 'modules/support/portal.compose.solved_title' | t }}</h2>
+      <p>{{ 'modules/support/portal.compose.solved_text' | t }}</p>
+    </div>
+    <form action="/support/requests/{{ ticket.number }}" method="post">
+      <input type="hidden" name="authenticity_token" value="{{ context.authenticity_token }}">
+      <input type="hidden" name="change" value="solved">
+      <button type="submit" class="pos-button pos-button-primary">{% render 'modules/support/icon', name: 'check', size: 'sm' %}{{ 'modules/support/portal.compose.solved_button' | t }}</button>
+    </form>
+  </section>
+{% endif %}
+<section class="pos-card pos-support-step" aria-label="{{ 'modules/support/portal.compose.reply' | t }}">
+  {% if error %}{% render 'modules/support/portal/form_error', error: error %}{% endif %}
+  {% if ticket.status_category == 'closed' %}<p class="pos-supplementary">{{ 'modules/support/portal.compose.closed_help' | t }}</p>{% endif %}
+  <form action="/support/requests/{{ ticket.number }}" method="post" enctype="multipart/form-data" class="pos-form pos-support-portal-compose" data-portal-compose data-sending="{{ 'modules/support/ticket.sending' | t }}" data-too-large="{{ 'modules/support/portal.compose.errors.files' | t }}" data-unreadable="{{ 'modules/support/ticket.attach_unreadable' | t }}" data-remove-file="{{ 'modules/support/ticket.attach_remove' | t }}">
+    <input type="hidden" name="authenticity_token" value="{{ context.authenticity_token }}">
+    <input type="hidden" name="change" value="reply">
+    {% render 'modules/support/portal/compose', text: text, label: 'modules/support/portal.compose.reply', submit: 'modules/support/portal.compose.send_reply' %}
+  </form>
+</section>

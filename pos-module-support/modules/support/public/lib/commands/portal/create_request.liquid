@@ -1,0 +1,25 @@
+{% doc %}
+  A new request written in the portal. It goes to the default department.
+  Returns { valid, error, number }.
+  @param {object} customer - From queries/portal/customer
+  @param {string} [subject] - Subject
+  @param {string} [text] - Message
+  @param {object[]} [files] - From helpers/portal/posted_files
+{% enddoc %}
+{% liquid
+  assign result = { "valid": false, "error": "modules/support/portal.compose.errors.refused", "number": null }
+  if customer.email == blank
+    return result
+  endif
+  assign title = subject | append: '' | strip | truncate: 250, ''
+  if title == blank
+    assign result.error = 'modules/support/portal.compose.errors.subject'
+    return result
+  endif
+  function contact = 'modules/support/commands/contacts/find_or_create', email: customer.email, name: customer.name
+  unless contact.valid
+    return result
+  endunless
+  function result = 'modules/support/commands/messages/create_portal', contact: contact, email: customer.email, text: text, ticket_id: null, subject: title, files: files
+  return result
+%}

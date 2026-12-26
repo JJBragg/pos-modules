@@ -1,0 +1,14 @@
+{% doc %}
+  Background job: stores the files of a message written in the portal, then
+  refreshes the ticket on open desk screens.
+  @param {string} message_id - The message
+  @param {string} ticket_id - Its ticket
+  @param {object[]} files - [{ filename, content_type, content_base64 }]
+{% enddoc %}
+{% liquid
+  for file in files
+    function _ = 'modules/support/commands/attachments/store', ticket_id: ticket_id, message_id: message_id, file: file
+  endfor
+  function _ = 'modules/support/commands/channels/ticket_changed', ticket_id: ticket_id, kind: 'updated', message_id: null, profile_id: null
+  return files.size
+%}

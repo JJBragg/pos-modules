@@ -1,12 +1,13 @@
 {% doc %}
-  Remembers how a customer likes the portal: light or dark, list or board.
+  Remembers how a customer likes the portal: light or dark, list or board,
+  and in which order.
   An unknown setting or value changes nothing.
   @param {object} customer - From queries/portal/customer
-  @param {string} [change] - theme | layout
-  @param {string} [value] - device, light, dark | list, board
+  @param {string} [change] - theme | layout | sort
+  @param {string} [value] - device, light, dark | list, board | newest, oldest, status
 {% enddoc %}
 {% liquid
-  assign choices = { "theme": ["device", "light", "dark"], "layout": ["list", "board"] }
+  assign choices = { "theme": ["device", "light", "dark"], "layout": ["list", "board"], "sort": ["newest", "oldest", "status"] }
   assign allowed = choices[change]
   if change == blank or value == blank or allowed == blank
     return false

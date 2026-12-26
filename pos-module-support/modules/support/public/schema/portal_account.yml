@@ -10,6 +10,8 @@ properties:
     type: string
   - name: layout
     type: string
+  - name: sort
+    type: string
   - name: replies_muted
     type: boolean
   # an address change waiting for its emailed link; only the token's digest is stored

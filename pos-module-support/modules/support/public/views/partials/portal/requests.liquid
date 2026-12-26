@@ -4,6 +4,7 @@
   @param {object[]} tickets - This page's customer views (queries/portal/tickets)
   @param {object[]} [columns] - From queries/portal/board, in the board layout
   @param {string} layout - list | board
+  @param {string} sort - newest | oldest | status
   @param {number} total - Requests on all pages
   @param {number} page - Current page of the list
   @param {number} pages - Pages of the list
@@ -19,6 +20,7 @@
 %}
 <header class="pos-support-portal-heading pos-support-portal-toolbar">
   <h1 class="pos-support-title">{{ 'modules/support/portal.requests.title' | t }}</h1>
+  <a class="pos-button pos-button-primary pos-support-portal-new" href="/support/new-request">{% render 'modules/support/icon', name: 'plus', size: 'sm' %}{{ 'modules/support/portal.compose.new_title' | t }}</a>
   <form class="pos-support-portal-search" method="get" action="/support" role="search">
     <div class="pos-support-search">
       {% render 'modules/support/icon', name: 'search', size: null %}
@@ -29,8 +31,17 @@
   </form>
   {% render 'modules/support/portal/view_switch', change: 'layout', options: 'list,board', current: layout, back: '/support', q: q, compact: null %}
 </header>
-{% if q != blank and total > 0 %}
-  <p class="pos-support-portal-meta pos-support-portal-found" role="status">{% if total == 1 %}{{ 'modules/support/portal.requests.results_one' | t: q: q | raw_escape_string }}{% else %}{{ 'modules/support/portal.requests.results' | t: count: total, q: q | raw_escape_string }}{% endif %} · <a href="/support">{{ 'modules/support/portal.requests.clear' | t }}</a></p>
+{% if total > 0 %}
+  {% liquid
+    assign sorts = 'newest,oldest,status'
+    if layout == 'board'
+      assign sorts = 'newest,oldest'
+    endif
+  %}
+  <div class="pos-support-portal-found">
+    {% if q != blank %}<p class="pos-support-portal-meta" role="status">{% if total == 1 %}{{ 'modules/support/portal.requests.results_one' | t: q: q | raw_escape_string }}{% else %}{{ 'modules/support/portal.requests.results' | t: count: total, q: q | raw_escape_string }}{% endif %} · <a href="/support">{{ 'modules/support/portal.requests.clear' | t }}</a></p>{% endif %}
+    {% if total > 1 %}{% render 'modules/support/portal/view_switch', change: 'sort', options: sorts, current: sort, back: '/support', q: q, labelled: true, compact: null %}{% endif %}
+  </div>
 {% endif %}
 {% if total == 0 and q != blank %}
   {% liquid

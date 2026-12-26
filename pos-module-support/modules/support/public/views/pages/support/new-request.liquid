@@ -1,0 +1,13 @@
+---
+slug: support/new-request
+layout: modules/support/portal
+---
+{% liquid
+  # platformos-check-disable ConvertIncludeToRender, UnreachableCode
+  include 'modules/support/helpers/portal/require_customer'
+  # platformos-check-enable ConvertIncludeToRender, UnreachableCode
+
+  assign title = 'modules/support/portal.compose.new_title' | t
+  export title, namespace: 'support_page'
+  render 'modules/support/portal/new_request', subject: null, text: null, error: null
+%}

@@ -1,0 +1,23 @@
+{% doc %}
+  The message box of a reply or a new request, with files. Without
+  JavaScript the file button stays hidden and the text still sends.
+  @param {string} [text] - Text to keep after a refused form
+  @param {string} label - Translation key of the box
+  @param {string} submit - Translation key of the button
+{% enddoc %}
+<fieldset>
+  <label for="pos-support-text">{{ label | t }}</label>
+  <textarea id="pos-support-text" name="text" rows="6" maxlength="50000" required>{{ text | raw_escape_string }}</textarea>
+</fieldset>
+<div class="pos-support-composer-files" data-portal-files-list></div>
+<div data-portal-files-fields></div>
+<p class="pos-support-error" role="alert" data-portal-files-error hidden></p>
+<div class="pos-support-portal-send">
+  <button type="submit" class="pos-button pos-button-primary" data-portal-send>{% render 'modules/support/icon', name: 'send', size: 'sm' %}<span data-portal-send-label>{{ submit | t }}</span></button>
+  <span class="pos-button pos-support-attach" data-portal-attach hidden>
+    {% render 'modules/support/icon', name: 'paperclip', size: 'sm' %}{{ 'modules/support/portal.compose.attach' | t }}
+    <input type="file" multiple data-portal-files aria-label="{{ 'modules/support/portal.compose.attach' | t }}" aria-describedby="pos-support-files-help">
+  </span>
+  <span id="pos-support-files-help" class="pos-support-portal-meta" data-portal-attach hidden>{{ 'modules/support/ticket.attach_help' | t }}</span>
+</div>
+<script src="{{ 'modules/support/js/pos-support-portal.js' | asset_url }}" defer></script>

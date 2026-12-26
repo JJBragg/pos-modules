@@ -12,11 +12,17 @@ layout: modules/support/portal
   assign q = form.q | strip | truncate: 100, ''
   function tickets = 'modules/support/queries/portal/tickets', customer: customer, q: q
   assign total = tickets.size
+  assign layout = customer.account.layout
+  assign sort = customer.account.sort
+  # the board's columns are the statuses already: only the date order applies
+  if layout == 'board' and sort == 'status'
+    assign sort = 'newest'
+  endif
+  function tickets = 'modules/support/queries/portal/sort', tickets: tickets, sort: sort
 
   assign columns = null
   assign page = 1
   assign pages = 1
-  assign layout = customer.account.layout
   if layout == 'board'
     function columns = 'modules/support/queries/portal/board', tickets: tickets
   else
@@ -35,5 +41,5 @@ layout: modules/support/portal
 
   assign title = 'modules/support/portal.requests.title' | t
   export title, namespace: 'support_page'
-  render 'modules/support/portal/requests', tickets: tickets, columns: columns, layout: layout, total: total, page: page, pages: pages, q: q, email: customer.email
+  render 'modules/support/portal/requests', tickets: tickets, columns: columns, layout: layout, sort: sort, total: total, page: page, pages: pages, q: q, email: customer.email
 %}

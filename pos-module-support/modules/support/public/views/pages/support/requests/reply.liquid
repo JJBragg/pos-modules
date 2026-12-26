@@ -1,0 +1,59 @@
+---
+slug: support/requests/:number
+method: post
+layout: modules/support/portal
+---
+{% liquid
+  # platformos-check-disable ConvertIncludeToRender, UnreachableCode
+  include 'modules/support/helpers/portal/require_customer'
+  # platformos-check-enable ConvertIncludeToRender, UnreachableCode
+
+  assign customer = context.exports.support_portal.support_customer
+  function found = 'modules/support/queries/portal/ticket', customer: customer, number: context.params.number
+  if found == blank
+    response_status 404
+    render 'modules/support/portal/not_found'
+    break
+  endif
+  assign here = '/support/requests/' | append: found.ticket.number
+  if found.merged_into != blank
+    assign here = '/support/requests/' | append: found.merged_into
+    redirect_to here
+    break
+  endif
+
+  function form = 'modules/support/helpers/text_params', params: context.params, names: 'change,text'
+  assign result = { "valid": false, "error": "modules/support/portal.compose.errors.expired" }
+  if context.csrf_request_valid and form.change == 'solved'
+    function closed = 'modules/support/commands/portal/confirm_solved', customer: customer, number: found.ticket.number
+    if closed
+      assign here = here | append: '?sent=solved'
+    endif
+    redirect_to here
+    break
+  endif
+  if context.csrf_request_valid
+    function posted = 'modules/support/helpers/portal/posted_files', params: context.params
+    if posted.error
+      assign result.error = posted.error
+    else
+      function result = 'modules/support/commands/portal/reply', customer: customer, number: found.ticket.number, text: form.text, files: posted.files
+    endif
+  endif
+  if result.valid
+    assign notice = 'reply'
+    if result.follow_up
+      assign notice = 'follow_up'
+    endif
+    assign target = '/support/requests/' | append: result.number | append: '?sent=' | append: notice
+    if posted.files.size > 0
+      assign target = target | append: '&files=1'
+    endif
+    redirect_to target
+    break
+  endif
+  response_status 422
+  assign title = '#' | append: found.ticket.number | append: ' ' | append: found.ticket.subject
+  export title, namespace: 'support_page'
+  render 'modules/support/portal/request', ticket: found.ticket, messages: found.messages, sent: null, files_sent: null, error: result.error, text: form.text
+%}

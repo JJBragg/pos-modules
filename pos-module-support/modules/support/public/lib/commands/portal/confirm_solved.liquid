@@ -1,0 +1,16 @@
+{% doc %}
+  The person who opened a request says it is solved: it closes at once
+  instead of after the waiting period. Only while the desk is asking for that
+  (a solved status), and not for people who are only copied. Returns whether
+  it is closed.
+  @param {object} customer - From queries/portal/customer
+  @param {string} number - The number from the address, untrusted
+{% enddoc %}
+{% liquid
+  function ticket = 'modules/support/queries/portal/ticket_record', customer: customer, number: number
+  if ticket == blank or ticket.category != 'solved' or customer.contact_id == blank or ticket.requester_id != customer.contact_id
+    return false
+  endif
+  function closed = 'modules/support/commands/tickets/close_solved', ticket_id: ticket.id, contact_id: customer.contact_id
+  return closed
+%}

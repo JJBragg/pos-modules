@@ -2,13 +2,13 @@
   The customer's profile: name, address, password, view and notifications.
   @param {object} customer - From queries/portal/customer
   @param {object} [names] - { first_name, last_name } to show
-  @param {string} [saved] - What was just saved: name | password | email | email_sent | email_cancelled | notifications
+  @param {string} [saved] - What was just saved: name | email | email_sent | email_cancelled | notifications
   @param {string} [failed] - The form that was refused: name | password | email
   @param {string} [error] - Translation key of why
   @param {string} [new_email] - The address typed in the refused form
 {% enddoc %}
 {% liquid
-  assign saved_values = "name,password,email,email_sent,email_cancelled,notifications" | split: ','
+  assign saved_values = "name,email,email_sent,email_cancelled,notifications" | split: ','
   assign name_fields = "first_name,last_name" | split: ','
   assign name_autocomplete = { "first_name": "given-name", "last_name": "family-name" }
   assign account = customer.account

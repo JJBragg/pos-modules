@@ -1,0 +1,23 @@
+{% doc %}
+  The files a portal form posted: each a hash of three text fields, filled
+  in by pos-support-portal.js; anything else is skipped.
+  Returns { files, error }: too many, or more than 10 MB, is an error.
+  @param {object} params - context.params
+{% enddoc %}
+{% liquid
+  assign result = { "files": [], "error": null }
+  assign size = 0
+  for item in params.attachments
+    function file = 'modules/support/helpers/text_params', params: item, names: 'filename,content_type,content_base64'
+    if file.filename != blank and file.content_base64 != blank
+      assign result.files << file
+      assign size = size | plus: file.content_base64.size
+    endif
+  endfor
+  # 10 MB of files is 14 MB of base64, what a background job can carry
+  if size > 14000000 or result.files.size > 20
+    assign result.error = 'modules/support/portal.compose.errors.files'
+    assign result.files = []
+  endif
+  return result
+%}

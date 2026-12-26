@@ -1,0 +1,33 @@
+---
+slug: support/new-request
+method: post
+layout: modules/support/portal
+---
+{% liquid
+  # platformos-check-disable ConvertIncludeToRender, UnreachableCode
+  include 'modules/support/helpers/portal/require_customer'
+  # platformos-check-enable ConvertIncludeToRender, UnreachableCode
+
+  function form = 'modules/support/helpers/text_params', params: context.params, names: 'subject,text'
+  assign result = { "valid": false, "error": "modules/support/portal.compose.errors.expired" }
+  if context.csrf_request_valid
+    function posted = 'modules/support/helpers/portal/posted_files', params: context.params
+    if posted.error
+      assign result.error = posted.error
+    else
+      function result = 'modules/support/commands/portal/create_request', customer: context.exports.support_portal.support_customer, subject: form.subject, text: form.text, files: posted.files
+    endif
+  endif
+  if result.valid
+    assign target = '/support/requests/' | append: result.number | append: '?sent=new'
+    if posted.files.size > 0
+      assign target = target | append: '&files=1'
+    endif
+    redirect_to target
+    break
+  endif
+  response_status 422
+  assign title = 'modules/support/portal.compose.new_title' | t
+  export title, namespace: 'support_page'
+  render 'modules/support/portal/new_request', subject: form.subject, text: form.text, error: result.error
+%}

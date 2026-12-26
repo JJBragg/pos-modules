@@ -1,0 +1,24 @@
+{% doc %}
+  The ticket behind a number when the customer may read it, or null. Only
+  for the portal's own code: a page gets queries/portal/ticket_view of it.
+  @param {object} customer - From queries/portal/customer
+  @param {string} number - The number from the address, untrusted
+{% enddoc %}
+{% liquid
+  assign text = number | append: ''
+  assign is_number = text | matches: '\A[1-9][0-9]{0,8}\z'
+  if is_number == false or customer.email == blank
+    return null
+  endif
+  assign wanted = text | plus: 0
+  graphql r = 'modules/support/portal/tickets_by_number', number: wanted, limit: 1
+  assign ticket = r.records.results.first
+  if ticket == blank or ticket.number != wanted
+    return null
+  endif
+  function allowed = 'modules/support/queries/portal/may_read', customer: customer, ticket: ticket
+  if allowed
+    return ticket
+  endif
+  return null
+%}

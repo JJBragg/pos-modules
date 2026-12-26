@@ -1,0 +1,32 @@
+{% doc %}
+  Puts a customer's requests in the order they chose. By status, the ones
+  that wait for the customer come first; inside a status, and for a sort it
+  does not know, the latest activity comes first.
+  @param {object[]} tickets - Customer views, latest first (queries/portal/tickets)
+  @param {string} [sort] - newest | oldest | status
+{% enddoc %}
+{% liquid
+  if sort == 'oldest'
+    assign tickets = tickets | reverse
+    return tickets
+  endif
+  if sort != 'status'
+    return tickets
+  endif
+  assign sorted = []
+  assign categories = "pending,solved,new,open,on_hold,closed" | split: ','
+  assign seen_labels = []
+  for category in categories
+    assign in_category = tickets | where: 'status_category', category
+    # one block per label: customers see labels, and two categories can share one
+    for ticket in in_category
+      if seen_labels contains ticket.status_label
+        continue
+      endif
+      assign seen_labels << ticket.status_label
+      assign same_label = tickets | where: 'status_label', ticket.status_label
+      assign sorted = sorted | concat: same_label
+    endfor
+  endfor
+  return sorted
+%}

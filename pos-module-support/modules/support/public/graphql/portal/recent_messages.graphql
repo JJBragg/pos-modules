@@ -1,0 +1,22 @@
+# A customer's latest messages from the portal: how many since a moment, and
+# the last one (commands/messages/create_portal: limits and double sends).
+query ($author_id: String!, $since: String!) {
+  records(
+    per_page: 1
+    filter: {
+      table: { value: "modules/support/message" }
+      created_at: { gte: $since }
+      properties: [{ name: "author_id", value: $author_id }, { name: "author_type", value: "customer" }, { name: "channel", value: "portal" }]
+    }
+    sort: [{ created_at: { order: DESC } }]
+  ) {
+    total_entries
+    results {
+      id
+      created_at
+      ticket_id: property(name: "ticket_id")
+      body_text: property(name: "body_text")
+      subject: property(name: "subject")
+    }
+  }
+}

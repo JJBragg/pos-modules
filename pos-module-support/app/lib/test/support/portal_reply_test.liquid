@@ -1,0 +1,73 @@
+{% doc %}
+  Portal stage 3: who may write where, what a reply does, new requests,
+  follow-ups, confirming a solution, and the sort order.
+  @param {object} contract - The test contract object
+{% enddoc %}
+{% liquid
+  function a = 'support_test_helpers/ticket_fixture', label: 'reply-a'
+  function b = 'support_test_helpers/ticket_fixture', label: 'reply-b'
+  function ann = 'modules/support/queries/portal/customer_for', email: a.contact.emails.first
+  function bob = 'modules/support/queries/portal/customer_for', email: b.contact.emails.first
+  assign actor = a.manager_actor
+
+  # nobody writes on a ticket they cannot read, or without text
+  function refused = 'modules/support/commands/portal/reply', customer: bob, number: a.ticket.number, text: 'BOB-WAS-HERE', files: null
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: refused.valid, expected: false, field_name: "a reply on someone else's request is refused"
+  assign nobody = {}
+  function refused = 'modules/support/commands/portal/reply', customer: nobody, number: a.ticket.number, text: 'hello', files: null
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: refused.valid, expected: false, field_name: 'nobody signed in writes nothing'
+  function refused = 'modules/support/commands/portal/reply', customer: ann, number: a.ticket.number, text: '  ', files: null
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: refused.error, expected: 'modules/support/portal.compose.errors.text', field_name: 'a blank reply is refused'
+  graphql stored = 'modules/support/messages/search', ticket_id: a.ticket.id, limit: 10
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: stored.records.results.size, expected: 0, field_name: 'and nothing was stored'
+
+  # a reply on a ticket that waits for the customer puts it back to work
+  function _ = 'modules/support/commands/tickets/change_status', ticket: a.ticket, status_key: 'customer', actor: actor
+  assign typed = 'Still broken <b>here</b>'
+  function sent = 'modules/support/commands/portal/reply', customer: ann, number: a.ticket.number, text: typed, files: null
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: sent.valid, expected: true, field_name: 'the reply is sent'
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: sent.number, expected: a.ticket.number, field_name: 'on the same request'
+  function _ = 'modules/support/commands/portal/reply', customer: ann, number: a.ticket.number, text: typed, files: null
+  graphql stored = 'modules/support/messages/search', ticket_id: a.ticket.id, limit: 10
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: stored.records.results.size, expected: 1, field_name: 'the button pressed twice sends once'
+  assign message = stored.records.results.first
+  assign facts = message.author_type | append: ',' | append: message.visibility | append: ',' | append: message.kind
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: facts, expected: 'customer,public,message', field_name: 'stored as a public customer message'
+  function ticket = 'modules/support/queries/tickets/find', id: a.ticket.id, number: null, member: null
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: ticket.category, expected: 'open', field_name: 'the ticket is in progress again'
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: ticket.needs_reply, expected: true, field_name: 'and needs a reply'
+  function page = 'modules/support/queries/portal/ticket', customer: ann, number: a.ticket.number
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: page.messages.first.from, expected: 'you', field_name: 'the customer sees it as their own'
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: page.messages.first.text, expected: typed, field_name: 'as they typed it'
+
+  # confirming the solution: only the requester, only while it is asked
+  function early = 'modules/support/commands/portal/confirm_solved', customer: ann, number: a.ticket.number
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: early, expected: false, field_name: 'an open request is not closed by it'
+  function _ = 'modules/support/commands/tickets/change_status', ticket: ticket, status_key: 'confirm', actor: actor
+  function _ = 'modules/support/commands/participants/add', ticket_id: a.ticket.id, role: 'cc', email: bob.email, contact_id: b.contact.id, profile_id: null
+  function copied = 'modules/support/commands/portal/confirm_solved', customer: bob, number: a.ticket.number
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: copied, expected: false, field_name: 'a copied person does not close it'
+  function closed = 'modules/support/commands/portal/confirm_solved', customer: ann, number: a.ticket.number
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: closed, expected: true, field_name: 'the requester does'
+
+  # a reply to the closed one, by the copied person, opens a follow-up of theirs
+  function follow = 'modules/support/commands/portal/reply', customer: bob, number: a.ticket.number, text: 'It is back', files: null
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: follow.follow_up, expected: true, field_name: 'a reply to a closed request opens a new one'
+  function next = 'modules/support/queries/tickets/find', id: null, number: follow.number, member: null
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: next.follow_up_of_id, expected: a.ticket.id, field_name: 'linked to the old one'
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: next.requester_id, expected: b.contact.id, field_name: 'and belonging to whoever wrote'
+
+  # a new request
+  function refused = 'modules/support/commands/portal/create_request', customer: ann, subject: ' ', text: 'Hello', files: null
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: refused.error, expected: 'modules/support/portal.compose.errors.subject', field_name: 'a request needs a subject'
+
+  # the sort
+  assign rows = [{ "number": 1, "status_category": "closed", "status_label": "Closed" }, { "number": 2, "status_category": "open", "status_label": "In progress" }, { "number": 3, "status_category": "pending", "status_label": "Awaiting your reply" }, { "number": 4, "status_category": "on_hold", "status_label": "In progress" }, { "number": 5, "status_category": "solved", "status_label": "Please confirm" }]
+  assign orders = { "newest": "1,2,3,4,5", "oldest": "5,4,3,2,1", "status": "3,5,2,4,1", "nonsense": "1,2,3,4,5" }
+  for pair in orders
+    function sorted = 'modules/support/queries/portal/sort', tickets: rows, sort: pair[0]
+    assign numbers = sorted | map: 'number' | join: ','
+    assign field = 'sort: ' | append: pair[0]
+    function contract = 'modules/tests/assertions/equal', contract: contract, given: numbers, expected: pair[1], field_name: field
+  endfor
+%}
