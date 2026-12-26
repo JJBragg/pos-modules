@@ -1,0 +1,26 @@
+{% doc %}
+  Whether the customer belongs to a ticket: they are its requester or are
+  copied on it. The one rule every portal read goes through; anything it
+  cannot decide is a no.
+  @param {object} customer - From queries/portal/customer
+  @param {object} ticket - From graphql/portal/tickets_*
+{% enddoc %}
+{% liquid
+  if customer.email == blank or ticket.id == blank
+    return false
+  endif
+  # tickets made from a CX review are the team's own follow-up
+  if ticket.channel == 'cx_review'
+    return false
+  endif
+  function statuses = 'modules/support/queries/statuses/all'
+  assign status = statuses.by_id[ticket.status_id]
+  if status == blank or status.key == 'spam'
+    return false
+  endif
+  if customer.contact_id != blank and ticket.requester_id == customer.contact_id
+    return true
+  endif
+  function copied = 'modules/support/queries/portal/copied_on', customer: customer, ticket_id: ticket.id
+  return copied
+%}

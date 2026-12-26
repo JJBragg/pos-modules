@@ -200,7 +200,70 @@ en:
     expired_title: This link no longer works
     expired: Reset links work for one hour. Ask for a new one.
     again: Email me a new link
+  portal:
+    status:
+      new: Received
+      open: In progress
+      pending: Awaiting your reply
+      on_hold: In progress
+      solved: Resolved
+      closed: Closed
+    sign_in:
+      title: Sign in to see your requests
+      lede: Use the email address you contact us from.
+      saved: Your password is saved and your email is confirmed. Sign in to continue.
+      new_here: New here?
+      create: Create an account
+    sign_up:
+      title: Create your account
+      lede: Use the email address you contact us from, so we can find your requests.
+      first_name: First name
+      last_name: Last name
+      email: Email
+      submit: Create account
+      have_account: Already have an account?
+    check_email:
+      title: Check your email
+      sign_up: We've sent you a link. Open it to confirm your email and choose a password.
+      confirm: Your email address isn't confirmed yet. We've sent you a new link. Open it to confirm your email and choose a password.
+      reset: If that address has an account, we've emailed it a link to choose a new password.
+      missing: Nothing after a few minutes? Check your spam folder, or
+      again: ask for another link
+    password:
+      title: Choose a new password
+      lede: Enter your email address and we'll send you a link.
+      new_title: Choose your password
+      new_password: Password
+      confirm: Repeat the password
+      expired: Links work for a limited time. Ask for a new one.
+    requests:
+      title: Your requests
+      copied: you're copied
+      empty_title: No requests yet
+      empty_text: "Requests sent from %{email} will show up here."
+    request:
+      back: All requests
+      opened: Opened
+      from_you: You
+      from_customer: Another person on this request
+      from_team: Support team
+    not_found:
+      title: We can't find that request
+      text: It may belong to another email address, or the link may be wrong.
+    emails:
+      confirm_heading: "Confirm your email for %{brand}"
+      confirm_body: "Use the button below to confirm this is your email address and choose a password. You can then see your support requests."
+      confirm_button: Confirm and choose a password
+      confirm_expiry: The link works for 24 hours.
+      confirm_reason: "You're getting this email because this address was used to create an account with %{brand}. If it wasn't you, ignore it."
+      reset_heading: "Choose a new password for %{brand}"
+      reset_body: Someone asked for a new password or a new account with this address. If it was you, use the button below to choose a new password.
+      reset_button: Choose a new password
+      reset_expiry: The link works for one hour.
+      reset_reason: "You're getting this email because you have an account with %{brand}. If you didn't ask for this, ignore it: your password stays the same."
   no_access:
+    portal: "Looking for your own support requests?"
+    portal_link: Go to your requests
     title: You don't have access to Support
     body: "You're signed in as %{email}, but you're not on the support team. Ask a support admin to invite you."
     disabled: Your access to Support has been turned off. Ask a support admin if you need it back.

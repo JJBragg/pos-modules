@@ -1,0 +1,36 @@
+{% doc %}
+  @param {string} [error] - invalid | locked
+  @param {string} [notice] - saved: a password was just set
+  @param {string} [email] - The email to prefill
+  @param {boolean} [captcha_failed] - The captcha was not solved
+{% enddoc %}
+<section class="pos-support-gate" aria-labelledby="pos-support-portal-title">
+  <div>
+    <h1 id="pos-support-portal-title" class="pos-support-title">{{ 'modules/support/portal.sign_in.title' | t }}</h1>
+    <p class="pos-support-page-lede">{{ 'modules/support/portal.sign_in.lede' | t }}</p>
+  </div>
+  {% if error == 'locked' %}
+    <p class="pos-support-callout pos-support-callout-danger" role="alert">{% render 'modules/support/icon', name: 'triangle-alert', size: null %}{{ 'modules/support/sign_in.locked' | t }}</p>
+  {% elsif error %}
+    <p class="pos-support-callout pos-support-callout-danger" role="alert">{% render 'modules/support/icon', name: 'triangle-alert', size: null %}{{ 'modules/support/sign_in.invalid' | t }}</p>
+  {% elsif notice == 'saved' %}
+    <p class="pos-support-callout" role="status">{% render 'modules/support/icon', name: 'circle-check', size: null %}{{ 'modules/support/portal.sign_in.saved' | t }}</p>
+  {% endif %}
+  <form action="/support/sign-in" method="post" class="pos-form">
+    <input type="hidden" name="authenticity_token" value="{{ context.authenticity_token }}">
+    <fieldset>
+      <label for="pos-support-email">{{ 'modules/support/sign_in.email' | t }}</label>
+      <input type="email" name="email" id="pos-support-email" value="{{ email | raw_escape_string }}" autocomplete="username" spellcheck="false" required>
+    </fieldset>
+    <fieldset>
+      <span class="pos-support-label-row">
+        <label for="pos-support-password">{{ 'modules/support/sign_in.password' | t }}</label>
+        <a href="/support/password">{{ 'modules/support/sign_in.forgot' | t }}</a>
+      </span>
+      <input type="password" name="password" id="pos-support-password" autocomplete="current-password" required>
+    </fieldset>
+    {% render 'modules/support/auth/captcha', failed: captcha_failed %}
+    <button type="submit" class="pos-button pos-button-primary">{{ 'modules/support/sign_in.submit' | t }}</button>
+  </form>
+  <p>{{ 'modules/support/portal.sign_in.new_here' | t }} <a href="/support/sign-up">{{ 'modules/support/portal.sign_in.create' | t }}</a></p>
+</section>

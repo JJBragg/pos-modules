@@ -46,6 +46,8 @@ const SAFE_VALUE = new RegExp('^(' + [
 const INTENDED_HTML = new Set([
   'modules/support/public/views/partials/shell.liquid {{ content }}',
   'modules/support/public/views/layouts/support.liquid {{ host_head }}',
+  'modules/support/public/views/layouts/portal.liquid {{ host_head }}',
+  'modules/support/public/views/layouts/portal.liquid {{ content_for_layout }}',
 ]);
 
 const files = [];

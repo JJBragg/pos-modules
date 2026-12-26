@@ -41,6 +41,26 @@ if [ -d "$ROOT/views/pages/support-desk" ]; then
   done
 fi
 
+# 3b. The customer portal: every page passes its gate or is a public account
+#     page, every POST checks CSRF, and nothing in it reads through the desk's
+#     queries, which are scoped for team members and return internal fields.
+PORTAL_FILES=$(find "$ROOT" \( -path '*/portal/*' -o -path '*/pages/support/*' \) -name '*.liquid')
+for f in $(find "$ROOT/views/pages/support" -name '*.liquid'); do
+  case "$f" in
+    */support/sign-in*.liquid|*/support/sign-up*.liquid|*/support/password*.liquid|*/support/password/*) ;;
+    *) if ! grep -q "include 'modules/support/helpers/portal/require_customer'" "$f"; then
+         echo "ci-static: $f does not include modules/support/helpers/portal/require_customer"; FAIL=1
+       fi ;;
+  esac
+  if grep -q '^method: post' "$f" && ! grep -q 'csrf_request_valid' "$f"; then
+    echo "ci-static: $f is a POST page without a context.csrf_request_valid check"; FAIL=1
+  fi
+done
+DESK_READS=$(grep -nE "'modules/support/(queries/)?(tickets|messages|notes|attachments|ticket_events|participants)/" $PORTAL_FILES || true)
+if [ -n "$DESK_READS" ]; then
+  echo "ci-static: the customer portal reads through the desk's queries (use queries/portal):"; echo "$DESK_READS"; FAIL=1
+fi
+
 # 4. Hex colours only in --pos-support-* token definitions (08 §2, WL-1).
 CSS="$ROOT/assets/style/pos-support.css"
 if [ -f "$CSS" ]; then

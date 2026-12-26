@@ -1,0 +1,12 @@
+{% doc %}
+  Shown after a form that emails a link. It never says whether the address
+  has an account.
+  @param {string} kind - sign_up | confirm (right password, address not confirmed) | reset
+{% enddoc %}
+{% assign text_key = 'modules/support/portal.check_email.' | append: kind %}
+<section class="pos-support-gate" aria-labelledby="pos-support-portal-title">
+  <h1 id="pos-support-portal-title" class="pos-support-title">{{ 'modules/support/portal.check_email.title' | t }}</h1>
+  <p class="pos-support-callout" role="status">{% render 'modules/support/icon', name: 'mail', size: null %}{{ text_key | t }}</p>
+  <p class="pos-support-muted">{{ 'modules/support/portal.check_email.missing' | t }} <a href="/support/password">{{ 'modules/support/portal.check_email.again' | t }}</a></p>
+  <p><a href="/support/sign-in">{{ 'modules/support/password.back' | t }}</a></p>
+</section>

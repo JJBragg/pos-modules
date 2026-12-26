@@ -1,0 +1,16 @@
+---
+slug: support/password/new
+layout: modules/support/portal
+---
+{% liquid
+  # the link from the email (public: the token is the credential). Opening it
+  # changes nothing, so a mail scanner that follows it confirms no address.
+  function form = 'modules/support/helpers/text_params', params: context.params, names: 'token,email'
+  function user = 'modules/user/helpers/user_from_temporary_token', token: form.token, email: form.email
+  session support_portal_password_user_id = user.id
+  assign valid = false
+  if user
+    assign valid = true
+  endif
+  render 'modules/support/portal/password_new', valid: valid, error: null
+%}

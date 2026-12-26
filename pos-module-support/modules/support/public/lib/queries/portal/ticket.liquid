@@ -1,0 +1,43 @@
+{% doc %}
+  One ticket by its number with its public messages, or null when it does
+  not exist or is not the customer's (the page answers 404 to both, so a
+  guessed number tells nothing).
+  Returns { ticket, messages, merged_into }: merged_into is the number of
+  the ticket this one was merged into, when the customer may read that one.
+  @param {object} customer - From queries/portal/customer
+  @param {string} number - The number from the address, untrusted
+{% enddoc %}
+{% liquid
+  assign text = number | append: ''
+  assign is_number = text | matches: '\A[1-9][0-9]{0,8}\z'
+  if is_number == false or customer.email == blank
+    return null
+  endif
+  assign wanted = text | plus: 0
+  graphql r = 'modules/support/portal/tickets_by_number', number: wanted, limit: 1
+  assign ticket = r.records.results.first
+  if ticket == blank or ticket.number != wanted
+    return null
+  endif
+  function allowed = 'modules/support/queries/portal/may_read', customer: customer, ticket: ticket
+  unless allowed
+    return null
+  endunless
+
+  assign result = { "ticket": null, "messages": [], "merged_into": null }
+  if ticket.merged_into_id != blank
+    assign ids = []
+    assign ids << ticket.merged_into_id
+    graphql into = 'modules/support/portal/tickets_by_ids', ids: ids, limit: 1
+    assign target = into.records.results.first
+    function target_allowed = 'modules/support/queries/portal/may_read', customer: customer, ticket: target
+    if target_allowed
+      assign result.merged_into = target.number
+    endif
+  endif
+  function view = 'modules/support/queries/portal/ticket_view', ticket: ticket, customer: customer
+  function messages = 'modules/support/queries/portal/messages', ticket: ticket, customer: customer
+  assign result.ticket = view
+  assign result.messages = messages
+  return result
+%}

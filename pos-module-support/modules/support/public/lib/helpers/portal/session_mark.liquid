@@ -1,0 +1,15 @@
+{% doc %}
+  The value the session keeps after a sign-in with a confirmed address
+  (hooks/hook_user_login) and the portal gate compares. It carries the
+  address, so a session that was open before the address was confirmed, or
+  from before the account changed its address, never opens the portal.
+  @param {object} [user] - The account: { id, email }
+{% enddoc %}
+{% liquid
+  if user.id == blank or user.email == blank
+    return null
+  endif
+  assign address = user.email | strip | downcase
+  assign mark = user.id | append: ':' | append: address
+  return mark
+%}

@@ -1,0 +1,55 @@
+{% doc %}
+  Portal accounts: signing up proves nothing until the emailed link is used.
+  Mail goes to this instance's stub.
+  @param {object} contract - The test contract object
+{% enddoc %}
+{% liquid
+  assign stub = 'https://' | append: context.location.host | append: '/test/sendgrid-stub'
+  function _ = 'modules/support/commands/settings/set', key: 'email_api_base_url', value: stub
+  assign email = 8 | random_string | downcase | prepend: 'portal-' | append: '@example.com'
+
+  assign incomplete = { "first_name": "", "last_name": "Test", "email": "not an address" }
+  function refused = 'modules/support/commands/portal/sign_up', object: incomplete, host: context.location.host
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: refused.valid, expected: false, field_name: 'an incomplete form is refused'
+  function contract = 'modules/tests/assertions/presence', contract: contract, object: refused.errors, field_name: 'first_name'
+  function contract = 'modules/tests/assertions/presence', contract: contract, object: refused.errors, field_name: 'email'
+
+  # the background part of a sign-up
+  function sent = 'modules/support/commands/portal/create_account', first_name: 'Portal', last_name: 'Test', email: email, host: context.location.host
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: sent, expected: true, field_name: 'a sign-up emails a link'
+  function user = 'modules/user/queries/user/find', email: email, id: null, with_token: null, expires_in: null
+  function profile = 'modules/user/queries/profiles/find', user_id: user.id, id: null, uuid: null, first_name: null, last_name: null
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: profile.email_verified_at, expected: null, field_name: 'the address is not confirmed yet'
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: profile.roles.size, expected: 0, field_name: 'a customer account has no roles'
+  function again = 'modules/support/commands/portal/send_link', email: email, host: context.location.host
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: again, expected: false, field_name: 'a second link within a minute is not sent'
+  function unknown = 'modules/support/commands/portal/send_link', email: 'nobody-here@example.com', host: context.location.host
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: unknown, expected: false, field_name: 'an unknown address gets nothing'
+
+  # using the link: the password is set and the address confirmed
+  function saved = 'modules/support/commands/auth/set_password', user_id: user.id, password: 'New-password-2026!', password_confirmation: 'New-password-2026!'
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: saved.valid, expected: true, field_name: 'the password is saved'
+  function profile = 'modules/user/queries/profiles/find', user_id: user.id, id: null, uuid: null, first_name: null, last_name: null
+  function contract = 'modules/tests/assertions/presence', contract: contract, object: profile, field_name: 'email_verified_at'
+
+  # a session opened for one address does not count for another
+  assign before = { "id": "7", "email": "Old@example.com" }
+  assign after = { "id": "7", "email": "new@example.com" }
+  function mark_before = 'modules/support/helpers/portal/session_mark', user: before
+  function mark_after = 'modules/support/helpers/portal/session_mark', user: after
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: mark_before, expected: '7:old@example.com', field_name: 'the mark carries the address'
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: mark_after, expected: '7:new@example.com', field_name: 'a changed address gives another mark'
+  assign empty_user = {}
+  function no_mark = 'modules/support/helpers/portal/session_mark', user: empty_user
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: no_mark, expected: null, field_name: 'no account, no mark'
+
+  # where a sign-in may lead
+  assign targets = { "/support": "/support", "/support/requests/12": "/support/requests/12", "/support-desk": "/support", "//evil.example": "/support", "https://evil.example": "/support", "": "/support" }
+  for pair in targets
+    function path = 'modules/support/helpers/portal/return_path', target: pair[0]
+    assign field = 'return path for ' | append: pair[0]
+    function contract = 'modules/tests/assertions/equal', contract: contract, given: path, expected: pair[1], field_name: field
+  endfor
+
+  function _ = 'modules/support/commands/settings/set', key: 'email_api_base_url', value: null
+%}

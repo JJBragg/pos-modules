@@ -1,0 +1,16 @@
+{% doc %}
+  Whether the customer's confirmed address is copied (CC) on a ticket.
+  @param {object} customer - From queries/portal/customer
+  @param {string} ticket_id - The ticket
+{% enddoc %}
+{% liquid
+  # a blank GraphQL filter is ignored and would match any row
+  if customer.email == blank or ticket_id == blank
+    return false
+  endif
+  graphql r = 'modules/support/portal/cc_rows', email: customer.email, ticket_id: ticket_id, limit: 1
+  if r.records.results.size > 0
+    return true
+  endif
+  return false
+%}

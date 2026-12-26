@@ -1,0 +1,12 @@
+---
+slug: support/sign-up
+layout: modules/support/portal
+---
+{% liquid
+  function customer = 'modules/support/queries/portal/customer'
+  if customer
+    redirect_to '/support'
+    break
+  endif
+  render 'modules/support/portal/sign_up', form: null, captcha_failed: false
+%}

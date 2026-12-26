@@ -1,0 +1,27 @@
+# Messages a customer may read: public ones only, fixed here so that no caller
+# can ask for internal notes.
+query ($ticket_id: String!, $limit: Int = 100, $page: Int = 1) {
+  records(
+    page: $page
+    per_page: $limit
+    filter: {
+      table: { value: "modules/support/message" }
+      properties: [{ name: "ticket_id", value: $ticket_id }, { name: "visibility", value: "public" }, { name: "kind", value: "message" }]
+    }
+    sort: [{ created_at: { order: ASC } }]
+  ) {
+    total_pages
+    results {
+      id
+      created_at
+      visibility: property(name: "visibility")
+      author_type: property(name: "author_type")
+      author_id: property(name: "author_id")
+      from_email: property(name: "from_email")
+      body_html: property(name: "body_html")
+      body_text: property(name: "body_text")
+      body_stripped: property(name: "body_stripped")
+      moved_from_ticket_id: property(name: "moved_from_ticket_id")
+    }
+  }
+}

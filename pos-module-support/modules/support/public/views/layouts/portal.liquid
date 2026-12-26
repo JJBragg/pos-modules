@@ -1,0 +1,77 @@
+{% liquid
+  # The customer portal's own layout: nothing of the desk's shell, sidebar,
+  # manifest, push or live updates is loaded here.
+  function brand = 'modules/support/helpers/branding'
+  function host_head = 'modules/core/queries/headscripts/search'
+  assign customer = context.exports.support_portal.support_customer
+
+  # the same policy as the desk's layout, without its socket and worker. No
+  # referrer leaves the site: a password link carries its token in the address
+  assign asset_probe = 'modules/support/style/pos-support.css' | asset_url
+  assign asset_parts = asset_probe | split: '/'
+  assign asset_origin = asset_parts[0] | append: '//' | append: asset_parts[2]
+  assign captcha_origins = ''
+  if context.exports.support_captcha.shown
+    assign captcha_origins = ' https://hcaptcha.com https://*.hcaptcha.com'
+  endif
+  assign csp = "default-src 'self'; script-src 'self' 'unsafe-inline' " | append: asset_origin | append: captcha_origins | append: "; style-src 'self' 'unsafe-inline' https:; img-src 'self' data: https:; font-src 'self' data: https:; connect-src 'self' " | append: asset_origin | append: captcha_origins | append: "; frame-src 'self'" | append: captcha_origins | append: "; frame-ancestors 'self'; base-uri 'self'; form-action 'self'; object-src 'none'"
+  assign security_headers = { "Cache-Control": "private, no-store", "Permissions-Policy": "camera=(), microphone=(), geolocation=(), payment=()", "Referrer-Policy": "same-origin", "X-Content-Type-Options": "nosniff", "X-Robots-Tag": "noindex" }
+  assign security_headers['Content-Security-Policy'] = csp
+  assign security_headers_json = security_headers | json
+  response_headers security_headers_json
+
+  assign document_title = brand.app_name
+  assign page_title = context.exports.support_page.title
+  if page_title != blank
+    assign document_title = page_title | append: ' · ' | append: brand.app_name
+  endif
+  assign color_scheme = 'light dark'
+  if brand.theme_mode == 'dark'
+    assign color_scheme = 'dark'
+  elsif brand.theme_mode == 'light'
+    assign color_scheme = 'light'
+  endif
+  assign favicon = brand.favicon_url | default: brand.icon_url
+%}
+<!DOCTYPE html>
+<html class="pos-app {{ brand.theme_class | raw_escape_string }}" lang="{{ context.language | default: 'en' | raw_escape_string }}">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="color-scheme" content="{{ color_scheme | raw_escape_string }}">
+    <title>{{ document_title | raw_escape_string }}</title>
+    {% if favicon != blank %}<link rel="icon" href="{{ favicon | raw_escape_string }}">{% endif %}
+    {% render 'modules/support/head' %}
+    <link rel="stylesheet" href="{{ 'modules/support/style/pos-support.css' | asset_url }}">
+    <link rel="stylesheet" href="{{ 'modules/support/style/pos-support-portal.css' | asset_url }}">
+    {{ host_head }}
+    {% render 'modules/support/brand_tokens', brand: brand %}
+  </head>
+  <body class="pos-support">
+    <a class="pos-support-skip" href="#pos-support-content">{{ 'modules/support/shell.skip' | t }}</a>
+    {% if customer %}
+      <header class="pos-support-portal-bar">
+        <a class="pos-support-portal-name" href="/support">{% if brand.icon_url != blank %}<img src="{{ brand.icon_url | raw_escape_string }}" alt="" width="28" height="28">{% endif %}{{ brand.app_name | raw_escape_string }}</a>
+        <form action="/sessions" method="post">
+          <input type="hidden" name="authenticity_token" value="{{ context.authenticity_token }}">
+          <input type="hidden" name="_method" value="delete">
+          <input type="hidden" name="redirect_to" value="/support/sign-in">
+          <span class="pos-support-portal-meta">{{ customer.email | raw_escape_string }}</span>
+          <button type="submit" class="pos-button pos-button-small">{{ 'modules/support/shell.sign_out' | t }}</button>
+        </form>
+      </header>
+      <main id="pos-support-content" class="pos-support-portal" tabindex="-1">
+        {{ content_for_layout }}
+      </main>
+    {% else %}
+      <main id="pos-support-content" class="pos-support-centered" tabindex="-1">
+        <p class="pos-support-portal-name">{% if brand.icon_url != blank %}<img src="{{ brand.icon_url | raw_escape_string }}" alt="" width="28" height="28">{% endif %}{{ brand.app_name | raw_escape_string }}</p>
+        {{ content_for_layout }}
+      </main>
+    {% endif %}
+    {% liquid
+      assign drawn = context.exports.support_icons.icons | default: []
+      render 'modules/support/icons/sprite', names: drawn
+    %}
+  </body>
+</html>

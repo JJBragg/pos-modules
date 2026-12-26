@@ -1,0 +1,24 @@
+{% doc %}
+  Creates a customer's account when the address has none, then emails the
+  link that sets its password (commands/portal/send_link). The first
+  password is random and thrown away. The account gets no roles: the portal
+  works from the confirmed address alone, and the desk from memberships.
+  @param {string} first_name - First name
+  @param {string} last_name - Last name
+  @param {string} email - Address, lower case
+  @param {string} host - The request's host
+{% enddoc %}
+{% liquid
+  function existing = 'modules/user/queries/user/find', email: email, id: null, with_token: null, expires_in: null
+  if existing == blank
+    assign no_roles = []
+    assign unusable = 48 | random_string | append: 'aA1'
+    function user = 'modules/user/commands/user/create', first_name: first_name, last_name: last_name, email: email, password: unusable, roles: no_roles, hook_params: null
+    if user.id == blank
+      log user.errors, type: 'ERROR modules/support/commands/portal/create_account'
+      return false
+    endif
+  endif
+  function sent = 'modules/support/commands/portal/send_link', email: email, host: host
+  return sent
+%}

@@ -1,0 +1,71 @@
+{% doc %}
+  Emails the link that sets a portal password (/support/password/new). An
+  address not confirmed yet gets the "confirm your email" wording and a
+  24-hour link; a confirmed one gets a one-hour reset link. Saving the
+  password confirms the address (commands/auth/set_password).
+  An unknown address sends nothing. pos-module-user's limits apply (one a
+  minute, five a day per account), so the form cannot flood an inbox. Pages
+  run it in the background: the time it takes must not tell whether an
+  account exists. Returns whether an email was sent.
+  @param {string} email - The address typed on the form
+  @param {string} [host] - The request's host, used when the desk has no address yet
+{% enddoc %}
+{% liquid
+  assign address = email | append: '' | strip | downcase
+  if address == blank
+    return false
+  endif
+  function user = 'modules/user/queries/user/find', email: address, id: null, with_token: null, expires_in: null
+  if user.id == blank
+    return false
+  endif
+  function profile = 'modules/user/queries/profiles/find', user_id: user.id, id: null, uuid: null, first_name: null, last_name: null
+  if profile.id == blank
+    return false
+  endif
+  function throttled = 'modules/user/helpers/email_verification_throttled', profile: profile
+  if throttled
+    return false
+  endif
+
+  assign wording = 'reset'
+  assign hours = 1
+  if profile.email_verified_at == blank
+    assign wording = 'confirm'
+    assign hours = 24
+  endif
+  function with_token = 'modules/user/queries/user/find', email: address, id: null, with_token: true, expires_in: hours
+  if with_token.token == blank
+    return false
+  endif
+
+  function settings = 'modules/support/helpers/settings'
+  assign base_url = settings.base_url
+  if base_url == blank
+    assign base_url = 'https://' | append: host
+  endif
+  assign encoded_token = with_token.token | url_encode
+  assign encoded_email = address | url_encode
+  assign url = base_url | append: '/support/password/new?token=' | append: encoded_token | append: '&email=' | append: encoded_email
+
+  function brand = 'modules/support/helpers/branding'
+  function support_name = 'modules/support/helpers/support_name', brand: brand
+  assign prefix = 'modules/support/portal.emails.' | append: wording
+  assign key = prefix | append: '_heading'
+  assign heading = key | t: brand: support_name
+  assign key = prefix | append: '_body'
+  assign body = key | t: brand: support_name
+  assign key = prefix | append: '_button'
+  assign label = key | t
+  assign key = prefix | append: '_expiry'
+  assign expiry = key | t
+  assign key = prefix | append: '_reason'
+  assign reason = key | t: brand: support_name
+  capture html
+    render 'modules/support/emails/team', brand: brand, heading: heading, body: body, link: url, link_label: label, steps: null, expiry: expiry, reason: reason
+  endcapture
+  function text = 'modules/support/helpers/team/email_text', brand: brand, heading: heading, body: body, steps: null, link: url, link_label: label, expiry: expiry, reason: reason
+  function _ = 'modules/support/commands/email/send_simple', to_email: address, to_name: null, subject: heading, html: html, text: text
+  function _ = 'modules/user/commands/profiles/mark_verification_sent', object: profile
+  return true
+%}

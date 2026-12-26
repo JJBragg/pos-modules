@@ -1,0 +1,29 @@
+---
+slug: support/sign-up
+method: post
+layout: modules/support/portal
+---
+{% liquid
+  function form = 'modules/support/helpers/text_params', params: context.params, names: 'first_name,last_name,email'
+  unless context.csrf_request_valid
+    response_status 422
+    render 'modules/support/portal/sign_up', form: form, captcha_failed: false
+    break
+  endunless
+  if context.constants.VERIFY_HCAPTCHA == 'true'
+    assign captcha_solved = context.params | hcaptcha
+    unless captcha_solved
+      response_status 422
+      render 'modules/support/portal/sign_up', form: form, captcha_failed: true
+      break
+    endunless
+  endif
+  function result = 'modules/support/commands/portal/sign_up', object: form, host: context.location.host
+  unless result.valid
+    response_status 422
+    render 'modules/support/portal/sign_up', form: result, captcha_failed: false
+    break
+  endunless
+  # the same page whether or not the address already had an account
+  render 'modules/support/portal/check_email', kind: 'sign_up'
+%}

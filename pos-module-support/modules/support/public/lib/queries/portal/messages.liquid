@@ -1,0 +1,65 @@
+{% doc %}
+  The messages of a ticket a customer may read: public customer and agent
+  messages. A message that came from another ticket (a merge) is shown only
+  when the customer also belongs to that ticket: merging two people's
+  requests must not show one the other's emails.
+  Returns [{ id, created_at, from (you|customer|team), body_html, text }].
+  The ticket itself must have passed queries/portal/may_read.
+  @param {object} ticket - From graphql/portal/tickets_*
+  @param {object} customer - From queries/portal/customer
+{% enddoc %}
+{% liquid
+  assign shown = []
+  if ticket.id == blank or customer.email == blank
+    return shown
+  endif
+
+  assign origins = {}
+  # platformos-check-disable NestedGraphQLQuery
+  for page in (1..10)
+    graphql r = 'modules/support/portal/messages', ticket_id: ticket.id, page: page
+    for message in r.records.results
+      if message.visibility != 'public'
+        continue
+      endif
+      assign origin = message.moved_from_ticket_id
+      if origin != blank
+        if origins[origin] == null
+          assign ids = []
+          assign ids << origin
+          graphql from = 'modules/support/portal/tickets_by_ids', ids: ids, limit: 1
+          function origin_allowed = 'modules/support/queries/portal/may_read', customer: customer, ticket: from.records.results.first
+          assign origins[origin] = origin_allowed
+        endif
+        unless origins[origin]
+          continue
+        endunless
+      endif
+
+      assign row = { "id": null, "created_at": null, "from": null, "body_html": null, "text": null }
+      assign row.id = message.id
+      assign row.created_at = message.created_at
+      case message.author_type
+        when 'agent'
+          assign row.from = 'team'
+          assign row.body_html = message.body_html
+        when 'customer'
+          assign row.from = 'customer'
+          if customer.contact_id != blank and message.author_id == customer.contact_id
+            assign row.from = 'you'
+          elsif message.from_email == customer.email
+            assign row.from = 'you'
+          endif
+          assign row.text = message.body_stripped | default: message.body_text
+        else
+          continue
+      endcase
+      assign shown << row
+    endfor
+    if page >= r.records.total_pages
+      break
+    endif
+  endfor
+  # platformos-check-enable NestedGraphQLQuery
+  return shown
+%}

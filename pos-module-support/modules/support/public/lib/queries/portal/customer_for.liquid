@@ -1,0 +1,19 @@
+{% doc %}
+  The customer a confirmed address stands for. It does not check who is
+  asking: pages go through queries/portal/customer.
+  Returns { email, contact_id }, or null for a blank address.
+  @param {string} email - A confirmed address
+{% enddoc %}
+{% liquid
+  assign address = email | append: '' | strip | downcase
+  if address == blank
+    return null
+  endif
+  assign emails = []
+  assign emails << address
+  graphql r = 'modules/support/contacts/search', emails: emails, limit: 1
+  assign customer = { "email": null, "contact_id": null }
+  assign customer.email = address
+  assign customer.contact_id = r.records.results.first.id
+  return customer
+%}

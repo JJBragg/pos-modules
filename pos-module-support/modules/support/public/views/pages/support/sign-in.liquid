@@ -1,0 +1,16 @@
+---
+slug: support/sign-in
+layout: modules/support/portal
+---
+{% liquid
+  function customer = 'modules/support/queries/portal/customer'
+  if customer
+    redirect_to '/support'
+    break
+  endif
+  assign notice = null
+  if context.params.saved == '1'
+    assign notice = 'saved'
+  endif
+  render 'modules/support/portal/sign_in', error: null, notice: notice, email: null, captcha_failed: false
+%}

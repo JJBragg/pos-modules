@@ -21,5 +21,6 @@
   {% else %}
     <p>{{ 'modules/support/no_access.body' | t: email: current_profile.email | raw_escape_string }}</p>
   {% endif %}
+  {% unless impersonated %}<p>{{ 'modules/support/no_access.portal' | t }} <a href="/support">{{ 'modules/support/no_access.portal_link' | t }}</a></p>{% endunless %}
   {% render 'modules/support/auth/sign_out_form', email: current_profile.email %}
 </section>

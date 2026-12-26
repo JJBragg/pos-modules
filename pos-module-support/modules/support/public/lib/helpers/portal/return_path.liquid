@@ -1,0 +1,11 @@
+{% doc %}
+  Where to go after signing in: a path inside the portal, else its first page.
+  @param {string} [target] - The stored path
+{% enddoc %}
+{% liquid
+  assign inside = target | append: '' | matches: '\A/support(?:/[^\s\x5c]*)?\z'
+  if inside
+    return target
+  endif
+  return '/support'
+%}

@@ -1,0 +1,23 @@
+---
+slug: support/password/new
+method: post
+layout: modules/support/portal
+---
+{% liquid
+  assign user_id = context.session.support_portal_password_user_id
+  if context.csrf_request_valid == false or user_id == blank
+    response_status 422
+    render 'modules/support/portal/password_new', valid: false, error: null
+    break
+  endif
+  function form = 'modules/support/helpers/text_params', params: context.params, names: 'password,password_confirmation'
+  # also confirms the address: the link came to it
+  function result = 'modules/support/commands/auth/set_password', user_id: user_id, password: form.password, password_confirmation: form.password_confirmation
+  unless result.valid
+    response_status 422
+    render 'modules/support/portal/password_new', valid: true, error: result.error
+    break
+  endunless
+  session support_portal_password_user_id = null
+  redirect_to '/support/sign-in?saved=1'
+%}

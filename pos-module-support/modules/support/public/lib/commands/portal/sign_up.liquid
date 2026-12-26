@@ -1,0 +1,27 @@
+{% doc %}
+  Checks the sign-up form and creates the account in the background, so the
+  page answers the same, and as fast, whether or not the address already
+  has an account. Nobody chooses a password here: the emailed link does
+  that, so an account made with someone else's address is useless to the
+  person who made it.
+  Returns { valid, errors, first_name, last_name, email }.
+  @param {object} object - { first_name, last_name, email }
+  @param {string} host - The request's host, for the link when the desk has no address yet
+{% enddoc %}
+{% liquid
+  assign form = { "first_name": null, "last_name": null, "email": null }
+  assign form.first_name = object.first_name | strip
+  assign form.last_name = object.last_name | strip
+  assign form.email = object.email | strip | downcase
+  assign c = { "errors": {}, "valid": true }
+  function c = 'modules/core/validations/presence', c: c, object: form, field_name: 'first_name', key: null
+  function c = 'modules/core/validations/presence', c: c, object: form, field_name: 'last_name', key: null
+  function c = 'modules/user/validations/profile_names', c: c, object: form
+  function c = 'modules/core/validations/email', c: c, object: form, field_name: 'email', key: null
+  assign form.valid = c.valid
+  assign form.errors = c.errors
+  if form.valid
+    background _ = 'modules/support/commands/portal/create_account', first_name: form.first_name, last_name: form.last_name, email: form.email, host: host, source_name: 'support_portal_sign_up', priority: 'high', max_attempts: 1
+  endif
+  return form
+%}

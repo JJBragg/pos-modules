@@ -1,0 +1,26 @@
+# Customer portal: only the fields the portal's rules and customer view need.
+# Notes, tags, assignee, SLA and routing fields are left out on purpose.
+query ($number: Int!, $limit: Int = 100, $page: Int = 1) {
+  records(
+    page: $page
+    per_page: $limit
+    filter: { table: { value: "modules/support/ticket" }, properties: [{ name: "number", value_int: $number }] }
+    sort: [{ created_at: { order: DESC } }]
+  ) {
+    total_entries
+    total_pages
+    results {
+      id
+      created_at
+      number: property_int(name: "number")
+      subject: property(name: "subject")
+      status_id: property(name: "status_id")
+      category: property(name: "category")
+      channel: property(name: "channel")
+      requester_id: property(name: "requester_id")
+      merged_into_id: property(name: "merged_into_id")
+      last_customer_message_at: property(name: "last_customer_message_at")
+      last_agent_reply_at: property(name: "last_agent_reply_at")
+    }
+  }
+}

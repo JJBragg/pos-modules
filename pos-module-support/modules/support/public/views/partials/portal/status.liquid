@@ -1,0 +1,6 @@
+{% doc %}
+  A request's customer status.
+  @param {string} label - Customer label
+  @param {string} [category] - Status category, for the colour
+{% enddoc %}
+<span class="pos-support-portal-status pos-support-portal-status-{{ category | raw_escape_string }}">{{ label | raw_escape_string }}</span>

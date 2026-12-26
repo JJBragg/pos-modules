@@ -1,0 +1,42 @@
+{% doc %}
+  The customer's tickets, latest first: the ones they opened and the ones
+  they are copied on (the latest 100 of each). Merged-away tickets are left
+  out; the ticket they went into is listed when the customer belongs to it.
+  Returns an array of customer views (queries/portal/ticket_view).
+  @param {object} customer - From queries/portal/customer
+{% enddoc %}
+{% liquid
+  assign views = []
+  if customer.email == blank
+    return views
+  endif
+
+  assign found = []
+  if customer.contact_id != blank
+    graphql own = 'modules/support/portal/tickets_by_requester', requester_id: customer.contact_id
+    assign found = own.records.results
+  endif
+  graphql rows = 'modules/support/portal/cc_rows', email: customer.email
+  assign ids = rows.records.results | map: 'ticket_id' | array_compact | uniq
+  if ids.size > 0
+    graphql copied = 'modules/support/portal/tickets_by_ids', ids: ids
+    assign found = found | concat: copied.records.results
+  endif
+
+  assign seen = {}
+  # platformos-check-disable NestedGraphQLQuery
+  for ticket in found
+    if seen[ticket.id] or ticket.merged_into_id != blank
+      continue
+    endif
+    assign seen[ticket.id] = true
+    function allowed = 'modules/support/queries/portal/may_read', customer: customer, ticket: ticket
+    if allowed
+      function view = 'modules/support/queries/portal/ticket_view', ticket: ticket, customer: customer
+      assign views << view
+    endif
+  endfor
+  # platformos-check-enable NestedGraphQLQuery
+  assign views = views | sort: 'updated' | reverse
+  return views
+%}

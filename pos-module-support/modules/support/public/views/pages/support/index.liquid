@@ -1,0 +1,15 @@
+---
+slug: support
+layout: modules/support/portal
+---
+{% liquid
+  # platformos-check-disable ConvertIncludeToRender, UnreachableCode
+  include 'modules/support/helpers/portal/require_customer'
+  # platformos-check-enable ConvertIncludeToRender, UnreachableCode
+
+  assign customer = context.exports.support_portal.support_customer
+  function tickets = 'modules/support/queries/portal/tickets', customer: customer
+  assign title = 'modules/support/portal.requests.title' | t
+  export title, namespace: 'support_page'
+  render 'modules/support/portal/requests', tickets: tickets, email: customer.email
+%}

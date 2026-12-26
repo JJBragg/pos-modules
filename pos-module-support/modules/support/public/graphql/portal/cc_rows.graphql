@@ -1,0 +1,17 @@
+# Tickets an address is copied on. ticket_id narrows it to one ticket.
+query ($email: String!, $ticket_id: String, $limit: Int = 100, $page: Int = 1) {
+  records(
+    page: $page
+    per_page: $limit
+    filter: {
+      table: { value: "modules/support/participant" }
+      properties: [{ name: "email", value: $email }, { name: "role", value: "cc" }, { name: "ticket_id", value: $ticket_id }]
+    }
+    sort: [{ created_at: { order: DESC } }]
+  ) {
+    total_pages
+    results {
+      ticket_id: property(name: "ticket_id")
+    }
+  }
+}

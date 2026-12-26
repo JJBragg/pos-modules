@@ -1,0 +1,27 @@
+{% doc %}
+  The customer's requests, latest first.
+  @param {object[]} tickets - Customer views (queries/portal/tickets)
+  @param {string} email - The confirmed address the list belongs to
+{% enddoc %}
+<header class="pos-support-portal-heading">
+  <h1 class="pos-support-title">{{ 'modules/support/portal.requests.title' | t }}</h1>
+</header>
+{% if tickets.size > 0 %}
+  <ul class="pos-support-portal-list">
+    {% for ticket in tickets %}
+      <li>
+        <a href="/support/requests/{{ ticket.number }}">
+          <span class="pos-support-portal-subject">{{ ticket.subject | raw_escape_string }}</span>
+          <span class="pos-support-portal-meta">#{{ ticket.number }} · {% render 'modules/support/time', time: ticket.updated_at, style: 'relative' %}{% unless ticket.own %} · {{ 'modules/support/portal.requests.copied' | t }}{% endunless %}</span>
+        </a>
+        {% render 'modules/support/portal/status', label: ticket.status_label, category: ticket.status_category %}
+      </li>
+    {% endfor %}
+  </ul>
+{% else %}
+  {% liquid
+    assign title = 'modules/support/portal.requests.empty_title' | t
+    assign text = 'modules/support/portal.requests.empty_text' | t: email: email
+    render 'modules/support/empty', icon: 'inbox', title: title, text: text, action_url: null, action_label: null
+  %}
+{% endif %}

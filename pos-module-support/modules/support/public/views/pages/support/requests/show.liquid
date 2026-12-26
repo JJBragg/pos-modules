@@ -1,0 +1,25 @@
+---
+slug: support/requests/:number
+layout: modules/support/portal
+---
+{% liquid
+  # platformos-check-disable ConvertIncludeToRender, UnreachableCode
+  include 'modules/support/helpers/portal/require_customer'
+  # platformos-check-enable ConvertIncludeToRender, UnreachableCode
+
+  assign customer = context.exports.support_portal.support_customer
+  function found = 'modules/support/queries/portal/ticket', customer: customer, number: context.params.number
+  if found == blank
+    response_status 404
+    render 'modules/support/portal/not_found'
+    break
+  endif
+  if found.merged_into != blank
+    assign target = '/support/requests/' | append: found.merged_into
+    redirect_to target
+    break
+  endif
+  assign title = '#' | append: found.ticket.number | append: ' ' | append: found.ticket.subject
+  export title, namespace: 'support_page'
+  render 'modules/support/portal/request', ticket: found.ticket, messages: found.messages
+%}

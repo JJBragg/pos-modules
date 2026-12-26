@@ -1,0 +1,15 @@
+{% doc %}
+  The portal gate. Include it, do not call it as a function: it stops the
+  page with a redirect to the portal's sign-in. Sets support_customer.
+  It never looks at team membership: an agent signs in to the portal as a
+  customer like anyone else.
+{% enddoc %}
+{% liquid
+  function support_customer = 'modules/support/queries/portal/customer'
+  if support_customer == blank
+    session return_to = context.location.pathname
+    redirect_to '/support/sign-in'
+    break
+  endif
+  export support_customer, namespace: 'support_portal'
+%}

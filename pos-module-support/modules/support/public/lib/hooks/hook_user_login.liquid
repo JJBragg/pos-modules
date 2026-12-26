@@ -1,9 +1,13 @@
 {% doc %}
-  user_login hook (pos-module-user, fired after every password sign-in on the
-  instance). While an email is locked after 5 failed desk sign-ins, a sign-in
+  user_login hook (pos-module-user, fired after every sign-in on the
+  instance).
+  1. While an email is locked after 5 failed desk sign-ins, a sign-in
   through another form (the host's /sessions) gets no desk access: the
   session is marked and helpers/require_member signs it out. Failed attempts on other forms are not seen by the desk:
   the host rate-limits its own sign-in form (README, Security).
+  2. A sign-in with a confirmed address opens the customer portal: the
+  session keeps helpers/portal/session_mark, which queries/portal/customer
+  checks. An unconfirmed one does not, even if it is confirmed later.
   @param {object} params - { user, hook_params }
 {% enddoc %}
 {% liquid
@@ -12,8 +16,18 @@
     # the sign-in of this request cannot be undone here (it is written after
     # the hook), so the session is marked and the desk gate signs it out
     session support_sign_in_locked = 'true'
+    session support_portal_mark = null
     log params.user.id, type: 'support_sign_in_locked'
     return { "support_sign_in_locked": true }
   endif
+
+  assign mark = null
+  if params.user.id != blank
+    function profile = 'modules/user/queries/profiles/find', user_id: params.user.id, id: null, uuid: null, first_name: null, last_name: null
+    if profile.email_verified_at != blank
+      function mark = 'modules/support/helpers/portal/session_mark', user: params.user
+    endif
+  endif
+  session support_portal_mark = mark
   return null
 %}

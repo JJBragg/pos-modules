@@ -1,0 +1,36 @@
+{% doc %}
+  @param {object} [form] - { first_name, last_name, email, errors } of the last attempt
+  @param {boolean} [captcha_failed] - The captcha was not solved
+{% enddoc %}
+{% assign fields = "first_name,last_name,email" | split: ',' %}
+<section class="pos-support-gate" aria-labelledby="pos-support-portal-title">
+  <div>
+    <h1 id="pos-support-portal-title" class="pos-support-title">{{ 'modules/support/portal.sign_up.title' | t }}</h1>
+    <p class="pos-support-page-lede">{{ 'modules/support/portal.sign_up.lede' | t }}</p>
+  </div>
+  <form action="/support/sign-up" method="post" class="pos-form">
+    <input type="hidden" name="authenticity_token" value="{{ context.authenticity_token }}">
+    {% for field in fields %}
+      {% liquid
+        assign label_key = 'modules/support/portal.sign_up.' | append: field
+        assign type = 'text'
+        assign autocomplete = 'given-name'
+        if field == 'last_name'
+          assign autocomplete = 'family-name'
+        elsif field == 'email'
+          assign type = 'email'
+          assign autocomplete = 'email'
+        endif
+        assign error = form.errors[field] | first
+      %}
+      <fieldset>
+        <label for="pos-support-{{ field | raw_escape_string }}">{{ label_key | t }}</label>
+        <input type="{{ type | raw_escape_string }}" name="{{ field | raw_escape_string }}" id="pos-support-{{ field | raw_escape_string }}" value="{{ form[field] | raw_escape_string }}" autocomplete="{{ autocomplete | raw_escape_string }}"{% unless field == 'email' %} maxlength="39"{% endunless %} required{% if error %} aria-invalid="true" aria-describedby="pos-support-{{ field | raw_escape_string }}-error"{% endif %}>
+        {% if error %}<p class="pos-support-error" id="pos-support-{{ field | raw_escape_string }}-error">{{ error | raw_escape_string }}</p>{% endif %}
+      </fieldset>
+    {% endfor %}
+    {% render 'modules/support/auth/captcha', failed: captcha_failed %}
+    <button type="submit" class="pos-button pos-button-primary">{{ 'modules/support/portal.sign_up.submit' | t }}</button>
+  </form>
+  <p>{{ 'modules/support/portal.sign_up.have_account' | t }} <a href="/support/sign-in">{{ 'modules/support/sign_in.submit' | t }}</a></p>
+</section>

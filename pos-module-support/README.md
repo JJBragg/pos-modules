@@ -100,6 +100,16 @@ Sign-in lock: 5 failed desk sign-ins for an email within 15 minutes lock it for 
 
 Support roles: `agent` (own departments, reply), `manager` (all departments, reassign, merge, reports), `admin` (also Team and Settings). The optional page `admin/support` (permission `admin_pages.view`, `metadata.menu.title: Support`) adds Support to host admin menus built from page metadata and only redirects to `/support-desk`.
 
+## Customer portal
+
+Version 2.0, in development. Customers sign in at `/support/sign-in` and see their own requests at `/support`, separate from the desk: the pages have their own layout, gate (`helpers/portal/require_customer`) and queries (`queries/portal/*`), and never use the desk's.
+
+- **Accounts.** Anyone can sign up at `/support/sign-up` with a name and an email address. The page never says whether the address already has an account. An emailed link (24 hours, `/support/password/new`) sets the password and confirms the address in one step, so whoever types someone else's address gets nothing. "Forgot your password?" sends a one-hour link. Both need a working email provider, and pos-module-user limits them to one a minute and five a day per account.
+- **What opens the portal.** A confirmed address (`email_verified_at`), and a session opened after it was confirmed, for that address. A changed address has to be confirmed again. An impersonated session is refused.
+- **What a customer sees.** Tickets they opened (the contact that has their address) and tickets that address is copied on. Not their colleagues' tickets, spam, or tickets made from a CX review. A ticket shows its number, subject, customer status label, dates and public messages (`queries/portal/ticket_view` and `queries/portal/messages` are allow-lists). Internal notes, automatic emails, tags, assignee, SLA and activity are never sent to the page. Someone else's number answers the same 404 as one that does not exist.
+- **Merged tickets.** A message that came from another ticket is shown only to a customer who belongs to that ticket too.
+- Sign-in shares the desk's lock and captcha. If the host also has pos-module-user's own registration page, turn it off (`users.register`) or turn on its email verification: an account registered there with a chosen password becomes a customer once its address is confirmed.
+
 ## Constants
 
 | Constant | Purpose |

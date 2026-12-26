@@ -1,0 +1,130 @@
+/* The customer portal. Loaded after pos-support.css and built on its tokens;
+   no colours of its own. */
+@layer pos-support {
+  .pos-support-portal-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem 1rem;
+    padding: 0.75rem 1.25rem;
+    border-block-end: 1px solid var(--pos-support-border);
+    background: var(--pos-support-bg);
+  }
+
+  .pos-support-portal-bar form {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-inline-size: 0;
+  }
+
+  .pos-support-portal-name {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    margin: 0;
+    color: var(--pos-support-text);
+    font-size: var(--pos-support-text-section);
+    font-weight: 650;
+    text-decoration: none;
+  }
+
+  .pos-support-centered .pos-support-portal-name {
+    justify-content: center;
+  }
+
+  .pos-support-portal {
+    box-sizing: border-box;
+    max-inline-size: 48rem;
+    margin: 0 auto;
+    padding: 1.5rem 1.25rem 3rem;
+  }
+
+  .pos-support-portal-heading {
+    margin-block-end: 1rem;
+  }
+
+  .pos-support-portal-meta {
+    color: var(--pos-support-text-muted);
+    font-size: var(--pos-support-text-meta);
+    overflow-wrap: anywhere;
+  }
+
+  .pos-support-portal-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border: 1px solid var(--pos-support-border);
+    border-radius: var(--pos-support-radius-panel);
+    background: var(--pos-support-bg);
+    overflow: hidden;
+  }
+
+  .pos-support-portal-list li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding-inline-end: 1rem;
+  }
+
+  .pos-support-portal-list li + li {
+    border-block-start: 1px solid var(--pos-support-border);
+  }
+
+  .pos-support-portal-list li:hover {
+    background: var(--pos-support-hover);
+  }
+
+  .pos-support-portal-list a {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 0.125rem;
+    min-inline-size: 0;
+    padding: 0.875rem 0 0.875rem 1rem;
+    color: var(--pos-support-text);
+    text-decoration: none;
+  }
+
+  .pos-support-portal-subject {
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+
+  .pos-support-portal-status {
+    flex: none;
+    padding: 0.125rem 0.625rem;
+    border: 1px solid var(--pos-support-border);
+    border-radius: var(--pos-support-radius-pill);
+    background: var(--pos-support-bg-subtle);
+    color: var(--pos-support-text);
+    font-size: var(--pos-support-text-small);
+    font-weight: 600;
+  }
+
+  /* the two that ask the customer for something */
+  .pos-support-portal-status-pending,
+  .pos-support-portal-status-solved {
+    border-color: var(--pos-support-accent);
+    background: var(--pos-support-selected);
+  }
+
+  .pos-support-portal-message {
+    margin-block-end: 0.75rem;
+    padding: 1rem;
+    border: 1px solid var(--pos-support-border);
+    border-radius: var(--pos-support-radius-panel);
+    background: var(--pos-support-bg);
+    overflow-wrap: anywhere;
+  }
+
+  .pos-support-portal-message header {
+    margin-block-end: 0.5rem;
+  }
+
+  .pos-support-portal-message-team {
+    border-inline-start: 3px solid var(--pos-support-accent);
+  }
+}

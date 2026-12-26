@@ -1,0 +1,73 @@
+---
+slug: support/sign-in
+method: post
+layout: modules/support/portal
+---
+{% liquid
+  # The same steps, in the same order, as the desk's sign-in
+  # (support-desk/sign-in-create), sharing its lock; keep the two in step.
+  unless context.csrf_request_valid
+    response_status 422
+    render 'modules/support/portal/sign_in', error: 'invalid', notice: null, email: null, captcha_failed: false
+    break
+  endunless
+
+  # the captcha first: an attempt without it checks no password and does not
+  # count towards the lock
+  function form = 'modules/support/helpers/text_params', params: context.params, names: 'email,password'
+  if context.constants.VERIFY_HCAPTCHA == 'true'
+    assign captcha_solved = context.params | hcaptcha
+    unless captcha_solved
+      response_status 422
+      render 'modules/support/portal/sign_in', error: null, notice: null, email: form.email, captcha_failed: true
+      break
+    endunless
+  endif
+
+  # stored as a failure before the password is checked, so attempts sent at
+  # the same moment cannot all get theirs checked
+  function attempt_id = 'modules/support/commands/sign_in/record_failure', email: form.email
+  function locked = 'modules/support/queries/sign_in/locked', email: form.email, attempt_id: attempt_id
+  if locked
+    function _ = 'modules/support/commands/sign_in/forget_attempt', attempt_id: attempt_id
+    response_status 429
+    render 'modules/support/portal/sign_in', error: 'locked', notice: null, email: form.email, captcha_failed: false
+    break
+  endif
+  if form.email == blank or form.password == blank
+    response_status 422
+    render 'modules/support/portal/sign_in', error: 'invalid', notice: null, email: form.email, captcha_failed: false
+    break
+  endif
+  function checked = 'modules/user/commands/user/verify_password', email: form.email, password: form.password
+  unless checked.valid
+    response_status 422
+    render 'modules/support/portal/sign_in', error: 'invalid', notice: null, email: form.email, captcha_failed: false
+    break
+  endunless
+  function _ = 'modules/support/commands/sign_in/forget_attempt', attempt_id: attempt_id
+
+  # the right password for an address nobody confirmed: no session, a new link
+  function profile = 'modules/user/queries/profiles/find', user_id: checked.id, id: null, uuid: null, first_name: null, last_name: null
+  if profile.email_verified_at == blank
+    background _ = 'modules/support/commands/portal/send_link', email: form.email, host: context.location.host, source_name: 'support_portal_link', priority: 'high', max_attempts: 1
+    render 'modules/support/portal/check_email', kind: 'confirm'
+    break
+  endif
+
+  function target = 'modules/support/helpers/portal/return_path', target: context.session.return_to
+  function res = 'modules/user/commands/session/create', email: null, password: null, hook_params: context.params, validate_password: false, skip_otp: null, user_id: checked.id
+  if res.valid and res.otp_required
+    # pos-module-user's code page signs in and then follows return_to
+    session return_to = target
+    assign otp_email = form.email | strip | downcase
+    session support_captcha_otp_email = otp_email
+    render 'modules/user/2fa/verify', object: context.params
+  elsif res.valid
+    session return_to = null
+    redirect_to target
+  else
+    response_status 422
+    render 'modules/support/portal/sign_in', error: 'invalid', notice: null, email: form.email, captcha_failed: false
+  endif
+%}

@@ -1,0 +1,134 @@
+{% doc %}
+  What a customer can read in the portal (queries/portal/*). Two customers of
+  the same organization, a third one copied on a ticket, and everything the
+  desk keeps to itself.
+  @param {object} contract - The test contract object
+{% enddoc %}
+{% liquid
+  function a = 'support_test_helpers/ticket_fixture', label: 'portal-a'
+  function b = 'support_test_helpers/ticket_fixture', label: 'portal-b'
+  function ann = 'modules/support/queries/portal/customer_for', email: a.contact.emails.first
+  function bob = 'modules/support/queries/portal/customer_for', email: b.contact.emails.first
+  assign carol_email = 8 | random_string | downcase | prepend: 'carol-' | append: '@example.com'
+  function carol = 'modules/support/queries/portal/customer_for', email: carol_email
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: a.contact.organization_id, expected: b.contact.organization_id, field_name: 'both customers belong to one organization'
+
+  # messages: public ones by each customer and an agent, and what must stay inside
+  assign rows = []
+  assign specs = [{ "on": "a", "by": "customer", "visibility": "public", "kind": "message", "text": "ANN-PUBLIC" }, { "on": "a", "by": "agent", "visibility": "public", "kind": "message", "text": "AGENT-PUBLIC" }, { "on": "a", "by": "agent", "visibility": "internal", "kind": "note", "text": "SECRET-NOTE" }, { "on": "a", "by": "agent", "visibility": "internal", "kind": "message", "text": "SECRET-INTERNAL" }, { "on": "a", "by": "agent", "visibility": "public", "kind": "note", "text": "SECRET-MISMARKED" }, { "on": "a", "by": "system", "visibility": "public", "kind": "message", "text": "SECRET-SYSTEM" }, { "on": "b", "by": "customer", "visibility": "public", "kind": "message", "text": "BOB-PRIVATE" }]
+  for spec in specs
+    assign row = { "table": "modules/support/message", "properties": {} }
+    assign row.properties.visibility = spec.visibility
+    assign row.properties.kind = spec.kind
+    assign row.properties.author_type = spec.by
+    assign row.properties.body_text = spec.text
+    assign row.properties.body_html = spec.text
+    assign fixture = a
+    if spec.on == 'b'
+      assign fixture = b
+    endif
+    assign row.properties.ticket_id = fixture.ticket.id
+    if spec.by == 'customer'
+      assign row.properties.author_id = fixture.contact.id
+    endif
+    assign rows << row
+  endfor
+  graphql _ = 'modules/support/records/create_many', records: rows
+
+  # own ticket: listed and readable, someone else's is neither
+  function ann_list = 'modules/support/queries/portal/tickets', customer: ann
+  assign numbers = ann_list | map: 'number'
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: ann_list.size, expected: 1, field_name: 'a customer lists only their own ticket'
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: numbers.first, expected: a.ticket.number, field_name: 'and it is theirs'
+  function other = 'modules/support/queries/portal/ticket', customer: ann, number: b.ticket.number
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: other, expected: null, field_name: "another customer's ticket cannot be read"
+  function own = 'modules/support/queries/portal/ticket', customer: ann, number: a.ticket.number
+  assign own_json = own | json
+  assign shown = 'ANN-PUBLIC,AGENT-PUBLIC' | split: ','
+  for text in shown
+    assign has = false
+    if own_json contains text
+      assign has = true
+    endif
+    function contract = 'modules/tests/assertions/equal', contract: contract, given: has, expected: true, field_name: text
+  endfor
+  assign has_secret = false
+  if own_json contains 'SECRET'
+    assign has_secret = true
+  endif
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: has_secret, expected: false, field_name: 'notes, internal and automatic messages stay inside'
+
+  # the customer view is an allow-list: a new field must be added here on purpose
+  assign keys = own.ticket | hash_keys | sort | join: ','
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: keys, expected: 'created_at,number,own,status_category,status_label,subject,updated,updated_at', field_name: 'fields of the customer view'
+  assign keys = own.messages.first | hash_keys | sort | join: ','
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: keys, expected: 'body_html,created_at,from,id,text', field_name: 'fields of a message'
+
+  # nobody, a blank address, a customer without tickets, and malformed numbers
+  assign nobody = {}
+  function none = 'modules/support/queries/portal/tickets', customer: nobody
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: none.size, expected: 0, field_name: 'no customer lists nothing'
+  function none = 'modules/support/queries/portal/ticket', customer: nobody, number: a.ticket.number
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: none, expected: null, field_name: 'no customer reads nothing'
+  function blank_customer = 'modules/support/queries/portal/customer_for', email: ' '
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: blank_customer, expected: null, field_name: 'a blank address is no customer'
+  function none = 'modules/support/queries/portal/tickets', customer: carol
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: none.size, expected: 0, field_name: 'an address without a contact lists nothing'
+  assign bad_numbers = '0,-1,abc,1 or 1,99999999999' | split: ','
+  assign padded = a.ticket.number | append: 'x'
+  assign bad_numbers << padded
+  assign bad_numbers << ''
+  for bad in bad_numbers
+    function none = 'modules/support/queries/portal/ticket', customer: ann, number: bad
+    assign field = 'number refused: ' | append: bad
+    function contract = 'modules/tests/assertions/equal', contract: contract, given: none, expected: null, field_name: field
+  endfor
+  function anonymous = 'modules/support/queries/portal/customer'
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: anonymous, expected: null, field_name: 'nobody signed in is no customer'
+
+  # a copied person reads the ticket while they are copied, and only that one
+  function _ = 'modules/support/commands/participants/add', ticket_id: b.ticket.id, role: 'cc', email: carol_email, contact_id: null, profile_id: null
+  function copied = 'modules/support/queries/portal/tickets', customer: carol
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: copied.size, expected: 1, field_name: 'a copied person lists the ticket'
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: copied.first.own, expected: false, field_name: 'marked as not their own'
+  function none = 'modules/support/queries/portal/ticket', customer: carol, number: a.ticket.number
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: none, expected: null, field_name: 'a copied person reads no other ticket'
+  function _ = 'modules/support/commands/participants/remove', ticket_id: b.ticket.id, email: carol_email, role: 'cc'
+  function none = 'modules/support/queries/portal/ticket', customer: carol, number: b.ticket.number
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: none, expected: null, field_name: 'removed from the copies, removed from the ticket'
+
+  # merging Bob's ticket into Ann's shows neither the other's messages
+  function merge = 'modules/support/commands/tickets/merge', source: b.ticket, target: a.ticket, actor: a.manager_actor
+  function merged = 'modules/support/queries/portal/ticket', customer: ann, number: a.ticket.number
+  assign merged_json = merged | json
+  assign leaked = false
+  if merged_json contains 'BOB-PRIVATE'
+    assign leaked = true
+  endif
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: leaked, expected: false, field_name: "a merge does not show another customer's messages"
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: merged.messages.size, expected: own.messages.size, field_name: "a merge keeps the customer's own messages"
+  function from_merged = 'modules/support/queries/portal/ticket', customer: bob, number: b.ticket.number
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: from_merged.merged_into, expected: null, field_name: "the merged customer is not told the other ticket's number"
+  function none = 'modules/support/queries/portal/ticket', customer: bob, number: a.ticket.number
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: none, expected: null, field_name: 'the merged customer cannot open the other ticket'
+
+  # spam and the team's follow-up on a CX review are never shown
+  function statuses = 'modules/support/queries/statuses/all'
+  assign hidden = 'spam,cx_review' | split: ','
+  # platformos-check-disable NestedGraphQLQuery
+  for reason in hidden
+    assign values = { "channel": "email" }
+    assign values.status_id = a.ticket.status_id
+    if reason == 'spam'
+      assign values.status_id = statuses.by_key.spam.id
+    else
+      assign values.channel = reason
+    endif
+    function props = 'modules/support/helpers/props', values: values
+    graphql _ = 'modules/support/records/update', id: a.ticket.id, properties: props
+    function none = 'modules/support/queries/portal/ticket', customer: ann, number: a.ticket.number
+    assign field = 'never shown: ' | append: reason
+    function contract = 'modules/tests/assertions/equal', contract: contract, given: none, expected: null, field_name: field
+  endfor
+  # platformos-check-enable NestedGraphQLQuery
+%}
