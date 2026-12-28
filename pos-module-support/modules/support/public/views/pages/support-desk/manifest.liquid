@@ -11,8 +11,8 @@ format: json
   # where supported (Chromium desktop), opening the app or a desk link while
   # the app runs reuses its window instead of starting another one
   assign manifest.launch_handler = { "client_mode": ["navigate-existing", "auto"] }
-  assign suffix = 'modules/support/pwa.suffix' | t
-  assign manifest.name = brand.app_name | append: ' ' | append: suffix | strip
+  function name = 'modules/support/helpers/support_name', brand: brand
+  assign manifest.name = name
   assign manifest.short_name = brand.short_name | default: brand.app_name
   if brand.theme_color != blank
     assign manifest.theme_color = brand.theme_color
