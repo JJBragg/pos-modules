@@ -130,14 +130,19 @@ test('SR4. search and department filter narrow the list and stay in the edit, cl
   await expect(page).toHaveURL(new RegExp(`saved=${reply.id}&q=`));
   await expect(page.locator('.pos-support-saved-replies tbody tr')).toHaveCount(1);
 
-  // a department that has none of these replies: the empty state offers to clear the filters
+  // a reply for all departments shows under "All departments" and under every department (#19)
   await page.goto(desk(`${LIST}?q=${encodeURIComponent(reply.title)}&department=shared`));
   await expect(page.locator(`#sr-row-${reply.id}`)).toBeVisible();
+  // and the list labels it "All departments", not the first department
+  await expect(page.locator(`#sr-row-${reply.id} td`).nth(1)).toHaveText('All departments');
   const departments = await page.locator('#sr-filter-department option').evaluateAll((options) => options.map((o) => (o as HTMLOptionElement).value).filter((v) => v && v !== 'shared'));
   if (departments.length) {
     await page.goto(desk(`${LIST}?q=${encodeURIComponent(reply.title)}&department=${departments[0]}`));
-    await expect(page.locator('.pos-support-empty')).toContainText('No saved replies match');
+    await expect(page.locator(`#sr-row-${reply.id}`)).toBeVisible();
   }
+  // a search that matches nothing: the empty state offers to clear the filters
+  await page.goto(desk(`${LIST}?q=zz-no-such-reply-zz`));
+  await expect(page.locator('.pos-support-empty')).toContainText('No saved replies match');
   deleteReply(reply.id);
   await context.close();
 });

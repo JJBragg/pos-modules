@@ -85,7 +85,7 @@ Steps: on a host app that has no member area, no host admin pages and `users.reg
 Expected:
 - [ ] Generator reports that anonymous visitors cannot register and creates the first admin with no host roles.
 - [ ] The invited person sets a password (≥ 12 characters) from the email link, lands in the desk, and their profile has no host roles even when `USER_DEFAULT_ROLE` is set.
-- [ ] `/support-desk/join` does not read the host's `users.register`: with registration off it still creates an account (no host roles, no desk access until an admin approves). Record whether that is acceptable for a marketing site (open product question, see report); with it on, Request to join works end to end (ONB-4).
+- [ ] The desk offers no sign-up: `/support-desk/join` is 404 whatever the host's `users.register` (removed in #12, ONB-4).
 - [ ] No page of the module links to host pages that do not exist (`/admin`, `/users/new`).
 Validation:
 - E2E 04-access › 12. (on support-dev, which has users)
@@ -226,15 +226,17 @@ Validation:
 
 ### DES-8 · Branded emails (account, customer, agent)
 Old IDs: —
-Steps: trigger a join confirmation, password reset, team invite, access-request email, an acknowledgement and an agent alert; read the stub bodies.
+Steps: trigger a password reset, team invite, an acknowledgement and an agent alert; read the stub bodies.
 Expected:
-- [ ] Account emails use the branded frame: brand bar with the escaped brand name, heading, "What happens next" steps, button plus plain fallback link, expiry, reason footer; table layout for Gmail/Outlook; a plain-text part that is not HTML-escaped.
-- [ ] Customer and agent emails carry the brand name and sender name from branding.
+- [ ] Account emails use the branded frame: brand bar with the escaped brand name, heading, "What happens next" steps (reset: choose a password, sign in; invite: accept and set a password, sign in; invite to an existing account: sign in, accept) (#26), button plus plain fallback link, expiry, reason footer; table layout for Gmail/Outlook; a plain-text part that is not HTML-escaped.
+- [ ] Customer and agent emails carry the brand name and sender name from branding; agent alerts use the branded frame (brand bar, Open ticket button, fallback link, settings footer) (#20).
+- [ ] The logo in the frame has `width="140"` and no height attribute, so Outlook desktop shows it at that width in its own proportions (#20).
 - [ ] Rendering in real clients: EML-12.
 Validation:
-- E2E 18-ux-review › U1.
+- E2E 18-ux-review › U1. (reset email steps, #26)
+- E2E 04-access › 12. (invite email steps, #26)
 - Unit account_emails_test, branding_test (email sender name)
-- E2E: `19-golive-desk.spec.ts` (DES-8): request a password reset and send a team invite, then assert both stub bodies have the brand bar, steps, fallback link, expiry and a `text/plain` part (U1 covers only the join email).
+- E2E: `19-golive-desk.spec.ts` (DES-8): request a password reset and send a team invite, then assert both stub bodies have the brand bar, steps, fallback link, expiry and a `text/plain` part (U1 covers the reset email).
 
 ---
 
@@ -275,22 +277,20 @@ Validation:
 - E2E 16-qa-round › Q1.
 - Unit password_reset_test
 
-### ONB-4 · Request to join, confirm address, request access, approve and decline
+### ONB-4 · No request to join: invitations only (#12)
 Old IDs: A14
-Steps: from the sign-in page, Request to join; open the confirmation email; request access; a support admin approves (role + departments) one requester and declines another; as a host admin without membership request access from the no-access page.
+Steps: open the sign-in page signed out; open `/support-desk/join`, `/support-desk/join/verify` and POST `/support-desk/request-access`; sign in as a host user without membership and open the desk.
 Expected:
-- [ ] Join creates an account (an address that already has one gets a password-reset link instead, with the same page), emails a framed confirmation (resend available); an unconfirmed address cannot request access; one pending request per person.
-- [ ] Request sent page and no-access pages show "Signed in as <email>" with Sign out; sign out works for non-members.
-- [ ] Admins get the "Someone asked for access" alert; Team shows a banner and badge on other tabs while requests wait.
-- [ ] Approve waits for a department (agent), departments hidden for admin; approved requester gets access (`source: request`) and a notification.
-- [ ] Decline: request state `declined`, requester notified and still without access.
+- [ ] The sign-in page has no Request to join link and says to ask a support admin for an invitation.
+- [ ] `/support-desk/join`, `/support-desk/join/verify`, `/support-desk/join/resend` and `/support-desk/request-access` are 404; no account is created.
+- [ ] The no-access page tells a signed-in non-member to ask a support admin to invite them, shows "Signed in as <email>" with Sign out, and has no request form; sign out works.
+- [ ] Settings → Team has no Access requests tab, banner or alert badge; `?tab=requests` opens Members.
 Validation:
 - E2E 16-qa-round › Q3., Q4.
 - E2E 04-access › 14.
-- E2E 18-team-page › T1., T2.
-- E2E 18-ux-review › U1., U2.
-- Unit team_test (unconfirmed address cannot ask; one pending request; approved role/source)
-- E2E: `19-golive-access.spec.ts` (ONB-4): decline a pending request from the Access requests tab; assert the request is `declined`, the stub has the decline email to the requester, and the requester still gets the no-access page.
+- E2E 18-team-page › T1.
+- E2E 18-ux-review › U2.
+- E2E 19-golive-access › ONB-4
 
 ### ONB-5 · Invites: accept, expire, resend, revoke
 Old IDs: A12 (partly)
@@ -463,7 +463,7 @@ Old IDs: B14, B22 (saved reply)
 Steps: Settings → Saved replies: New, Edit in the side panel, search, department filter, unsaved changes, Delete; without JS; insert one in a ticket.
 Expected:
 - [ ] Side panel opens over the list (linkable `?edit=`), row marked Editing/Saved, Escape/Close/Back return focus to the Edit link; Delete asks first.
-- [ ] Search (title any case, text as typed) and department filter narrow the list and persist in edit/close/save links.
+- [ ] Search (title any case, text as typed) and department filter narrow the list and persist in edit/close/save links; a department filter also lists the replies for all departments (#19).
 - [ ] Without JS the panel is rendered by the server and Cancel returns.
 - [ ] Inserted reply replaces variables and is plain text (no entities).
 Validation:
@@ -488,10 +488,10 @@ Validation:
 Old IDs: —
 Steps: Settings → Team: tabs, counts, paging, search, role filter, Add or invite panel, Edit, Without account → Remove all, agent alerts page.
 Expected:
-- [ ] Tabs with counts (Members, Access requests, Open invitations, Disabled, Without account); unknown tab opens Members; banner while requests wait.
+- [ ] Tabs with counts (Members, Open invitations, Disabled, Without account); unknown tab opens Members.
 - [ ] Paging 10/25/50 kept in page links; search and role filter.
-- [ ] Add or invite: side panel with focus inside, Escape closes and focus returns; agent with no department warned; already-member and capitals handled; array/hash values give no 500.
-- [ ] Edit opens in view; admin role hides departments; availability shown; orphaned memberships edit with a name; Remove all deletes orphans (offboards active ones).
+- [ ] Add or invite: side panel with focus inside, Escape closes and focus returns; an agent or manager with no department is refused by the server (#17); already-member and capitals handled; array/hash values give no 500.
+- [ ] Edit opens in view; admin role hides departments; saving an active agent or manager with no department is refused (#17), disabling them is not; availability shown; orphaned memberships edit with a name; Remove all deletes orphans (offboards active ones).
 - [ ] Agent alerts page (admin view): titled "Alerts for <name>", reset to defaults, no critical axe issues.
 - [ ] Nothing centre-aligned; no "translation missing" for unknown sources.
 Validation:
@@ -907,7 +907,7 @@ Validation:
 
 ### EML-11 · Agent alert emails
 Old IDs: A8 (email part), A14 (notification)
-Steps: trigger each alert: new ticket, P0, assigned, customer reply, mention, SLA due soon, SLA breach, unassigned, confirmation period ended, access requested, re-assigned while away, mail loop.
+Steps: trigger each alert: new ticket, P0, assigned, customer reply, mention, SLA due soon, SLA breach, unassigned, confirmation period ended, re-assigned while away, mail loop.
 Expected:
 - [ ] Each goes to the right people (actor excluded, preferences respected), branded, with an Open ticket link and the settings footer.
 Validation:
@@ -924,7 +924,7 @@ Expected:
 - [ ] Account emails (DES-8) render with the brand frame.
 Validation:
 - Manual: `tests/manual/mail-clients.md`, filling its Results table
-- Needs: real SendGrid account and DNS; mailboxes in Gmail (web + Android/iOS app), Outlook.com, Outlook desktop on Windows, Apple Mail on macOS and iOS
+- Needs: real SendGrid account and DNS; mailboxes in Gmail (web + Android/iOS app), Outlook.com, Outlook desktop on Windows, Apple Mail on macOS and iOS. Nobody on the team has Outlook desktop (16 Dec): check the account emails and an agent alert there with a free trial of an email preview service (e.g. Litmus or Email on Acid) instead.
 
 ### EML-13 · Real provider end to end on the go-live installation
 Old IDs: —
@@ -1172,7 +1172,7 @@ Validation:
 
 ### A11Y-1 · axe on every main page
 Old IDs: AX
-Steps: queue, board, ticket, profile, each Settings page, sign-in, join, agent alerts page; light and dark; the five themes.
+Steps: queue, board, ticket, profile, each Settings page, sign-in, no-access page, agent alerts page; light and dark; the five themes.
 Expected:
 - [ ] No serious or critical WCAG 2.1 AA violations; status never by colour alone; 4.5:1 contrast.
 Validation:

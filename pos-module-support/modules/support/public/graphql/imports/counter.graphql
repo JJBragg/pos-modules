@@ -1,0 +1,6 @@
+mutation ($id: ID!, $current: Int!) {
+  record: record_update(id: $id, record: { properties: [{ name: "current", value_int: $current }] }) {
+    id
+    value: property_int(name: "current")
+  }
+}

@@ -1,0 +1,44 @@
+{
+  "_comment": "Copy to mapping.json and fill in. Statuses map Zoho status names to desk status keys (Settings -> Statuses); statusTypes is the fallback by Zoho statusType. Departments map a Zoho department id or name to a desk department name, short code or id. Agents map a Zoho agent email to the email of their desk account (same email needs no entry). ignoreAddresses are the old desk's own addresses, left out of the CC list.",
+  "statuses": {
+    "Open": "progress",
+    "In Progress": "progress",
+    "Awaiting Deploy": "deploy",
+    "On Hold": "hold",
+    "Escalated": "progress",
+    "Confirmation": "confirm",
+    "Resolved": "closed",
+    "Closed": "closed"
+  },
+  "statusTypes": {
+    "Open": "progress",
+    "On Hold": "hold",
+    "Closed": "closed"
+  },
+  "departments": {
+    "platformOS Support": "platformOS",
+    "Tertius Support": "DOB",
+    "DesksNearMe Support": "DesksNearMe",
+    "NearMe Support": "DesksNearMe",
+    "Accela": "Accela"
+  },
+  "agents": {},
+  "agentIds": {},
+  "priorities": {
+    "Urgent": "p0",
+    "High": "p1",
+    "Medium": "p2",
+    "Low": "p3"
+  },
+  "prioritySubjectPrefix": true,
+  "defaultPriority": "p2",
+  "channels": {
+    "Email": "email",
+    "Web": "portal",
+    "Phone": "agent",
+    "Chat": "chat",
+    "Forums": "portal"
+  },
+  "ignoreAddresses": ["@platformos.zohodesk.com"],
+  "skipSpam": true
+}

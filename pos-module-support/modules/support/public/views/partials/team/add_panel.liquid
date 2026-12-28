@@ -8,8 +8,15 @@
   @param {object[]} departments - All departments
   @param {string} tab - The open tab, to come back to
   @param {boolean} [open] - Render the panel open
+  @param {object} [refused] - A refused add: error, email, role, department_ids (comma-separated)
 {% enddoc %}
-{% assign roles = "agent,manager,admin" | split: ',' %}
+{% liquid
+  assign roles = "agent,manager,admin" | split: ','
+  assign checked_ids = null
+  if refused
+    assign checked_ids = refused.department_ids | split: ','
+  endif
+%}
 <dialog id="tm-add-panel" class="pos-support-sidepanel" aria-labelledby="tm-add" data-support-dialog {% if open %}open{% endif %}>
   <form action="/support-desk/settings/team" method="post" class="pos-form pos-support-settings-form pos-support-sidepanel-form" data-support-role-scope>
     <div class="pos-support-sidepanel-head">
@@ -20,6 +27,7 @@
       <input type="hidden" name="authenticity_token" value="{{ context.authenticity_token }}">
       <input type="hidden" name="op" value="invite">
       <input type="hidden" name="tab" value="{{ tab | raw_escape_string }}">
+      {% if refused.error != blank %}<p class="pos-support-callout pos-support-callout-danger" role="alert" id="tm-add-error">{% render 'modules/support/icon', name: 'triangle-alert', size: null %}{{ refused.error | t }}</p>{% endif %}
       {% if candidates.size > 0 %}
         <fieldset>
           <label for="tm-pick">{{ 'modules/support/team.pick_staff' | t }}</label>
@@ -33,12 +41,12 @@
         </fieldset>
         <p class="pos-support-team-or"><span>{{ 'modules/support/team.or_invite' | t }}</span></p>
       {% endif %}
-      <fieldset><label for="tm-email">{{ 'modules/support/team.email' | t }}</label><input id="tm-email" type="email" name="email" required autocomplete="off" data-support-pick-target></fieldset>
-      <fieldset><label for="tm-new-role">{{ 'modules/support/team.role' | t }}</label><select id="tm-new-role" name="role" data-support-role>{% for r in roles %}<option value="{{ r | raw_escape_string }}">{{ 'modules/support/team.roles.' | append: r | t }}</option>{% endfor %}</select></fieldset>
+      <fieldset><label for="tm-email">{{ 'modules/support/team.email' | t }}</label><input id="tm-email" type="email" name="email" value="{{ refused.email | raw_escape_string }}" required autocomplete="off" data-support-pick-target></fieldset>
+      <fieldset><label for="tm-new-role">{{ 'modules/support/team.role' | t }}</label><select id="tm-new-role" name="role" data-support-role>{% for r in roles %}<option value="{{ r | raw_escape_string }}" {% if refused.role == r %}selected{% endif %}>{{ 'modules/support/team.roles.' | append: r | t }}</option>{% endfor %}</select></fieldset>
       <fieldset data-support-departments>
         <legend>{{ 'modules/support/team.departments' | t }}</legend>
         {% render 'modules/support/team/departments_help' %}
-        {% render 'modules/support/team/department_choices', departments: departments, checked_ids: null, active_only: true, form_id: null %}
+        {% render 'modules/support/team/department_choices', departments: departments, checked_ids: checked_ids, active_only: true, form_id: null %}
       </fieldset>
       <p class="pos-supplementary" data-support-admin-note hidden>{{ 'modules/support/team.admin_departments' | t }}</p>
     </div>

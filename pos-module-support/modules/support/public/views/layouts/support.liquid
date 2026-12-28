@@ -90,8 +90,12 @@
     {% render 'modules/support/shell', brand: brand, member: member, profile: current_profile, content: content_for_layout, pathname: context.location.pathname, nav: nav, view: context.params.view %}
     {% if brand.uses_monogram and member.role == 'admin' and member.state == 'active' %}<span class="pos-support-icon-probe" hidden data-support-monogram="support-icon" data-support-monogram-signature="{{ brand.monogram_signature | raw_escape_string }}" data-support-monogram-token="{{ context.authenticity_token }}">{% render 'modules/support/brand_frame', plain: false %}</span>{% endif %}
     {% liquid
+      # a flash is shown once: on the page that sets it or the page a form
+      # redirects to. Keeping it when this page has the same path as the one
+      # that set it (a form posting to its own page's slug) showed it again on
+      # the next page as well.
       function flash = 'modules/core/commands/session/get', key: 'sflash', clear: null
-      if context.location.pathname != flash.from or flash.force_clear
+      if flash.message != blank or context.location.pathname != flash.from or flash.force_clear
         function _ = 'modules/core/commands/session/clear', key: 'sflash'
       endif
       render 'modules/common-styling/toasts', message: flash.message, severity: flash.severity, autohide: flash.autohide, delay: flash.delay

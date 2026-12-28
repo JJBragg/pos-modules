@@ -225,9 +225,7 @@
   // Settings → Team: an admin's departments are ignored, so the list is hidden
   // for that role (an "all departments" note shows instead); agents and
   // managers see what their departments do. The scope is the form, or a
-  // [data-support-role-scope] element (an access-request table row, whose
-  // fields belong to a form elsewhere). There, Approve stays disabled until
-  // an agent or manager has at least one department.
+  // [data-support-role-scope] element around it.
   const roleScope = (select) => select.closest('[data-support-role-scope]') || select.form;
   const syncRole = (select) => {
     const scope = roleScope(select);
@@ -239,12 +237,6 @@
     departments.querySelectorAll('[data-support-role-help]').forEach((help) => {
       help.hidden = help.dataset.supportRoleHelp !== select.value;
     });
-    const approve = scope.querySelector('[data-support-needs-department]');
-    if (approve) {
-      const missing = !admin && !departments.querySelector('input[type="checkbox"]:checked');
-      approve.disabled = missing;
-      scope.querySelectorAll('[data-support-needs-department-hint]').forEach((hint) => { hint.hidden = !missing; });
-    }
   };
   document.querySelectorAll('select[data-support-role]').forEach(syncRole);
   document.addEventListener('change', (event) => {

@@ -38,8 +38,10 @@
   endif
 
   assign department_ids = department_ids | default: []
-  if role == 'agent' and department_ids.size == 0
-    assign result.error = 'modules/support/team.errors.agent_departments'
+  # agents and managers need a department (an admin's are ignored), checked
+  # here and not only in the browser (#17)
+  if role != 'admin' and department_ids.size == 0
+    assign result.error = 'modules/support/team.errors.departments_required'
     return result
   endif
 

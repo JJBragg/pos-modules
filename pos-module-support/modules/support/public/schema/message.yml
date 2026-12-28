@@ -48,3 +48,5 @@ properties:
     type: text
   - name: sent_with_id
     type: string
+  - name: legacy_id
+    type: string

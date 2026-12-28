@@ -6,8 +6,27 @@
   @param {object} [person] - Its profile; none when the user was deleted
   @param {object[]} departments - All departments
   @param {string} tab - The open tab, to come back to
+  @param {object} [refused] - A refused save of this member: error and the values that were sent, shown instead of the stored ones
 {% enddoc %}
-{% assign roles = "agent,manager,admin" | split: ',' %}
+{% liquid
+  assign roles = "agent,manager,admin" | split: ','
+  assign shown = { "role": null, "department_ids": null, "job_title": null, "on_duty_manager": false, "state": null }
+  assign shown.role = member.role
+  assign shown.department_ids = member.department_ids
+  assign shown.job_title = member.job_title
+  assign shown.on_duty_manager = member.on_duty_manager
+  assign shown.state = member.state
+  if refused
+    assign shown.role = refused.role
+    assign shown.department_ids = refused.department_ids | split: ','
+    assign shown.job_title = refused.job_title
+    assign shown.on_duty_manager = false
+    if refused.on_duty_manager == 'true'
+      assign shown.on_duty_manager = true
+    endif
+    assign shown.state = refused.state
+  endif
+%}
 <section class="pos-card pos-support-step pos-support-jump-target" id="tm-edit-section" tabindex="-1" aria-labelledby="tm-edit" data-support-focus-on-load>
   <h2 id="tm-edit" class="pos-heading-3">{{ 'modules/support/settings.edit' | t }}: {% if person %}{{ person.name | default: person.email | raw_escape_string }}{% else %}{{ 'modules/support/team.deleted_user' | t }}{% endif %}</h2>
   <form action="/support-desk/settings/team" method="post" class="pos-form pos-support-settings-form">
@@ -15,12 +34,13 @@
     <input type="hidden" name="op" value="update">
     <input type="hidden" name="member_id" value="{{ member.id }}">
     <input type="hidden" name="tab" value="{{ tab | raw_escape_string }}">
-    <fieldset><label for="tm-role">{{ 'modules/support/team.role' | t }}</label><select id="tm-role" name="role" data-support-role>{% for r in roles %}<option value="{{ r | raw_escape_string }}" {% if member.role == r %}selected{% endif %}>{{ 'modules/support/team.roles.' | append: r | t }}</option>{% endfor %}</select></fieldset>
-    <fieldset data-support-departments><legend>{{ 'modules/support/team.departments' | t }}</legend>{% render 'modules/support/team/departments_help' %}{% render 'modules/support/team/department_choices', departments: departments, checked_ids: member.department_ids, active_only: false, form_id: null %}</fieldset>
+    {% if refused.error != blank %}<p class="pos-support-callout pos-support-callout-danger" role="alert" id="tm-edit-error">{% render 'modules/support/icon', name: 'triangle-alert', size: null %}{{ refused.error | t }}</p>{% endif %}
+    <fieldset><label for="tm-role">{{ 'modules/support/team.role' | t }}</label><select id="tm-role" name="role" data-support-role>{% for r in roles %}<option value="{{ r | raw_escape_string }}" {% if shown.role == r %}selected{% endif %}>{{ 'modules/support/team.roles.' | append: r | t }}</option>{% endfor %}</select></fieldset>
+    <fieldset data-support-departments><legend>{{ 'modules/support/team.departments' | t }}</legend>{% render 'modules/support/team/departments_help' %}{% render 'modules/support/team/department_choices', departments: departments, checked_ids: shown.department_ids, active_only: false, form_id: null %}</fieldset>
     <p class="pos-supplementary" data-support-admin-note hidden>{{ 'modules/support/team.admin_departments' | t }}</p>
-    <fieldset><label for="tm-title">{{ 'modules/support/team.job_title' | t }}</label><input id="tm-title" name="job_title" value="{{ member.job_title | raw_escape_string }}"></fieldset>
-    <fieldset><label><input type="checkbox" name="on_duty_manager" value="true" {% if member.on_duty_manager %}checked{% endif %}> {{ 'modules/support/team.on_duty_help' | t }}</label></fieldset>
-    <fieldset><label for="tm-state">{{ 'modules/support/settings.state' | t }}</label><select id="tm-state" name="state"><option value="active" {% if member.state != 'disabled' %}selected{% endif %}>{{ 'modules/support/team.states.active' | t }}</option><option value="disabled" {% if member.state == 'disabled' %}selected{% endif %}>{{ 'modules/support/team.states.disabled' | t }}</option></select></fieldset>
+    <fieldset><label for="tm-title">{{ 'modules/support/team.job_title' | t }}</label><input id="tm-title" name="job_title" value="{{ shown.job_title | raw_escape_string }}"></fieldset>
+    <fieldset><label><input type="checkbox" name="on_duty_manager" value="true" {% if shown.on_duty_manager %}checked{% endif %}> {{ 'modules/support/team.on_duty_help' | t }}</label></fieldset>
+    <fieldset><label for="tm-state">{{ 'modules/support/settings.state' | t }}</label><select id="tm-state" name="state"><option value="active" {% if shown.state != 'disabled' %}selected{% endif %}>{{ 'modules/support/team.states.active' | t }}</option><option value="disabled" {% if shown.state == 'disabled' %}selected{% endif %}>{{ 'modules/support/team.states.disabled' | t }}</option></select></fieldset>
     <div class="pos-support-actions">
       <button type="submit" class="pos-button pos-button-primary">{{ 'modules/support/settings.save' | t }}</button>
       <a class="pos-button" href="/support-desk/settings/team?tab={{ tab | raw_escape_string }}">{{ 'modules/support/team.cancel' | t }}</a>

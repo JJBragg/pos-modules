@@ -141,7 +141,6 @@ metadata:
 | `support-desk/board/move` | post | html (redirect) / json | — | `support.tickets.reply` | yes | change status from the board |
 | `support-desk/sign-in` | get/post | html | support | public | yes | desk sign-in; POST calls `modules/user/commands/session/create` (2FA via the user module's verify partial) |
 | `support-desk/invites/:id` | get/post | html | support | invite token | yes | set password and join (D-25) |
-| `support-desk/request-access` | post | html | — | signed in, not a member | yes | creates an access request, notifies support admins |
 | `support-desk/tickets/:id` | get | html | support | `support.tickets.read` + department scope | — | `pages/support-desk/tickets/show.liquid` |
 | `support-desk/tickets/:id/messages` | post | html (redirect) / json | — | `support.tickets.reply` | yes | `…/tickets/messages/create.liquid` |
 | `support-desk/tickets/:id/update` | post | json | `''` | `support.tickets.reply` | yes | status, priority, assignee, department, tags, snooze |

@@ -101,13 +101,6 @@ const inviteOf = (email: string): any => liquid(`{% liquid
   echo out | json | html_safe
 %}`).i;
 
-const requestsOf = (profileId: string): any[] => liquid(`{% liquid
-  graphql r = 'modules/support/access_requests/search', profile_id: '${profileId}', limit: 10
-  assign out = { "list": null }
-  assign out.list = r.records.results
-  echo out | json | html_safe
-%}`).list || [];
-
 const events = (eventType: string, limit = 30): any[] => liquid(`{% liquid
   graphql r = 'modules/support/ticket_events/search', event_type: '${eventType}', limit: ${limit}
   assign out = { "list": null }
@@ -199,7 +192,6 @@ const linkIn = (body: any, pattern: RegExp): string => {
   return match[0];
 };
 const INVITE_LINK = /https?:\/\/[^\s"'<>]+\/support-desk\/invites\/[^\s"'<>]+/;
-const VERIFY_LINK = /https?:\/\/[^\s"'<>]+\/support-desk\/join\/verify\?token=[^\s"'<>]+/;
 const RESET_LINK = /https?:\/\/[^\s"'<>]+\/support-desk\/password\/new\?token=[^\s"'<>]+/;
 const mailsTo = (email: string) => stubBodies().filter((b) => recipients(b).includes(email.toLowerCase()));
 
@@ -247,92 +239,31 @@ test.afterAll(() => disable(inviterMember));
 // ONB — onboarding and access
 // =====================================================================
 
-test('ONB-4 an unconfirmed address cannot ask; one pending request per person; admins are alerted; a declined requester is emailed and still has no access', async ({ browser }) => {
-  const email = `${unique('decline')}@e2e.example`;
-  const name = unique('E2E Decline');
-  const password = 'Decline-password-2026';
-  const { context, page } = await anonymous(browser);
-  await page.goto(desk('/support-desk/sign-in'));
-  await page.click('a[href="/support-desk/join"]');
-  await page.fill('#pos-support-join-name', name);
-  await page.fill('#pos-support-join-email', email);
-  await page.fill('#pos-support-join-password', password);
-  await page.fill('#pos-support-join-confirm', password);
-  await page.click('form[action="/support-desk/join"] button[type=submit]');
-  await expect(page.locator('.pos-support-callout[role=status]')).toBeVisible();
-  const confirmation = await waitForStub((b) => recipients(b).includes(email) && contentOf(b).includes('/support-desk/join/verify'));
+test('ONB-4 there is no request to join (#12): no sign-in link, the join and request-access URLs are gone, and a signed-in non-member is told to ask for an invitation', async ({ browser }) => {
+  const anon = await anonymous(browser);
+  await anon.page.goto(desk('/support-desk/sign-in'));
+  await expect(anon.page.locator('a[href="/support-desk/join"]')).toHaveCount(0);
+  await expect(anon.page.locator('.pos-support-gate')).toContainText('Ask a support admin to invite you.');
+  for (const url of ['/support-desk/join', '/support-desk/join/verify']) {
+    expect((await anon.page.request.get(desk(url), { maxRedirects: 0 })).status(), url).toBe(404);
+  }
+  const joiner = `${unique('no-join')}@e2e.example`;
+  const join = await anon.page.request.post(desk('/support-desk/join'), { form: { authenticity_token: 'x', name: 'No Join', email: joiner, password: 'No-join-password-2026', password_confirmation: 'No-join-password-2026' }, maxRedirects: 0 });
+  expect(join.status()).toBe(404);
+  expect(userExists(joiner)).toBe(false);
+  await anon.context.close();
 
-  // signed in before confirming: no request can be sent
-  await signIn(page, { email, password });
-  await page.goto(desk('/support-desk'));
-  await expect(page.locator('form[action="/support-desk/join/resend"]')).toBeVisible();
-  await expect(page.locator('.pos-support-gate-signout-who')).toContainText(email);
-  const early = await post(page, '/support-desk/request-access', { note: 'too early' });
-  expect(early.status()).toBeLessThan(500);
-  expect(await early.text()).toContain('Confirm your email address before asking for access.');
-  const profileId = profileOf(email).id;
-  expect(requestsOf(profileId)).toEqual([]);
-
-  // confirm, then ask
-  await page.goto(linkIn(confirmation, VERIFY_LINK));
-  await page.fill('#ra-note', 'E2E: please decline me');
-  await page.click('form[action="/support-desk/request-access"] button[type=submit]');
-  await expect(page.locator('.pos-support-gate h1')).toHaveText('Request sent');
-  await expect(page.locator('.pos-support-gate-signout-who')).toContainText(email);
-
-  // the support admins get "… asks for access to Support"
-  const alert = await waitForStub((b) => recipients(b).includes(users.superadmin.email.toLowerCase()) && JSON.stringify(b).includes(`${name} asks for access to Support`));
-  expect(contentOf(alert)).toContain(email);
-
-  // a second request while one waits is refused
-  const again = await post(page, '/support-desk/request-access', { note: 'again' });
-  expect(await again.text()).toContain('Your request is waiting for an admin.');
-  expect(requestsOf(profileId).filter((r) => r.state === 'pending').length).toBe(1);
-
-  // the admin declines it from the Access requests tab
-  const admin = await contextFor(browser, users.superadmin);
-  await admin.page.goto(desk(`/support-desk/settings/team?tab=requests&q=${encodeURIComponent(email)}`));
-  const row = admin.page.locator('tr[data-support-request]', { hasText: email });
-  await expect(row).toContainText('E2E: please decline me');
-  await row.locator('button[value=decline]').click();
-  await expect(admin.page.locator('tr[data-support-request]', { hasText: email })).toHaveCount(0);
-  await admin.context.close();
-
-  await expect.poll(() => requestsOf(profileId)[0]?.state, { timeout: 20000 }).toBe('declined');
-  await waitForStub((b) => recipients(b).includes(email) && JSON.stringify(b).includes('was declined'));
+  const nonMember = createHostUser(`${unique('outsider')}@e2e.example`, []);
+  const { context, page } = await contextFor(browser, nonMember);
   const response = await page.goto(desk('/support-desk'));
   expect(response!.status()).toBe(403);
   await expect(page.locator('h1')).toContainText(NO_ACCESS);
-  await expect(page.locator('.pos-support-queue')).toHaveCount(0);
-  expect(memberOf(profileId)).toBeNull();
-  // and a new request within a day of the decline is refused
-  const retry = await post(page, '/support-desk/request-access', { note: 'once more' });
-  expect(await retry.text()).toContain('Your last request was declined less than a day ago.');
-
-  // Sign out works for a non-member
-  await page.goto(desk('/support-desk'));
+  await expect(page.locator('.pos-support-gate')).toContainText('Ask a support admin to invite you.');
+  await expect(page.locator('textarea[name=note], form[action="/support-desk/request-access"], form[action="/support-desk/join/resend"]')).toHaveCount(0);
+  const ra = await page.request.post(desk('/support-desk/request-access'), { form: { authenticity_token: 'x', note: 'let me in' }, maxRedirects: 0 });
+  expect(ra.status()).toBe(404);
   await page.click('.pos-support-gate-signout button');
   await expect(page).toHaveURL(/\/support-desk\/sign-in/);
-  await context.close();
-});
-
-test('ONB-4 joining with an address that already has an account shows the same page and emails a reset link instead', async ({ browser }) => {
-  const existing = createHostUser(`${unique('existing')}@e2e.example`, []);
-  const { context, page } = await anonymous(browser);
-  await page.goto(desk('/support-desk/join'));
-  await page.fill('#pos-support-join-name', 'Already Here');
-  await page.fill('#pos-support-join-email', existing.email.toUpperCase());
-  await page.fill('#pos-support-join-password', 'Another-password-2026');
-  await page.fill('#pos-support-join-confirm', 'Another-password-2026');
-  await page.click('form[action="/support-desk/join"] button[type=submit]');
-  await expect(page.locator('h1')).toHaveText('Check your email');
-  await expect(page.locator('.pos-support-callout[role=status]')).toBeVisible();
-  const mail = await waitForStub((b) => recipients(b).includes(existing.email) && contentOf(b).includes('/support-desk/password/new'));
-  expect(linkIn(mail, RESET_LINK)).toBeTruthy();
-  expect(mailsTo(existing.email).some((b) => contentOf(b).includes('/support-desk/join/verify'))).toBe(false);
-  // the old password still signs in: nothing was changed on the account
-  await signIn(page, existing);
-  await expect(page.locator('h1')).toContainText(NO_ACCESS);
   await context.close();
 });
 
@@ -911,19 +842,8 @@ test('ROL-4 every desk POST with a bad token is refused and changes nothing', as
 %}`).list)).not.toContain(blockPattern);
     await admin.context.close();
 
-    // request access by a signed-in non-member
-    const non = await contextFor(browser, outsider);
-    const ra = await non.page.request.post(desk('/support-desk/request-access'), { form: { authenticity_token: 'bad', note: 'csrf' }, maxRedirects: 0 });
-    refused('/support-desk/request-access', ra.status(), ra.headers()['location']);
-    expect(requestsOf(profileOf(outsider.email).id)).toEqual([]);
-    await non.context.close();
-
-    // public forms: join, invite accept, password forms, sign-in
+    // public forms: invite accept, password forms, sign-in
     const anon = await anonymous(browser);
-    const joiner = `${unique('csrf-join')}@e2e.example`;
-    const join = await anon.page.request.post(desk('/support-desk/join'), { form: { authenticity_token: 'bad', name: 'CSRF', email: joiner, password: 'Csrf-password-2026', password_confirmation: 'Csrf-password-2026' }, maxRedirects: 0 });
-    refused('/support-desk/join', join.status(), join.headers()['location']);
-    expect(userExists(joiner)).toBe(false);
     const invitee = `${unique('csrf-invite')}@e2e.example`;
     expect(inviteByCommand(inviter.email, invitee, 'agent', [fixtures]).valid).toBe(true);
     const link = linkIn(await waitForStub((m) => recipients(m).includes(invitee) && INVITE_LINK.test(contentOf(m))), INVITE_LINK);

@@ -17,13 +17,11 @@
       <label for="tm-q" class="pos-support-sr-only">{{ 'modules/support/team.search' | t }}</label>
       <input type="search" id="tm-q" name="q" value="{{ data.q | raw_escape_string }}" placeholder="{{ 'modules/support/team.search_placeholder' | t }}" autocomplete="off">
     </div>
-    {% if tab != 'requests' %}
-      <label for="tm-role-filter" class="pos-support-sr-only">{{ 'modules/support/team.role_filter' | t }}</label>
-      <select id="tm-role-filter" name="role">
-        <option value="">{{ 'modules/support/team.all_roles' | t }}</option>
-        {% for r in roles %}<option value="{{ r | raw_escape_string }}" {% if data.role == r %}selected{% endif %}>{{ 'modules/support/team.roles.' | append: r | t }}</option>{% endfor %}
-      </select>
-    {% endif %}
+    <label for="tm-role-filter" class="pos-support-sr-only">{{ 'modules/support/team.role_filter' | t }}</label>
+    <select id="tm-role-filter" name="role">
+      <option value="">{{ 'modules/support/team.all_roles' | t }}</option>
+      {% for r in roles %}<option value="{{ r | raw_escape_string }}" {% if data.role == r %}selected{% endif %}>{{ 'modules/support/team.roles.' | append: r | t }}</option>{% endfor %}
+    </select>
     <button type="submit" class="pos-button pos-support-team-search-button">{{ 'modules/support/team.search_button' | t }}</button>
   </form>
 
@@ -69,8 +67,6 @@
 </div>
 
 {% case tab %}
-  {% when 'requests' %}
-    <p class="pos-supplementary">{{ 'modules/support/team.notes.requests' | t }}</p>
   {% when 'invitations' %}
     <p class="pos-supplementary">{{ 'modules/support/team.notes.invitations' | t }}</p>
   {% when 'disabled' %}

@@ -1,7 +1,8 @@
 {% doc %}
   Changes a team member (09 §1.5): role, departments, job title, on-duty
   flag, disable or re-enable. The last active admin can be neither disabled
-  nor demoted. Disabling takes effect on the next request (the gate reads
+  nor demoted. An active agent or manager keeps at least one department
+  (#17: enforced here, not only in the browser). Disabling takes effect on the next request (the gate reads
   the record), re-assigns their open tickets and removes their push
   subscriptions. Every change writes an audit row. Returns { valid, error }.
   @param {object} member - team_member being changed
@@ -57,6 +58,18 @@
 
   if params.department_ids != null
     assign values.department_ids = params.department_ids | uniq | array_compact
+  endif
+  # the member as it will be: an active agent or manager needs a department
+  # (disabling someone, or making them admin, needs none)
+  assign next_role = values.role | default: member.role
+  assign next_state = values.state | default: member.state
+  assign next_departments = member.department_ids | default: []
+  if values.department_ids != null
+    assign next_departments = values.department_ids
+  endif
+  if next_role != 'admin' and next_state != 'disabled' and next_departments.size == 0
+    assign result.error = 'modules/support/team.errors.departments_required'
+    return result
   endif
   if params.job_title != null
     assign values.job_title = params.job_title | strip | truncate: 60, ''
