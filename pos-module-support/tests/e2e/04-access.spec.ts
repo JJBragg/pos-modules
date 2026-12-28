@@ -37,7 +37,7 @@ test.describe.serial('access', () => {
     // "What happens next" (#26)
     expect(contentOf(email)).toContain('What happens next');
     expect(contentOf(email)).toContain('Accept the invitation with the button below and set your password.');
-    expect(contentOf(email)).toContain('Sign in to see the tickets of your departments.');
+    expect(contentOf(email)).toContain('Start working on your departments');
     await admin.context.close();
 
     const context = await browser.newContext();
