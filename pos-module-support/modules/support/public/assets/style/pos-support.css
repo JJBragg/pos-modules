@@ -2101,6 +2101,20 @@
     inline-size: 100%;
   }
 
+  .pos-support-captcha {
+    display: flex;
+    flex-direction: column;
+    gap: 0.375rem;
+    /* the size of hCaptcha's box, so the form does not jump when it loads */
+    min-block-size: 78px;
+  }
+
+  .pos-support-captcha-error {
+    margin: 0;
+    color: var(--pos-support-danger);
+    font-size: var(--pos-support-text-meta);
+  }
+
   /* sign out for people who are signed in but can't open the desk */
   .pos-support-gate-signout {
     display: flex;

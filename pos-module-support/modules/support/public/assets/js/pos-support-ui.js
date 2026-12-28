@@ -120,6 +120,17 @@
     if (event.target.getAttribute && event.target.getAttribute('aria-invalid') === 'true' && event.target.checkValidity()) clearError(event.target);
   });
 
+  // hCaptcha (sign-in, password reset): ask for it before sending, so the
+  // password does not have to be typed again
+  document.addEventListener('submit', (event) => {
+    const box = event.target.querySelector('[data-support-captcha]');
+    if (!box) return;
+    const answer = box.querySelector('[name="h-captcha-response"]');
+    const missing = !answer || !answer.value;
+    box.querySelector('[data-support-captcha-error]').hidden = !missing;
+    if (missing) event.preventDefault();
+  });
+
   // Loading state: a form that loads a new page (save, delete, merge…) shows
   // the progress bar until the page changes; read after the submit is handled,
   // so forms sent with fetch (board, bulk, queue filters) are left alone.

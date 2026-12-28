@@ -9,12 +9,17 @@
   # Security headers. Scripts load only from the desk and the asset CDN; the
   # inline scripts of common-styling and push need 'unsafe-inline'. Styles
   # and images may come from any https origin (host theme, logos, customer
-  # email images in the sandboxed frame).
+  # email images in the sandboxed frame). hCaptcha is let in only on the pages
+  # that show its box (auth/captcha); styles already allow any https origin.
   assign asset_probe = 'modules/support/style/pos-support.css' | asset_url
   assign asset_parts = asset_probe | split: '/'
   assign asset_origin = asset_parts[0] | append: '//' | append: asset_parts[2]
   assign socket_origin = 'wss://' | append: context.location.host
-  assign csp = "default-src 'self'; script-src 'self' 'unsafe-inline' " | append: asset_origin | append: "; style-src 'self' 'unsafe-inline' https:; img-src 'self' data: blob: https:; font-src 'self' data: https:; connect-src 'self' " | append: socket_origin | append: ' ' | append: asset_origin | append: "; frame-src 'self'; worker-src 'self'; manifest-src 'self'; frame-ancestors 'self'; base-uri 'self'; form-action 'self'; object-src 'none'"
+  assign captcha_origins = ''
+  if context.exports.support_captcha.shown
+    assign captcha_origins = ' https://hcaptcha.com https://*.hcaptcha.com'
+  endif
+  assign csp = "default-src 'self'; script-src 'self' 'unsafe-inline' " | append: asset_origin | append: captcha_origins | append: "; style-src 'self' 'unsafe-inline' https:; img-src 'self' data: blob: https:; font-src 'self' data: https:; connect-src 'self' " | append: socket_origin | append: ' ' | append: asset_origin | append: captcha_origins | append: "; frame-src 'self'" | append: captcha_origins | append: "; worker-src 'self'; manifest-src 'self'; frame-ancestors 'self'; base-uri 'self'; form-action 'self'; object-src 'none'"
   assign security_headers = { "Cache-Control": "private, no-store", "Permissions-Policy": "camera=(), microphone=(), geolocation=(), payment=()", "Referrer-Policy": "strict-origin-when-cross-origin", "X-Content-Type-Options": "nosniff" }
   assign security_headers['Content-Security-Policy'] = csp
   assign security_headers_json = security_headers | json
