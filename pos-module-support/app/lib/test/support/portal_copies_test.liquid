@@ -16,16 +16,20 @@
   assign eve_email = 'eve@' | append: domain
 
   assign first = 'From: Ann <' | append: ann_email | append: '>' | append: nl | append: 'To: help@example.com' | append: nl | append: 'Subject: Permit question' | append: nl | append: 'Message-ID: <a1-' | append: suffix | append: '@x>' | append: nl | append: 'Content-Type: text/plain' | append: nl | append: nl | append: 'ANN-PRIVATE'
-  function opened = 'support_test_helpers/inbound_case', raw: first, sender: ann_email, to: null, spf: null
-  function ticket = 'modules/support/queries/tickets/find', id: opened.ticket_id, number: null, member: null
+  function _ = 'support_test_helpers/inbound_case', raw: first, sender: ann_email, to: null, spf: null
+  assign first_id = '<a1-' | append: suffix | append: '@x>'
+  graphql opened = 'modules/support/inbound_emails/search', message_id_header: first_id, limit: 1
+  function ticket = 'modules/support/queries/tickets/find', id: opened.records.results.first.ticket_id, number: null, member: null
   assign values = { "is_private": true }
   function props = 'modules/support/helpers/props', values: values
   graphql _ = 'modules/support/records/update', id: ticket.id, properties: props
 
   # Bob writes to it by its number and brings Eve along
   assign by_tag = 'From: Bob <' | append: bob_email | append: '>' | append: nl | append: 'To: help@example.com' | append: nl | append: 'Cc: ' | append: eve_email | append: nl | append: 'Subject: Re: [#' | append: ticket.number | append: ']' | append: nl | append: 'Message-ID: <b1-' | append: suffix | append: '@x>' | append: nl | append: 'Content-Type: text/plain' | append: nl | append: nl | append: 'Me too'
-  function joined = 'support_test_helpers/inbound_case', raw: by_tag, sender: bob_email, to: null, spf: null
-  function contract = 'modules/tests/assertions/equal', contract: contract, given: joined.ticket_id, expected: ticket.id, field_name: 'the email landed on the request'
+  function _ = 'support_test_helpers/inbound_case', raw: by_tag, sender: bob_email, to: null, spf: null
+  assign second_id = '<b1-' | append: suffix | append: '@x>'
+  graphql joined = 'modules/support/inbound_emails/search', message_id_header: second_id, limit: 1
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: joined.records.results.first.ticket_id, expected: ticket.id, field_name: 'the email landed on the request'
 
   # Ann answers all, and copies Dan herself
   assign reply = 'From: Ann <' | append: ann_email | append: '>' | append: nl | append: 'To: help@example.com' | append: nl | append: 'Cc: ' | append: bob_email | append: ', ' | append: eve_email | append: ', ' | append: dan_email | append: nl | append: 'Subject: Re: [#' | append: ticket.number | append: ']' | append: nl | append: 'Message-ID: <a2-' | append: suffix | append: '@x>' | append: nl | append: 'Content-Type: text/plain' | append: nl | append: nl | append: 'Adding Dan'

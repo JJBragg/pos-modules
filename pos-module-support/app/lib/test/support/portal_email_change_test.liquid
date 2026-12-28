@@ -88,16 +88,5 @@
   function muted = 'modules/support/queries/portal/replies_muted', email: new_email
   function contract = 'modules/tests/assertions/equal', contract: contract, given: muted, expected: true, field_name: 'the notification setting moved along'
 
-  # the form itself
-  assign form = { "email": "nobody-yet@example.com", "current_password": "wrong" }
-  function asked = 'modules/support/commands/portal/request_email_change', customer: customer, form: form, host: host
-  function contract = 'modules/tests/assertions/equal', contract: contract, given: asked.error, expected: 'modules/support/portal.profile.errors.wrong', field_name: 'the current password is needed'
-  assign form.current_password = 'Old-password-2026!'
-  function asked = 'modules/support/commands/portal/request_email_change', customer: customer, form: form, host: host
-  function contract = 'modules/tests/assertions/equal', contract: contract, given: asked.valid, expected: true, field_name: 'the change is asked for'
-  function again = 'modules/support/commands/portal/request_email_change', customer: customer, form: form, host: host
-  function contract = 'modules/tests/assertions/equal', contract: contract, given: again.error, expected: 'modules/support/portal.profile.errors.wait', field_name: 'not twice in a minute'
-
-  function _ = 'modules/support/commands/portal/cancel_email_change', customer: customer
   function _ = 'modules/support/commands/settings/set', key: 'email_api_base_url', value: null
 %}

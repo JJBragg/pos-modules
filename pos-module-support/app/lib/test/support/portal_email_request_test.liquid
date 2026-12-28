@@ -1,0 +1,30 @@
+{% doc %}
+  Portal: asking for another address on the profile page. Apart from
+  portal_email_change_test, which would take longer than a request may.
+  Mail goes to this instance's stub.
+  @param {object} contract - The test contract object
+{% enddoc %}
+{% liquid
+  assign host = context.location.host
+  assign stub = 'https://' | append: host | append: '/test/sendgrid-stub'
+  function _ = 'modules/support/commands/settings/set', key: 'email_api_base_url', value: stub
+  assign email = 8 | random_string | downcase | prepend: 'asks-' | append: '@example.com'
+  assign no_roles = []
+  function user = 'modules/user/commands/user/create', first_name: 'Pat', last_name: 'Test', email: email, password: 'Old-password-2026!', roles: no_roles, hook_params: null
+  function profile = 'modules/user/queries/profiles/find', user_id: user.id, id: null, uuid: null, first_name: null, last_name: null
+  function customer = 'modules/support/queries/portal/customer_for', email: email
+  assign customer.user_id = user.id
+  assign customer.profile_id = profile.id
+
+  assign form = { "email": "nobody-yet@example.com", "current_password": "wrong" }
+  function asked = 'modules/support/commands/portal/request_email_change', customer: customer, form: form, host: host
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: asked.error, expected: 'modules/support/portal.profile.errors.wrong', field_name: 'the current password is needed'
+  assign form.current_password = 'Old-password-2026!'
+  function asked = 'modules/support/commands/portal/request_email_change', customer: customer, form: form, host: host
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: asked.valid, expected: true, field_name: 'the change is asked for'
+  function again = 'modules/support/commands/portal/request_email_change', customer: customer, form: form, host: host
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: again.error, expected: 'modules/support/portal.profile.errors.wait', field_name: 'not twice in a minute'
+
+  function _ = 'modules/support/commands/portal/cancel_email_change', customer: customer
+  function _ = 'modules/support/commands/settings/set', key: 'email_api_base_url', value: null
+%}
