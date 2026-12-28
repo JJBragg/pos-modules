@@ -1,0 +1,64 @@
+# Emails on these tickets that name an address: sent by it, or to it. Give
+# ticket_ids, or origin_ids for messages a merge took away.
+query ($ticket_ids: [String!], $origin_ids: [String!], $emails: [String!]!, $limit: Int = 500, $page: Int = 1) {
+  sent: records(
+    page: $page
+    per_page: $limit
+    filter: {
+      table: { value: "modules/support/message" }
+      properties: [{ name: "ticket_id", value_in: $ticket_ids }, { name: "moved_from_ticket_id", value_in: $origin_ids }, { name: "channel", value: "email" }, { name: "from_email", value_in: $emails }]
+    }
+    sort: [{ created_at: { order: ASC } }]
+  ) {
+    total_pages
+    results {
+      id
+      created_at
+      ticket_id: property(name: "ticket_id")
+      moved_from_ticket_id: property(name: "moved_from_ticket_id")
+      author_type: property(name: "author_type")
+      author_id: property(name: "author_id")
+      auth_results: property_object(name: "auth_results")
+    }
+  }
+  copied: records(
+    page: $page
+    per_page: $limit
+    filter: {
+      table: { value: "modules/support/message" }
+      properties: [{ name: "ticket_id", value_in: $ticket_ids }, { name: "moved_from_ticket_id", value_in: $origin_ids }, { name: "channel", value: "email" }, { name: "cc_emails", array_overlaps: $emails }]
+    }
+    sort: [{ created_at: { order: ASC } }]
+  ) {
+    total_pages
+    results {
+      id
+      created_at
+      ticket_id: property(name: "ticket_id")
+      moved_from_ticket_id: property(name: "moved_from_ticket_id")
+      author_type: property(name: "author_type")
+      author_id: property(name: "author_id")
+      auth_results: property_object(name: "auth_results")
+    }
+  }
+  received: records(
+    page: $page
+    per_page: $limit
+    filter: {
+      table: { value: "modules/support/message" }
+      properties: [{ name: "ticket_id", value_in: $ticket_ids }, { name: "moved_from_ticket_id", value_in: $origin_ids }, { name: "channel", value: "email" }, { name: "to_emails", array_overlaps: $emails }]
+    }
+    sort: [{ created_at: { order: ASC } }]
+  ) {
+    total_pages
+    results {
+      id
+      created_at
+      ticket_id: property(name: "ticket_id")
+      moved_from_ticket_id: property(name: "moved_from_ticket_id")
+      author_type: property(name: "author_type")
+      author_id: property(name: "author_id")
+      auth_results: property_object(name: "auth_results")
+    }
+  }
+}

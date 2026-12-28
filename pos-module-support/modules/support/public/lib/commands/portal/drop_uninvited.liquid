@@ -1,0 +1,38 @@
+{% doc %}
+  A request its owner marked private: takes off the copies nobody of the
+  team and not the owner asked for (queries/portal/copied_tickets), so that
+  the team's emails stop going to a coworker who added themselves by writing
+  to it. Does nothing on other tickets. Returns the removed addresses.
+  @param {string} ticket_id - The ticket
+{% enddoc %}
+{% liquid
+  assign removed = []
+  if ticket_id == blank
+    return removed
+  endif
+  assign ids = []
+  assign ids << ticket_id
+  graphql t = 'modules/support/portal/tickets_by_ids', ids: ids, limit: 1
+  assign ticket = t.records.results.first
+  if ticket == blank or ticket.is_private != true
+    return removed
+  endif
+  graphql copies = 'modules/support/portal/ticket_copies', ticket_id: ticket.id
+  # platformos-check-disable NestedGraphQLQuery
+  for row in copies.records.results
+    if row.email == blank
+      continue
+    endif
+    function counts = 'modules/support/queries/portal/copy_counts', email: row.email, ticket: ticket
+    if counts
+      continue
+    endif
+    function gone = 'modules/support/commands/participants/remove', ticket_id: ticket.id, email: row.email, role: 'cc'
+    if gone
+      function _ = 'modules/support/commands/ticket_events/log', ticket_id: ticket.id, actor_type: 'system', actor_id: null, event_type: 'participant_removed', from_value: row.email, to_value: null, reason: 'private'
+      assign removed << row.email
+    endif
+  endfor
+  # platformos-check-enable NestedGraphQLQuery
+  return removed
+%}

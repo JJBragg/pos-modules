@@ -9,6 +9,9 @@
 // still looks for the report in the old "500 - {json}" error message and
 // never finds it. This reads the same endpoint (/_tests/run.js) and prints
 // the report. Exit code 1 when any assertion fails.
+// The page is closed unless the instance has TESTS_OPEN or TESTS_KEY
+// (app/lib/support_test_helpers/tests_open); the key is read from the
+// environment variable TESTS_KEY.
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -26,8 +29,14 @@ if (!url) {
   process.exit(2);
 }
 
-const response = await fetch(new URL(`_tests/run.js?name=${encodeURIComponent(name)}`, url.endsWith('/') ? url : `${url}/`));
+const query = new URLSearchParams({ name });
+if (process.env.TESTS_KEY) query.set('key', process.env.TESTS_KEY);
+const response = await fetch(new URL(`_tests/run.js?${query}`, url.endsWith('/') ? url : `${url}/`));
 const text = await response.text();
+if (response.status === 404) {
+  console.error('HTTP 404: the test pages are closed on this instance. Set the environment variable TESTS_KEY to the instance\'s constant of that name (README, Development).');
+  process.exit(1);
+}
 let report;
 try {
   report = JSON.parse(text);

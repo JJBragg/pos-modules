@@ -1,15 +1,29 @@
 {% doc %}
   The files a portal form posted: each a hash of three text fields, filled
   in by pos-support-portal.js; anything else is skipped.
-  Returns { files, error }: too many, or more than 10 MB, is an error.
+  Returns { files, error }: too many, more than 10 MB, or a program is an
+  error. A web page or drawing that could run a script is stored as a plain
+  download, so that opening it never shows it as a page.
   @param {object} params - context.params
 {% enddoc %}
 {% liquid
   assign result = { "files": [], "error": null }
   assign size = 0
+  assign programs = "exe,com,scr,pif,bat,cmd,msi,msp,ps1,vbs,vbe,wsf,hta,jar,lnk,reg,cpl,app,dmg,pkg,apk" | split: ','
+  assign active_types = "html,htm,xhtml,xht,shtml,svg,xml,xsl,mht,mhtml,js,mjs" | split: ','
   for item in params.attachments
     function file = 'modules/support/helpers/text_params', params: item, names: 'filename,content_type,content_base64'
     if file.filename != blank and file.content_base64 != blank
+      assign extension = file.filename | downcase | replace_regex: '[\s.]+\z', '' | split: '.' | last
+      if programs contains extension
+        assign result.error = 'modules/support/portal.compose.errors.file_type'
+        assign result.files = []
+        return result
+      endif
+      assign type = file.content_type | append: '' | downcase
+      if active_types contains extension or type contains 'html' or type contains '/xml' or type contains '+xml' or type contains 'script'
+        assign file.content_type = 'application/octet-stream'
+      endif
       assign result.files << file
       assign size = size | plus: file.content_base64.size
     endif

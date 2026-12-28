@@ -4,12 +4,13 @@
   in a message that came from someone else's ticket would tell the customer
   about words they cannot see.
   Returns an array of ticket ids.
+  @param {object} customer - From queries/portal/customer
   @param {string[]} ticket_ids - Tickets the customer may read
-  @param {string[]} readable_ids - The same plus merged-away tickets they may read
   @param {string} q - Searched text, lower case
 {% enddoc %}
 {% liquid
   assign matches = []
+  assign origins = {}
   # a blank GraphQL filter is ignored and would match every ticket's messages
   if ticket_ids.size == 0 or q == blank
     return matches
@@ -26,15 +27,21 @@
         else
           continue
       endcase
-      if message.moved_from_ticket_id != blank
-        unless readable_ids contains message.moved_from_ticket_id
+      assign shown = shown | downcase
+      unless shown contains q
+        continue
+      endunless
+      assign origin = message.moved_from_ticket_id
+      if origin != blank
+        if origins[origin] == null
+          function origin_allowed = 'modules/support/queries/portal/may_read_origin', customer: customer, ticket_id: origin
+          assign origins[origin] = origin_allowed
+        endif
+        unless origins[origin]
           continue
         endunless
       endif
-      assign shown = shown | downcase
-      if shown contains q
-        assign matches << message.ticket_id
-      endif
+      assign matches << message.ticket_id
     endfor
     if page >= r.records.total_pages
       break

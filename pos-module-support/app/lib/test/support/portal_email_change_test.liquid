@@ -60,6 +60,9 @@
   function _ = 'modules/support/commands/participants/add', ticket_id: copied_id, role: 'cc', email: old_email, contact_id: null, profile_id: null
   function moved = 'modules/support/commands/portal/confirm_email_change', customer: customer, token: token, host: host
   function contract = 'modules/tests/assertions/equal', contract: contract, given: moved.valid, expected: true, field_name: 'the link moves the account'
+  function moved_account = 'modules/support/queries/portal/account', profile_id: profile.id
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: moved_account.proven_email, expected: new_email, field_name: 'the new address is proved'
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: moved_account.former_emails.first, expected: old_email, field_name: 'and the old one remembered'
   function now = 'modules/user/queries/user/load', id: user.id
   function contract = 'modules/tests/assertions/equal', contract: contract, given: now.email, expected: new_email, field_name: 'the account has the new address'
   function profile = 'modules/user/queries/profiles/find', user_id: user.id, id: null, uuid: null, first_name: null, last_name: null

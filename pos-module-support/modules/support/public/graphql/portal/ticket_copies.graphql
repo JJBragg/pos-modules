@@ -1,0 +1,15 @@
+# The addresses copied on one ticket.
+query ($ticket_id: String!, $limit: Int = 100) {
+  records(
+    per_page: $limit
+    filter: {
+      table: { value: "modules/support/participant" }
+      properties: [{ name: "ticket_id", value: $ticket_id }, { name: "role", value: "cc" }]
+    }
+    sort: [{ created_at: { order: ASC } }]
+  ) {
+    results {
+      email: property(name: "email")
+    }
+  }
+}

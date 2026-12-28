@@ -11,6 +11,7 @@ query ($email: String!, $ticket_id: String, $limit: Int = 100, $page: Int = 1) {
   ) {
     total_pages
     results {
+      created_at
       ticket_id: property(name: "ticket_id")
     }
   }

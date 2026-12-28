@@ -1,8 +1,10 @@
 {% liquid
   # The example host's own roles, community-style: admins are `superadmin`.
   # The support module never reads or edits this file for desk access.
+  # Nobody registers at /users/new: customers sign up at /support/sign-up, where
+  # only the emailed link sets a password.
   assign data = {
-    "anonymous": ["sessions.create", "users.register"],
+    "anonymous": ["sessions.create"],
     "authenticated": ["sessions.destroy"],
     "editor": ["admin_pages.view"],
     "superadmin": ["admin_pages.view", "users.impersonate_superadmin"]

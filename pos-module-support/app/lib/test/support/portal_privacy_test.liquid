@@ -62,7 +62,7 @@
   assign keys = own.ticket | hash_keys | sort | join: ','
   function contract = 'modules/tests/assertions/equal', contract: contract, given: keys, expected: 'created_at,number,opened_by,own,private,status_category,status_label,subject,updated,updated_at', field_name: 'fields of the customer view'
   assign keys = own.messages.first | hash_keys | sort | join: ','
-  function contract = 'modules/tests/assertions/equal', contract: contract, given: keys, expected: 'attachments,body_html,created_at,from,id,name,text', field_name: 'fields of a message'
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: keys, expected: 'attachments,body_html,created_at,from,id,name,text,unverified', field_name: 'fields of a message'
 
   # nobody, a blank address, a customer without tickets, and malformed numbers
   assign nobody = {}
@@ -87,7 +87,7 @@
   function contract = 'modules/tests/assertions/equal', contract: contract, given: anonymous, expected: null, field_name: 'nobody signed in is no customer'
 
   # a copied person reads the ticket while they are copied, and only that one
-  function _ = 'modules/support/commands/participants/add', ticket_id: b.ticket.id, role: 'cc', email: carol_email, contact_id: null, profile_id: null
+  function _ = 'support_test_helpers/agent_copy', ticket_id: b.ticket.id, email: carol_email, actor: b.actor
   function copied = 'modules/support/queries/portal/tickets', customer: carol
   function contract = 'modules/tests/assertions/equal', contract: contract, given: copied.size, expected: 1, field_name: 'a copied person lists the ticket'
   function contract = 'modules/tests/assertions/equal', contract: contract, given: copied.first.own, expected: false, field_name: 'marked as not their own'

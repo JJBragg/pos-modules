@@ -1,0 +1,12 @@
+{% doc %}
+  Copies an address on a ticket as an agent's reply does: the row and the
+  activity entry that says who added it.
+  @param {string} ticket_id - The ticket
+  @param {string} email - The address
+  @param {object} actor - The agent, from ticket_fixture
+{% enddoc %}
+{% liquid
+  function row = 'modules/support/commands/participants/add', ticket_id: ticket_id, role: 'cc', email: email, contact_id: null, profile_id: null
+  function _ = 'modules/support/commands/ticket_events/log', ticket_id: ticket_id, actor_type: 'user', actor_id: actor.id, event_type: 'participant_added', from_value: null, to_value: email, reason: 'cc'
+  return row
+%}

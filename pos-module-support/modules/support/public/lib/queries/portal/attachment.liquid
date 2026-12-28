@@ -32,7 +32,11 @@
   assign ids << message.ticket_id
   graphql t = 'modules/support/portal/tickets_by_ids', ids: ids, limit: 1
   function allowed = 'modules/support/queries/portal/may_read', customer: customer, ticket: t.records.results.first
-  if allowed
+  assign is_own = false
+  if message.author_type == 'customer' and customer.contact_id != blank and message.author_id == customer.contact_id
+    assign is_own = true
+  endif
+  if allowed and is_own == false
     function allowed = 'modules/support/queries/portal/may_read_origin', customer: customer, ticket_id: message.moved_from_ticket_id
   endif
   unless allowed

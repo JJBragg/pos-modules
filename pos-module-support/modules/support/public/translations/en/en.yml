@@ -289,6 +289,7 @@ en:
         text: Write a message first.
         subject: Enter a subject.
         files: You can add up to 20 files, 10 MB in total. Choose them again.
+        file_type: One of these files is a program, which we can't accept. Send it as a zip file, or choose the files again without it.
         wait: You've sent a lot of messages in a short time. Try again in a few minutes.
         refused: We couldn't send this. Email the support team instead.
         expired: This page was open for too long. Send it again.
@@ -356,6 +357,7 @@ en:
       from_you: You
       from_customer: Another person on this request
       from_team: Support team
+      unverified: We couldn't confirm that this email really came from the person it names.
       attachments: Files
       attachment_lost: This file couldn't be saved. Please send it again.
     not_found:
@@ -895,6 +897,7 @@ en:
     message_moved: moved a message
     linked: "linked %{to}"
     participant_added: "added %{to} as CC"
+    participant_removed: "removed %{from} from the CCs: the request is private and nobody had copied them in"
     made_private: made the request private
     shared_with_group: shared the request with their coworkers
     unverified_sender: "received a reply from %{to} that failed the sender checks (SPF/DKIM): it may not come from them"

@@ -1,0 +1,23 @@
+{% doc %}
+  Whether an address copied on a ticket may read it in the portal, for code
+  that has only the address (queries/portal/copied_on has the customer).
+  @param {string} email - A copied address
+  @param {object} ticket - { id, requester_id }
+{% enddoc %}
+{% liquid
+  function person = 'modules/support/queries/portal/customer_for', email: email
+  if person == blank
+    return false
+  endif
+  # under which addresses the same account was copied before
+  graphql r = 'modules/support/records/find_by', table: 'modules/support/portal_account', name: 'proven_email', value: person.email
+  assign row = r.records.results.first
+  if row != blank
+    function current = 'modules/support/queries/portal/account_uses', profile_id: row.properties.profile_id, email: person.email
+    if current and row.properties.former_emails != blank
+      assign person.addresses = person.addresses | concat: row.properties.former_emails | uniq
+    endif
+  endif
+  function counts = 'modules/support/queries/portal/copied_on', customer: person, ticket: ticket
+  return counts
+%}

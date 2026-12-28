@@ -1,0 +1,18 @@
+---
+layout: modules/tests/test
+---
+{% liquid
+  # closed unless the instance opens it (support_test_helpers/tests_open)
+  function open = 'support_test_helpers/tests_open', runs: false
+  unless open
+    response_status 404
+    break
+  endunless
+%}
+{% liquid
+  if context.environment == 'staging' or context.environment == 'development'
+    graphql tests = 'modules/tests/test_files/search', path: context.params.name | hash_dig: "admin_liquid_partials" | hash_dig: "results"
+
+    render 'modules/tests/tests/index', tests: tests
+  endif
+%}

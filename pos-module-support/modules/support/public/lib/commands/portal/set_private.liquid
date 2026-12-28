@@ -1,6 +1,6 @@
 {% doc %}
   Hides one of the customer's own requests from their customer group, or
-  shows it again. People copied on it and the support team keep seeing it.
+  shows it again. People they or the team copied on it and the support team keep seeing it.
   Only the person who opened it can. Returns whether it was saved.
   @param {object} customer - From queries/portal/customer
   @param {string} number - The number from the address, untrusted
@@ -23,5 +23,8 @@
     return false
   endif
   function _ = 'modules/support/commands/ticket_events/log', ticket_id: ticket.id, actor_type: 'customer', actor_id: customer.contact_id, event_type: event_type, from_value: null, to_value: null, reason: null
+  if is_private
+    background _ = 'modules/support/commands/portal/drop_uninvited', ticket_id: ticket.id, source_name: 'support_portal_private', priority: 'high', max_attempts: 3
+  endif
   return true
 %}

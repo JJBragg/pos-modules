@@ -49,7 +49,7 @@
   function contract = 'modules/tests/assertions/equal', contract: contract, given: refused.valid, expected: false, field_name: 'and takes no reply from them'
   function own = 'modules/support/queries/portal/ticket', customer: ann, number: a.ticket.number
   function contract = 'modules/tests/assertions/equal', contract: contract, given: own.ticket.private, expected: true, field_name: 'the owner sees it as private'
-  function _ = 'modules/support/commands/participants/add', ticket_id: a.ticket.id, role: 'cc', email: cat_email, contact_id: c.contact.id, profile_id: null
+  function _ = 'support_test_helpers/agent_copy', ticket_id: a.ticket.id, email: cat_email, actor: a.actor
   function copied = 'modules/support/queries/portal/ticket', customer: cat, number: a.ticket.number
   function contract = 'modules/tests/assertions/equal', contract: contract, given: copied.ticket.number, expected: a.ticket.number, field_name: 'a copied person still reads it'
   assign object = { "subject": "Follow-up", "channel": "email", "actor_type": "customer" }

@@ -26,22 +26,63 @@
   function unknown = 'modules/support/commands/portal/send_link', email: 'nobody-here@example.com', host: context.location.host
   function contract = 'modules/tests/assertions/equal', contract: contract, given: unknown, expected: false, field_name: 'an unknown address gets nothing'
 
+  # the link counts for the address it was sent to, with its own code
+  function account = 'modules/support/queries/portal/account', profile_id: profile.id
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: account.link_email, expected: email, field_name: 'the link is tied to the address'
+  function counts = 'modules/support/queries/portal/password_link', user: user, code: 'wrong'
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: counts, expected: false, field_name: 'a link without its code is refused'
+  assign code = 'test-code'
+  function digest = 'modules/support/helpers/team/token_digest', token: code
+  assign values = { "link_digest": null }
+  assign values.link_digest = digest
+  assign person = { "profile_id": null, "email": null }
+  assign person.profile_id = profile.id
+  assign person.email = email
+  function _ = 'modules/support/commands/portal/save_account', customer: person, values: values
+  function counts = 'modules/support/queries/portal/password_link', user: user, code: code
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: counts, expected: true, field_name: 'with it, it counts'
+  assign elsewhere = { "id": null, "email": "someone-else@example.com" }
+  assign elsewhere.id = user.id
+  function counts = 'modules/support/queries/portal/password_link', user: elsewhere, code: code
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: counts, expected: false, field_name: 'not once the account has another address'
+
   # using the link: the password is set and the address confirmed
-  function saved = 'modules/support/commands/auth/set_password', user_id: user.id, password: 'New-password-2026!', password_confirmation: 'New-password-2026!'
+  function opened = 'modules/support/helpers/portal/link_opened', user: user, opened: null
+  function saved = 'modules/support/commands/portal/set_password', opened: opened, password: 'New-password-2026!', password_confirmation: 'New-password-2026!'
   function contract = 'modules/tests/assertions/equal', contract: contract, given: saved.valid, expected: true, field_name: 'the password is saved'
   function profile = 'modules/user/queries/profiles/find', user_id: user.id, id: null, uuid: null, first_name: null, last_name: null
   function contract = 'modules/tests/assertions/presence', contract: contract, object: profile, field_name: 'email_verified_at'
+  function account = 'modules/support/queries/portal/account', profile_id: profile.id
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: account.proven_email, expected: email, field_name: 'the address is proved'
+  function contract = 'modules/tests/assertions/presence', contract: contract, object: account, field_name: 'proof_id'
+
+  # an opened link lasts an hour, and only for the address it was sent to
+  assign long_ago = 'now' | to_time | strftime: '%s' | minus: 3700
+  assign bad_links = []
+  assign old_link = user.id | append: '|' | append: long_ago | append: '|' | append: email
+  assign bad_links << old_link
+  assign now_seconds = 'now' | to_time | strftime: '%s'
+  assign other_link = user.id | append: '|' | append: now_seconds | append: '|someone-else@example.com'
+  assign bad_links << other_link
+  assign bad_links << 'nonsense'
+  for bad in bad_links
+    function refused = 'modules/support/commands/portal/set_password', opened: bad, password: 'Newer-password-2026!', password_confirmation: 'Newer-password-2026!'
+    assign field = 'refused link ' | append: forloop.index
+    function contract = 'modules/tests/assertions/equal', contract: contract, given: refused.expired, expected: true, field_name: field
+  endfor
 
   # a session opened for one address does not count for another
   assign before = { "id": "7", "email": "Old@example.com" }
   assign after = { "id": "7", "email": "new@example.com" }
-  function mark_before = 'modules/support/helpers/portal/session_mark', user: before
-  function mark_after = 'modules/support/helpers/portal/session_mark', user: after
-  function contract = 'modules/tests/assertions/equal', contract: contract, given: mark_before, expected: '7:old@example.com', field_name: 'the mark carries the address'
-  function contract = 'modules/tests/assertions/equal', contract: contract, given: mark_after, expected: '7:new@example.com', field_name: 'a changed address gives another mark'
+  function mark_before = 'modules/support/helpers/portal/session_mark', user: before, proof_id: 'p1'
+  function mark_after = 'modules/support/helpers/portal/session_mark', user: after, proof_id: 'p1'
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: mark_before, expected: '7:old@example.com:p1', field_name: 'the mark carries the address'
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: mark_after, expected: '7:new@example.com:p1', field_name: 'a changed address gives another mark'
   assign empty_user = {}
-  function no_mark = 'modules/support/helpers/portal/session_mark', user: empty_user
+  function no_mark = 'modules/support/helpers/portal/session_mark', user: empty_user, proof_id: 'p1'
   function contract = 'modules/tests/assertions/equal', contract: contract, given: no_mark, expected: null, field_name: 'no account, no mark'
+  function no_mark = 'modules/support/helpers/portal/session_mark', user: before, proof_id: null
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: no_mark, expected: null, field_name: 'no proof, no mark'
 
   # where a sign-in may lead
   assign targets = { "/support": "/support", "/support/requests/12": "/support/requests/12", "/support-desk": "/support", "//evil.example": "/support", "https://evil.example": "/support", "": "/support" }

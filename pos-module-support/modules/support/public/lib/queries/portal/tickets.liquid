@@ -42,7 +42,8 @@
     if ids.size > 0
       graphql copied = 'modules/support/portal/tickets_by_ids', ids: ids
       assign found = found | concat: copied.records.results
-      assign copied_ids = copied_ids | concat: ids
+      function vouched = 'modules/support/queries/portal/copied_tickets', customer: customer, tickets: copied.records.results, rows: rows.records.results
+      assign copied_ids = copied_ids | concat: vouched
     endif
     if page >= rows.records.total_pages
       break
@@ -50,7 +51,6 @@
   endfor
 
   assign seen = {}
-  assign readable_ids = []
   assign listed = []
   for ticket in found
     if seen[ticket.id]
@@ -59,7 +59,6 @@
     assign seen[ticket.id] = true
     function allowed = 'modules/support/queries/portal/may_read', customer: customer, ticket: ticket, copied_ids: copied_ids
     if allowed
-      assign readable_ids << ticket.id
       if ticket.merged_into_id == blank
         assign listed << ticket
       endif
@@ -70,7 +69,7 @@
   assign number = text | remove_first: '#'
   if text != blank
     assign listed_ids = listed | map: 'id'
-    function matches = 'modules/support/queries/portal/message_matches', ticket_ids: listed_ids, readable_ids: readable_ids, q: text
+    function matches = 'modules/support/queries/portal/message_matches', customer: customer, ticket_ids: listed_ids, q: text
   endif
   for ticket in listed
     if text != blank

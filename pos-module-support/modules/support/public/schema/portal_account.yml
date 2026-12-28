@@ -6,6 +6,24 @@ properties:
   # sending a reply finds the row by the recipient (queries/portal/replies_muted)
   - name: email
     type: string
+  # the address whose emailed link was opened and used for this account
+  # (commands/portal/mark_proven); the portal opens only while it is the
+  # account's address. proof_id is part of every session's mark
+  - name: proven_email
+    type: string
+  - name: proof_id
+    type: string
+  # the password link last sent, and to which address; only its digest is stored
+  - name: link_email
+    type: string
+  - name: link_digest
+    type: string
+  - name: link_expires_at
+    type: datetime
+  # addresses the account had before, each proved in its time: tickets the
+  # person was copied on under one of them stay theirs
+  - name: former_emails
+    type: array
   - name: theme
     type: string
   - name: layout

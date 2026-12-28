@@ -1,0 +1,34 @@
+{% doc %}
+  Records that the person behind an account opened a link sent to this
+  address. Only the portal's own links count: email_verified_at also stays
+  set when pos-module-user's account page changes the address without asking
+  the new one. The new proof_id ends the account's other portal sessions, and a password link not
+  used yet stops working.
+  Returns the proof_id, or null.
+  @param {string} profile_id - The account's profile
+  @param {string} email - The proved address
+  @param {string[]} [former_emails] - Addresses it had before, when the portal itself moved it
+{% enddoc %}
+{% liquid
+  assign address = email | append: '' | strip | downcase
+  if profile_id == blank or address == blank
+    return null
+  endif
+  function account = 'modules/support/queries/portal/account', profile_id: profile_id
+  assign values = { "proven_email": null, "proof_id": null, "link_email": null, "link_digest": null, "link_expires_at": null }
+  assign values.proven_email = address
+  assign values.proof_id = 24 | random_string
+  if former_emails != null
+    assign values.former_emails = former_emails
+  elsif account.proven_email != address
+    assign values.former_emails = []
+  endif
+  assign person = { "profile_id": null, "email": null }
+  assign person.profile_id = profile_id
+  assign person.email = address
+  function saved = 'modules/support/commands/portal/save_account', customer: person, values: values
+  if saved
+    return values.proof_id
+  endif
+  return null
+%}

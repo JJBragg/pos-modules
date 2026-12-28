@@ -1,0 +1,128 @@
+{% doc %}
+  On which of these tickets the customer's copy (CC) lets them read it. The
+  desk also copies people who added themselves, by writing to a ticket of
+  their organization, or whom such a person brought along: they get the
+  team's emails, not the ticket. A copy counts when
+  - somebody of the team added the address;
+  - it came with the ticket from the old desk; or
+  - the requester brought it in: the first email on the ticket that names
+    the address is the requester's own, and passed the sender checks. A later
+    "reply all" of the requester says nothing, it repeats whoever is there.
+  Anything that cannot be decided is a no. Returns an array of ticket ids.
+  @param {object} customer - From queries/portal/customer
+  @param {object[]} tickets - From graphql/portal/tickets_*, at most 100
+  @param {object[]} rows - Their rows from graphql/portal/cc_rows
+{% enddoc %}
+{% liquid
+  assign vouched = []
+  assign emails = customer.addresses | default: [] | array_compact
+  if emails.size == 0 and customer.email != blank
+    assign emails << customer.email
+  endif
+  # a blank list in a GraphQL filter is ignored and would match every record
+  if customer.email == blank or customer.blocked or emails.size == 0 or rows.size == 0
+    return vouched
+  endif
+  assign requesters = {}
+  for ticket in tickets
+    assign requesters[ticket.id] = ticket.requester_id
+  endfor
+  assign ids = rows | map: 'ticket_id' | array_compact | uniq
+  if ids.size == 0
+    return vouched
+  endif
+
+  graphql events = 'modules/support/portal/copy_events', ticket_ids: ids, emails: emails
+  for event in events.by_team.results
+    assign vouched << event.ticket_id
+  endfor
+  assign imported = {}
+  for event in events.imported.results
+    assign imported[event.ticket_id] = event.created_at
+  endfor
+  for row in rows
+    if imported[row.ticket_id] != blank
+      # the import writes its copies right after the event
+      assign until = imported[row.ticket_id] | to_time | strftime: '%s' | plus: 60
+      assign added = row.created_at | to_time | strftime: '%s' | plus: 0
+      if added <= until
+        assign vouched << row.ticket_id
+      endif
+    endif
+  endfor
+
+  assign open_ids = []
+  for id in ids
+    unless vouched contains id
+      assign open_ids << id
+    endunless
+  endfor
+  if open_ids.size == 0
+    assign vouched = vouched | uniq
+    return vouched
+  endif
+
+  # the first email naming the address, per ticket
+  assign firsts = {}
+  assign lists = "sent,copied,received" | split: ','
+  assign scopes = "here,moved" | split: ','
+  # platformos-check-disable NestedGraphQLQuery
+  for scope in scopes
+    for page in (1..5)
+      if scope == 'here'
+        graphql named = 'modules/support/portal/copy_messages', ticket_ids: open_ids, origin_ids: null, emails: emails, page: page
+      else
+        graphql named = 'modules/support/portal/copy_messages', ticket_ids: null, origin_ids: open_ids, emails: emails, page: page
+      endif
+      assign more = false
+      for list in lists
+        if named[list].total_pages > 5
+          assign vouched = vouched | uniq
+          return vouched
+        endif
+        if named[list].total_pages > page
+          assign more = true
+        endif
+        for message in named[list].results
+          # an email that failed the checks copies nobody, so it says nothing
+          if message.author_type == 'customer' and message.auth_results.verified != true
+            continue
+          endif
+          assign id = message.ticket_id
+          if scope == 'moved'
+            assign id = message.moved_from_ticket_id
+          endif
+          assign earliest = true
+          if firsts[id] != blank
+            assign at = message.created_at | to_time
+            assign first_at = firsts[id].created_at | to_time
+            if at > first_at
+              assign earliest = false
+            elsif at == first_at and list != 'sent'
+              assign earliest = false
+            endif
+          endif
+          if earliest
+            assign entry = { "created_at": null, "by_requester": false }
+            assign entry.created_at = message.created_at
+            if list != 'sent' and message.author_type == 'customer' and message.author_id != blank and message.author_id == requesters[id]
+              assign entry.by_requester = true
+            endif
+            assign firsts[id] = entry
+          endif
+        endfor
+      endfor
+      unless more
+        break
+      endunless
+    endfor
+  endfor
+  # platformos-check-enable NestedGraphQLQuery
+  for id in open_ids
+    if firsts[id].by_requester
+      assign vouched << id
+    endif
+  endfor
+  assign vouched = vouched | uniq
+  return vouched
+%}

@@ -5,13 +5,13 @@
   already belongs to another contact, both were proved to be one person's, so
   that contact is merged in; not when either has further addresses, because
   whoever holds those would gain requests that nobody proved are theirs.
-  The old address is told. Returns { valid, error, email }.
+  The old address is told. Returns { valid, error, email, proof_id }.
   @param {object} customer - From queries/portal/customer
   @param {string} token - The token from the address, untrusted
   @param {string} [host] - The request's host
 {% enddoc %}
 {% liquid
-  assign result = { "valid": false, "error": "modules/support/portal.profile.errors.link", "email": null }
+  assign result = { "valid": false, "error": "modules/support/portal.profile.errors.link", "email": null, "proof_id": null }
   function change = 'modules/support/queries/portal/email_change', customer: customer, token: token
   if change == blank or customer.user_id == blank
     return result
@@ -86,6 +86,13 @@
   if old_email != blank
     graphql _ = 'modules/support/portal/move_copies', old_email: old_email, new_email: new_email
   endif
+
+  function account = 'modules/support/queries/portal/account', profile_id: customer.profile_id
+  assign former = account.former_emails | default: []
+  assign former << old_email
+  assign former = former | uniq
+  function proof_id = 'modules/support/commands/portal/mark_proven', profile_id: customer.profile_id, email: new_email, former_emails: former
+  assign result.proof_id = proof_id
 
   assign customer.email = new_email
   function _ = 'modules/support/commands/portal/cancel_email_change', customer: customer

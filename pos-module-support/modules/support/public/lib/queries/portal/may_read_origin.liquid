@@ -1,7 +1,8 @@
 {% doc %}
   Whether a message that a merge brought from another ticket may be shown:
   only when the customer belongs to that ticket too. A message that was
-  never moved may.
+  never moved may. When other tickets had been merged into that one before,
+  the message can come from any of them, so they must belong to all.
   @param {object} customer - From queries/portal/customer
   @param {string} [ticket_id] - The message's moved_from_ticket_id
 {% enddoc %}
@@ -12,6 +13,42 @@
   assign ids = []
   assign ids << ticket_id
   graphql from = 'modules/support/portal/tickets_by_ids', ids: ids, limit: 1
-  function allowed = 'modules/support/queries/portal/may_read', customer: customer, ticket: from.records.results.first
-  return allowed
+  assign waiting = from.records.results
+  assign checked = []
+  # platformos-check-disable NestedGraphQLQuery
+  for step in (1..20)
+    if waiting.size == 0
+      if checked.size > 0
+        return true
+      endif
+      return false
+    endif
+    assign ticket = waiting.first
+    assign waiting = waiting | slice: 1, waiting.size
+    if checked contains ticket.id
+      continue
+    endif
+    assign checked << ticket.id
+    function allowed = 'modules/support/queries/portal/may_read', customer: customer, ticket: ticket
+    unless allowed
+      return false
+    endunless
+    graphql merged = 'modules/support/portal/merged_in', ticket_id: ticket.id
+    if merged.records.total_pages > 1
+      return false
+    endif
+    for event in merged.records.results
+      assign number = event.number | plus: 0
+      if number == 0
+        return false
+      endif
+      graphql earlier = 'modules/support/portal/tickets_by_number', number: number, limit: 1
+      if earlier.records.results.size == 0
+        return false
+      endif
+      assign waiting = waiting | concat: earlier.records.results
+    endfor
+  endfor
+  # platformos-check-enable NestedGraphQLQuery
+  return false
 %}

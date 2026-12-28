@@ -24,7 +24,7 @@ layout: modules/support/portal
   assign user = { "id": null, "email": null }
   assign user.id = customer.user_id
   assign user.email = result.email
-  function mark = 'modules/support/helpers/portal/session_mark', user: user
+  function mark = 'modules/support/helpers/portal/session_mark', user: user, proof_id: result.proof_id
   session support_portal_mark = mark
   redirect_to '/support/profile?saved=email'
 %}

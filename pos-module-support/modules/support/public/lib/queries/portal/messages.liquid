@@ -2,10 +2,12 @@
   The messages of a ticket a customer may read: public customer and agent
   messages. A message that came from another ticket (a merge) is shown only
   when the customer also belongs to that ticket: merging two people's
-  requests must not show one the other's emails.
-  Returns [{ id, created_at, from (you|customer|team), name, body_html, text,
-  attachments: [{ id, filename, size, stored }] }].
-  name is set for a person of the customer's own group only.
+  requests must not show one the other's emails. What the customer wrote
+  themselves always is.
+  Returns [{ id, created_at, from (you|customer|team), name, unverified,
+  body_html, text,  attachments: [{ id, filename, size, stored }] }].
+  name is set for a person of the customer's own group only. unverified marks
+  an email whose sender address failed the checks: anyone may have written it.
   The ticket itself must have passed queries/portal/may_read.
   @param {object} ticket - From graphql/portal/tickets_*
   @param {object} customer - From queries/portal/customer
@@ -42,7 +44,11 @@
         continue
       endif
       assign origin = message.moved_from_ticket_id
-      if origin != blank
+      assign is_own = false
+      if message.author_type == 'customer' and customer.contact_id != blank and message.author_id == customer.contact_id
+        assign is_own = true
+      endif
+      if origin != blank and is_own == false
         if origins[origin] == null
           function origin_allowed = 'modules/support/queries/portal/may_read_origin', customer: customer, ticket_id: origin
           assign origins[origin] = origin_allowed
@@ -52,7 +58,7 @@
         endunless
       endif
 
-      assign row = { "id": null, "created_at": null, "from": null, "name": null, "body_html": null, "text": null, "attachments": [] }
+      assign row = { "id": null, "created_at": null, "from": null, "name": null, "unverified": false, "body_html": null, "text": null, "attachments": [] }
       assign row.id = message.id
       assign row.created_at = message.created_at
       case message.author_type
@@ -61,7 +67,10 @@
           assign row.body_html = message.body_html
         when 'customer'
           assign row.from = 'customer'
-          if customer.contact_id != blank and message.author_id == customer.contact_id
+          if message.auth_results.verified == false
+            assign row.unverified = true
+          endif
+          if is_own
             assign row.from = 'you'
           elsif message.from_email == customer.email
             assign row.from = 'you'

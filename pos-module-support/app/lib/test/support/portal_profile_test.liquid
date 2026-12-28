@@ -42,6 +42,9 @@
   assign values = { "replies_muted": true }
   function _ = 'modules/support/commands/portal/save_account', customer: customer, values: values
   function muted = 'modules/support/queries/portal/replies_muted', email: old_email
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: muted, expected: false, field_name: 'an address nobody proved silences nothing'
+  function _ = 'modules/support/commands/portal/mark_proven', profile_id: customer.profile_id, email: old_email, former_emails: null
+  function muted = 'modules/support/queries/portal/replies_muted', email: old_email
   function contract = 'modules/tests/assertions/equal', contract: contract, given: muted, expected: true, field_name: 'replies are off for the customer'
   function muted = 'modules/support/queries/portal/replies_muted', email: 'someone-else@example.com'
   function contract = 'modules/tests/assertions/equal', contract: contract, given: muted, expected: false, field_name: 'and for nobody else'

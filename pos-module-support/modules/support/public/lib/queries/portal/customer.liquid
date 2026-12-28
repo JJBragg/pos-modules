@@ -1,14 +1,15 @@
 {% doc %}
   The signed-in customer, or null. Access needs all of:
   - a signed-in account that is not being impersonated;
-  - an address the person proved they hold (email_verified_at);
+  - an address the person proved they hold: email_verified_at, and a link
+    the portal sent to this very address (commands/portal/mark_proven);
   - a session opened after that, for this address (helpers/portal/session_mark).
   The contact is looked up by the confirmed address on every request and is
   never stored on the account, so it follows a merged or edited contact and
   a changed address. A customer without a contact sees an empty portal.
   Returns { user_id, profile_id, email, name, contact_id, group, coworkers,
-  coworker_ids, account }: the group fields from queries/portal/customer_for,
-  account being their portal settings (queries/portal/account).
+  coworker_ids, blocked, addresses, account }: from queries/portal/customer_for,
+  addresses being theirs now and before, account their portal settings (queries/portal/account).
 {% enddoc %}
 {% liquid
   if context.session.original_user_id != blank or context.session.support_sign_in_locked == 'true'
@@ -18,7 +19,12 @@
   if profile.user.id == blank or profile.id == blank or profile.email_verified_at == blank
     return null
   endif
-  function mark = 'modules/support/helpers/portal/session_mark', user: profile.user
+  function account = 'modules/support/queries/portal/account', profile_id: profile.id
+  assign address = profile.user.email | append: '' | strip | downcase
+  if address == blank or account.proven_email != address
+    return null
+  endif
+  function mark = 'modules/support/helpers/portal/session_mark', user: profile.user, proof_id: account.proof_id
   if mark == blank or context.session.support_portal_mark != mark
     return null
   endif
@@ -30,7 +36,7 @@
   assign customer.user_id = profile.user.id
   assign customer.profile_id = profile.id
   assign customer.name = profile.name | strip
-  function account = 'modules/support/queries/portal/account', profile_id: profile.id
+  assign customer.addresses = customer.addresses | concat: account.former_emails | uniq
   assign customer.account = account
   return customer
 %}

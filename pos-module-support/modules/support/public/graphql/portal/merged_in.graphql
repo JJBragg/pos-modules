@@ -1,0 +1,16 @@
+# The numbers of the tickets that were ever merged into one: a later merge of
+# that ticket overwrites where its messages first came from.
+query ($ticket_id: String!, $limit: Int = 50) {
+  records(
+    per_page: $limit
+    filter: {
+      table: { value: "modules/support/ticket_event" }
+      properties: [{ name: "ticket_id", value: $ticket_id }, { name: "event_type", value: "merged_in" }]
+    }
+  ) {
+    total_pages
+    results {
+      number: property(name: "from_value")
+    }
+  }
+}

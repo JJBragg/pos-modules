@@ -1,0 +1,27 @@
+# Why an address is on a ticket: added by somebody of the team, or brought
+# along by the import from the old desk.
+query ($ticket_ids: [String!]!, $emails: [String!]!, $limit: Int = 500) {
+  by_team: records(
+    per_page: $limit
+    filter: {
+      table: { value: "modules/support/ticket_event" }
+      properties: [{ name: "ticket_id", value_in: $ticket_ids }, { name: "event_type", value: "participant_added" }, { name: "actor_type", value: "user" }, { name: "to_value", value_in: $emails }]
+    }
+  ) {
+    results {
+      ticket_id: property(name: "ticket_id")
+    }
+  }
+  imported: records(
+    per_page: $limit
+    filter: {
+      table: { value: "modules/support/ticket_event" }
+      properties: [{ name: "ticket_id", value_in: $ticket_ids }, { name: "event_type", value: "imported" }]
+    }
+  ) {
+    results {
+      created_at
+      ticket_id: property(name: "ticket_id")
+    }
+  }
+}

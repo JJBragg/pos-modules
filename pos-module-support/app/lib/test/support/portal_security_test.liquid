@@ -1,0 +1,67 @@
+{% doc %}
+  Portal: a request merged twice, an email that failed the sender checks,
+  a blocked customer, and the files a customer may send.
+  @param {object} contract - The test contract object
+{% enddoc %}
+{% liquid
+  function a = 'support_test_helpers/ticket_fixture', label: 'safe-a'
+  function b = 'support_test_helpers/ticket_fixture', label: 'safe-b'
+  function c = 'support_test_helpers/ticket_fixture', label: 'safe-c'
+  function ann = 'modules/support/queries/portal/customer_for', email: a.contact.emails.first
+  function bob = 'modules/support/queries/portal/customer_for', email: b.contact.emails.first
+  assign fixtures = []
+  assign fixtures << a
+  assign fixtures << b
+  assign texts = "ANN-ONLY,BOB-ONLY" | split: ','
+  assign rows = []
+  for fixture in fixtures
+    assign row = { "table": "modules/support/message", "properties": { "visibility": "public", "kind": "message", "author_type": "customer", "channel": "email" } }
+    assign index = forloop.index0
+    assign row.properties.ticket_id = fixture.ticket.id
+    assign row.properties.author_id = fixture.contact.id
+    assign row.properties.body_text = texts[index]
+    assign row.properties.auth_results = '{"verified":false}'
+    assign rows << row
+  endfor
+  graphql _ = 'modules/support/records/create_many', records: rows
+
+  function page = 'modules/support/queries/portal/ticket', customer: ann, number: a.ticket.number
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: page.messages.first.unverified, expected: true, field_name: 'an email that failed the checks is marked'
+
+  # Ann's request goes into Bob's, and that one into a third where both are copied
+  function _ = 'modules/support/commands/tickets/merge', source: a.ticket, target: b.ticket, actor: a.manager_actor
+  function target = 'modules/support/queries/tickets/find', id: b.ticket.id, number: null, member: null
+  function _ = 'modules/support/commands/tickets/merge', source: target, target: c.ticket, actor: a.manager_actor
+  assign people = { "ANN-ONLY": null, "BOB-ONLY": null }
+  assign people["ANN-ONLY"] = ann
+  assign people["BOB-ONLY"] = bob
+  for pair in people
+    function _ = 'support_test_helpers/agent_copy', ticket_id: c.ticket.id, email: pair[1].email, actor: a.actor
+    function page = 'modules/support/queries/portal/ticket', customer: pair[1], number: c.ticket.number
+    assign shown = page.messages | map: 'text' | join: ','
+    assign field = 'after two merges: only their own ' | append: pair[0]
+    function contract = 'modules/tests/assertions/equal', contract: contract, given: shown, expected: pair[0], field_name: field
+  endfor
+  function found = 'modules/support/queries/portal/tickets', customer: bob, q: 'ann-only'
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: found.size, expected: 0, field_name: 'search does not tell either'
+
+  # blocked: their own requests, nobody else's
+  assign values = { "blocked": true }
+  function props = 'modules/support/helpers/props', values: values
+  graphql _ = 'modules/support/records/update', id: b.contact.id, properties: props
+  function bob = 'modules/support/queries/portal/customer_for', email: b.contact.emails.first
+  function none = 'modules/support/queries/portal/ticket', customer: bob, number: c.ticket.number
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: none, expected: null, field_name: 'a blocked customer reads no copied request'
+  function own = 'modules/support/queries/portal/ticket', customer: bob, number: b.ticket.number
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: own.ticket.number, expected: b.ticket.number, field_name: 'but still their own'
+
+  # files
+  assign params = { "attachments": [{ "filename": "page.HTML", "content_type": "text/html", "content_base64": "eA==" }, { "filename": "letter.docx", "content_type": "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "content_base64": "eA==" }] }
+  function posted = 'modules/support/helpers/portal/posted_files', params: params
+  assign types = posted.files | map: 'content_type' | join: ','
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: types, expected: 'application/octet-stream,application/vnd.openxmlformats-officedocument.wordprocessingml.document', field_name: 'a web page is stored as a download, a document as it is'
+  assign params = { "attachments": [{ "filename": "setup.exe. ", "content_type": "image/png", "content_base64": "eA==" }] }
+  function posted = 'modules/support/helpers/portal/posted_files', params: params
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: posted.error, expected: 'modules/support/portal.compose.errors.file_type', field_name: 'a program is refused'
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: posted.files.size, expected: 0, field_name: 'and not kept'
+%}

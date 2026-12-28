@@ -1,0 +1,65 @@
+{% doc %}
+  Who reads a request because they are copied on it. Ann opened a private
+  request. Bob belongs to her organization and writes to it by its number,
+  which makes the desk copy him; Dan is copied by Ann herself, Eve by Bob.
+  @param {object} contract - The test contract object
+{% enddoc %}
+{% capture nl %}
+{% endcapture %}
+{% liquid
+  function a = 'support_test_helpers/ticket_fixture', label: 'copies-a'
+  assign suffix = 8 | random_string | downcase
+  assign domain = suffix | append: '-city.gov'
+  assign ann_email = 'ann@' | append: domain
+  assign bob_email = 'bob@' | append: domain
+  assign dan_email = 'dan@' | append: domain
+  assign eve_email = 'eve@' | append: domain
+
+  assign first = 'From: Ann <' | append: ann_email | append: '>' | append: nl | append: 'To: help@example.com' | append: nl | append: 'Subject: Permit question' | append: nl | append: 'Message-ID: <a1-' | append: suffix | append: '@x>' | append: nl | append: 'Content-Type: text/plain' | append: nl | append: nl | append: 'ANN-PRIVATE'
+  function opened = 'support_test_helpers/inbound_case', raw: first, sender: ann_email, to: null, spf: null
+  function ticket = 'modules/support/queries/tickets/find', id: opened.ticket_id, number: null, member: null
+  assign values = { "is_private": true }
+  function props = 'modules/support/helpers/props', values: values
+  graphql _ = 'modules/support/records/update', id: ticket.id, properties: props
+
+  # Bob writes to it by its number and brings Eve along
+  assign by_tag = 'From: Bob <' | append: bob_email | append: '>' | append: nl | append: 'To: help@example.com' | append: nl | append: 'Cc: ' | append: eve_email | append: nl | append: 'Subject: Re: [#' | append: ticket.number | append: ']' | append: nl | append: 'Message-ID: <b1-' | append: suffix | append: '@x>' | append: nl | append: 'Content-Type: text/plain' | append: nl | append: nl | append: 'Me too'
+  function joined = 'support_test_helpers/inbound_case', raw: by_tag, sender: bob_email, to: null, spf: null
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: joined.ticket_id, expected: ticket.id, field_name: 'the email landed on the request'
+
+  # Ann answers all, and copies Dan herself
+  assign reply = 'From: Ann <' | append: ann_email | append: '>' | append: nl | append: 'To: help@example.com' | append: nl | append: 'Cc: ' | append: bob_email | append: ', ' | append: eve_email | append: ', ' | append: dan_email | append: nl | append: 'Subject: Re: [#' | append: ticket.number | append: ']' | append: nl | append: 'Message-ID: <a2-' | append: suffix | append: '@x>' | append: nl | append: 'Content-Type: text/plain' | append: nl | append: nl | append: 'Adding Dan'
+  function _ = 'support_test_helpers/inbound_case', raw: reply, sender: ann_email, to: null, spf: null
+
+  # whether the desk's own job already took the uninvited off or not, they
+  # never read it
+  assign expected = {}
+  assign expected[ann_email] = true
+  assign expected[bob_email] = false
+  assign expected[eve_email] = false
+  assign expected[dan_email] = true
+  for pair in expected
+    function person = 'modules/support/queries/portal/customer_for', email: pair[0]
+    function page = 'modules/support/queries/portal/ticket', customer: person, number: ticket.number
+    assign reads = false
+    if page != blank
+      assign reads = true
+    endif
+    assign field = pair[0] | split: '@' | first | append: ' reads the private request'
+    function contract = 'modules/tests/assertions/equal', contract: contract, given: reads, expected: pair[1], field_name: field
+  endfor
+  function bob = 'modules/support/queries/portal/customer_for', email: bob_email
+  function list = 'modules/support/queries/portal/tickets', customer: bob, q: null
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: list.size, expected: 0, field_name: 'nor finds it in the list'
+
+  # and the team's emails stop going to them
+  function _ = 'modules/support/commands/portal/drop_uninvited', ticket_id: ticket.id
+  graphql copies = 'modules/support/participants/search', ticket_id: ticket.id, email: null, role: 'cc', limit: 20
+  assign left = copies.records.results | map: 'email' | join: ','
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: left, expected: dan_email, field_name: 'only the invited copy stays'
+
+  # an agent who copies Bob on purpose lets him in
+  function _ = 'support_test_helpers/agent_copy', ticket_id: ticket.id, email: bob_email, actor: a.actor
+  function page = 'modules/support/queries/portal/ticket', customer: bob, number: ticket.number
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: page.ticket.number, expected: ticket.number, field_name: 'a copy by the team counts'
+%}

@@ -1,0 +1,19 @@
+---
+layout: modules/tests/test
+---
+{% liquid
+  # closed unless the instance opens it (support_test_helpers/tests_open)
+  function open = 'support_test_helpers/tests_open', runs: true
+  unless open
+    response_status 404
+    break
+  endunless
+%}
+{% liquid
+  if context.environment == 'staging' or context.environment == 'development'
+    assign test_name = 5 | random_string | prepend: "liquid_test_"
+    # platformos-check-disable ConvertIncludeToRender, DeprecatedTag
+    include 'modules/tests/commands/run', format: context.params.formatter, test_name: test_name
+    # platformos-check-enable ConvertIncludeToRender, DeprecatedTag
+  endif
+%}

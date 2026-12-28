@@ -4,8 +4,9 @@
   group is the customer group a support admin put their contact in, or null,
   and coworkers the names of the other people in it by contact id. Read on
   every request, so taking someone out of a group works at once.
-  Returns { email, contact_id, group: { id, name }, coworkers, coworker_ids },
-  or null for a blank address.
+  Somebody the desk blocked keeps their own requests and sees nobody else's.
+  Returns { email, addresses, contact_id, blocked, group: { id, name },
+  coworkers, coworker_ids }, or null for a blank address.
   @param {string} email - A confirmed address
 {% enddoc %}
 {% liquid
@@ -16,10 +17,16 @@
   assign emails = []
   assign emails << address
   graphql r = 'modules/support/contacts/search', emails: emails, limit: 1
-  assign customer = { "email": null, "contact_id": null, "group": null, "coworkers": {}, "coworker_ids": [] }
+  assign customer = { "email": null, "addresses": [], "contact_id": null, "blocked": false, "group": null, "coworkers": {}, "coworker_ids": [] }
   assign customer.email = address
+  assign customer.addresses = emails
   assign contact = r.records.results.first
   assign customer.contact_id = contact.id
+  function blocked = 'modules/support/queries/blocklist/match', addresses: emails
+  if blocked or contact.blocked
+    assign customer.blocked = true
+    return customer
+  endif
   function group = 'modules/support/queries/customer_groups/find', id: contact.customer_group_id
   if group
     assign customer.group = { "id": null, "name": null }

@@ -27,6 +27,9 @@
   %}
   <article class="pos-support-portal-message pos-support-portal-message-{{ message.from | raw_escape_string }}">
     <header><strong>{% if message.name != blank %}{{ message.name | raw_escape_string }}{% else %}{{ author_key | t }}{% endif %}</strong> <span class="pos-support-portal-meta">{% render 'modules/support/time', time: message.created_at, style: 'datetime' %}</span></header>
+    {% if message.unverified %}
+      <p class="pos-support-portal-meta pos-support-portal-unverified">{% render 'modules/support/icon', name: 'triangle-alert', size: 'sm' %}<span>{{ 'modules/support/portal.request.unverified' | t }}</span></p>
+    {% endif %}
     {% if message.from == 'team' %}
       <div class="pos-support-message-body">{{ message.body_html | sanitize }}</div>
     {% else %}

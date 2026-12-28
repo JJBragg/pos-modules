@@ -1,5 +1,5 @@
 {% doc %}
-  Whether an account's confirmed address is this one right now. Settings rows
+  Whether an account's proved address is this one right now. Settings rows
   keep a copy of the address; a row left from before a change of address must
   not speak for whoever has the address today.
   @param {string} profile_id - The account's profile
@@ -16,7 +16,8 @@
   endif
   function user = 'modules/user/queries/user/load', id: profile.user_id
   assign current = user.email | append: '' | strip | downcase
-  if current == address
+  function account = 'modules/support/queries/portal/account', profile_id: profile_id
+  if current == address and account.proven_email == address
     return true
   endif
   return false

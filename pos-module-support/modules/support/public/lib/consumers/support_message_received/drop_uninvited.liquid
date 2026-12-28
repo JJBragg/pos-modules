@@ -1,0 +1,13 @@
+---
+metadata:
+  priority: high
+  max_attempts: 3
+---
+{% doc %}
+  A private request copies nobody who only wrote to it
+  (commands/portal/drop_uninvited).
+  @param {object} event - support_message_received
+{% enddoc %}
+{% liquid
+  function _ = 'modules/support/commands/portal/drop_uninvited', ticket_id: event.ticket_id
+%}

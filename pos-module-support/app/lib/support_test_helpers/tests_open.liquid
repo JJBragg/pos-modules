@@ -1,0 +1,27 @@
+{% doc %}
+  Whether this request may use the test pages (/_tests). The tests module
+  leaves them open to everybody on a staging instance, where one address
+  starts the whole suite and another lists sent emails with their links.
+  Closed unless the instance has one of these constants:
+  - TESTS_OPEN "true": open to everybody, for a throwaway instance (CI);
+  - TESTS_KEY: open to a request that carries it as ?key=, and, to run
+    tests, names one: the whole suite takes longer than a request may.
+  @param {boolean} [runs] - The page runs tests
+{% enddoc %}
+{% liquid
+  if context.environment != 'staging' and context.environment != 'development'
+    return false
+  endif
+  if context.constants.TESTS_OPEN == 'true'
+    return true
+  endif
+  assign key = context.constants.TESTS_KEY | append: ''
+  assign given = context.params.key | append: ''
+  if key.size < 16 or given != key
+    return false
+  endif
+  if runs and context.params.name == blank
+    return false
+  endif
+  return true
+%}

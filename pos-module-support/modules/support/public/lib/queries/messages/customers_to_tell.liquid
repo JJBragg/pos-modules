@@ -1,7 +1,7 @@
 {% doc %}
   The customers to email about a new public message, and what it is about:
-  - a message written in the portal: the requester and the people copied,
-    unless they turned emails about replies off (an emailed one reached them
+  - a message written in the portal: the requester and the people copied who
+    may read it there (queries/portal/copy_counts), unless they turned emails about replies off (an emailed one reached them
     by email, and an agent's reply is emailed to them by deliver);
   - any later message: coworkers who asked for it (queries/portal/followers).
   Not for the message that opens a ticket, and never its author.
@@ -62,6 +62,12 @@
       if author_emails contains address or told contains address
         continue
       endif
+      unless requester.emails contains address
+        function counts = 'modules/support/queries/portal/copy_counts', email: address, ticket: ticket
+        unless counts
+          continue
+        endunless
+      endunless
       function muted = 'modules/support/queries/portal/replies_muted', email: address
       unless muted
         assign told << address

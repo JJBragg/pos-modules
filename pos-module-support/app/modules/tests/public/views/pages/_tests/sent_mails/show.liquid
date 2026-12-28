@@ -1,0 +1,20 @@
+---
+slug: _tests/sent_mails/:id
+layout: modules/tests/test
+---
+{% liquid
+  # sent emails hold password links: superadmins only, whatever the constants
+  function profile = 'modules/user/helpers/current_profile'
+  assign roles = profile.roles | default: []
+  unless roles contains 'superadmin'
+    response_status 404
+    break
+  endunless
+%}
+{% liquid
+  if context.environment == 'staging' or context.environment == 'development'
+    function mail = 'modules/tests/queries/sent_mails/find', id: context.params.id
+
+    render 'modules/tests/sent_mails/show', mail: mail
+  endif
+%}

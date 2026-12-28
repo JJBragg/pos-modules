@@ -1,8 +1,8 @@
 {% doc %}
   Emails the link that sets a portal password (/support/password/new). An
-  address not confirmed yet gets the "confirm your email" wording and a
-  24-hour link; a confirmed one gets a one-hour reset link. Saving the
-  password confirms the address (commands/auth/set_password).
+  address not proved yet gets the "confirm your email" wording and a
+  24-hour link; a proved one gets a one-hour reset link. Saving the
+  password proves the address (commands/portal/set_password).
   An unknown address sends nothing. pos-module-user's limits apply (one a
   minute, five a day per account), so the form cannot flood an inbox. Pages
   run it in the background: the time it takes must not tell whether an
@@ -30,7 +30,8 @@
 
   assign wording = 'reset'
   assign hours = 1
-  if profile.email_verified_at == blank
+  function account = 'modules/support/queries/portal/account', profile_id: profile.id
+  if profile.email_verified_at == blank or account.proven_email != address
     assign wording = 'confirm'
     assign hours = 24
   endif
@@ -39,10 +40,25 @@
     return false
   endif
 
+  # the code ties the link to this address (queries/portal/password_link)
+  assign code = 40 | random_string
+  function digest = 'modules/support/helpers/team/token_digest', token: code
+  assign values = { "link_email": null, "link_digest": null, "link_expires_at": null }
+  assign values.link_email = address
+  assign values.link_digest = digest
+  assign values.link_expires_at = 'now' | add_to_time: hours, 'hours' | to_time
+  assign person = { "profile_id": null, "email": null }
+  assign person.profile_id = profile.id
+  assign person.email = address
+  function saved = 'modules/support/commands/portal/save_account', customer: person, values: values
+  unless saved
+    return false
+  endunless
+
   function base_url = 'modules/support/helpers/portal/base_url', host: host
   assign encoded_token = with_token.token | url_encode
   assign encoded_email = address | url_encode
-  assign url = base_url | append: '/support/password/new?token=' | append: encoded_token | append: '&email=' | append: encoded_email
+  assign url = base_url | append: '/support/password/new?token=' | append: encoded_token | append: '&email=' | append: encoded_email | append: '&code=' | append: code
 
   function brand = 'modules/support/helpers/branding'
   function support_name = 'modules/support/helpers/support_name', brand: brand

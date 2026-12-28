@@ -1,0 +1,28 @@
+{% doc %}
+  What the session remembers of an opened password link: the account, the
+  address the link was sent to and when. With user, returns the text to
+  store; with opened, reads it back as { user_id, email }, or null when it
+  is not one or is older than an hour.
+  @param {object} [user] - { id, email }
+  @param {string} [opened] - The stored text
+{% enddoc %}
+{% liquid
+  assign now = 'now' | to_time | strftime: '%s' | plus: 0
+  if user.id != blank and user.email != blank
+    assign address = user.email | strip | downcase
+    assign stored = user.id | append: '|' | append: now | append: '|' | append: address
+    return stored
+  endif
+  assign parts = opened | append: '' | split: '|'
+  if parts.size != 3
+    return null
+  endif
+  assign age = parts[1] | plus: 0 | minus: now | times: -1
+  if age > 3600 or age < 0
+    return null
+  endif
+  assign link = { "user_id": null, "email": null }
+  assign link.user_id = parts[0]
+  assign link.email = parts[2]
+  return link
+%}

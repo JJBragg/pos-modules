@@ -13,6 +13,7 @@ query ($id: ID!) {
       ticket_id: property(name: "ticket_id")
       visibility: property(name: "visibility")
       author_type: property(name: "author_type")
+      author_id: property(name: "author_id")
       moved_from_ticket_id: property(name: "moved_from_ticket_id")
     }
   }

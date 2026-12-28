@@ -44,7 +44,7 @@
   function early = 'modules/support/commands/portal/confirm_solved', customer: ann, number: a.ticket.number
   function contract = 'modules/tests/assertions/equal', contract: contract, given: early, expected: false, field_name: 'an open request is not closed by it'
   function _ = 'modules/support/commands/tickets/change_status', ticket: ticket, status_key: 'confirm', actor: actor
-  function _ = 'modules/support/commands/participants/add', ticket_id: a.ticket.id, role: 'cc', email: bob.email, contact_id: b.contact.id, profile_id: null
+  function _ = 'support_test_helpers/agent_copy', ticket_id: a.ticket.id, email: bob.email, actor: actor
   function copied = 'modules/support/commands/portal/confirm_solved', customer: bob, number: a.ticket.number
   function contract = 'modules/tests/assertions/equal', contract: contract, given: copied, expected: false, field_name: 'a copied person does not close it'
   function closed = 'modules/support/commands/portal/confirm_solved', customer: ann, number: a.ticket.number

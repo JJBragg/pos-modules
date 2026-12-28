@@ -5,12 +5,13 @@ layout: modules/support/portal
 {% liquid
   # the link from the email (public: the token is the credential). Opening it
   # changes nothing, so a mail scanner that follows it confirms no address.
-  function form = 'modules/support/helpers/text_params', params: context.params, names: 'token,email'
+  function form = 'modules/support/helpers/text_params', params: context.params, names: 'token,email,code'
   function user = 'modules/user/helpers/user_from_temporary_token', token: form.token, email: form.email
-  session support_portal_password_user_id = user.id
-  assign valid = false
-  if user
-    assign valid = true
-  endif
+  function valid = 'modules/support/queries/portal/password_link', user: user, code: form.code
+  unless valid
+    assign user = null
+  endunless
+  function opened = 'modules/support/helpers/portal/link_opened', user: user, opened: null
+  session support_portal_password = opened
   render 'modules/support/portal/password_new', valid: valid, error: null
 %}
