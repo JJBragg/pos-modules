@@ -26,7 +26,7 @@ metadata:
   function result = 'modules/support/commands/team/apply_form', params: form, actor: actor
   # back to the list the form was sent from: the side panel's forms send the
   # list's query string (tab, search, filters, page), the row buttons the tab
-  assign tabs = "members,requests,invitations,disabled,noaccount" | split: ','
+  assign tabs = "members,invitations,disabled,noaccount" | split: ','
   assign query = 'tab=members'
   if tabs contains form.tab
     assign query = 'tab=' | append: form.tab
@@ -45,7 +45,21 @@ metadata:
     endif
   else
     function _ = 'modules/user/helpers/flash', error: result.error, notice: null, info: null, force_clear: null
-    # a refused add or edit opens its side panel again
+    # a refused add or edit opens its side panel again, with what was typed
+    # and the reason (#17 QA: a toast alone was missed)
+    assign refused = { "op": null, "error": null, "member_id": null, "email": null, "role": null, "department_ids": null, "job_title": null, "on_duty_manager": null, "state": null }
+    assign refused.op = form.op
+    assign refused.error = result.error
+    assign refused.member_id = form.member_id
+    assign refused.email = form.email
+    assign refused.role = form.role
+    assign refused.department_ids = form.department_ids | join: ','
+    assign refused.job_title = form.job_title
+    assign refused.on_duty_manager = form.on_duty_manager
+    assign refused.state = form.state
+    if form.op == 'invite' or form.op == 'update'
+      function _ = 'modules/core/commands/session/set', key: 'support_team_refused', value: refused
+    endif
     if form.op == 'invite'
       assign back = back | append: '&add=1'
     elsif form.op == 'update' and form.member_id != blank

@@ -1,13 +1,13 @@
 {% doc %}
   Settings → Team data: every list's count for the tabs, and one page of the
   open tab's list after its search and filters. The lists: members (active;
-  an invited person is listed only under open invitations), pending access
-  requests, open invitations, disabled members and memberships whose user
-  was deleted ("without account"). Also staff candidates and departments for
+  an invited person is listed only under open invitations), open
+  invitations, disabled members and memberships whose user was deleted
+  ("without account"). Also staff candidates and departments for
   the add panel, and the membership being edited.
   @param {string} [edit_id] - Member record being edited
-  @param {string} [tab] - members | requests | invitations | disabled | noaccount
-  @param {string} [q] - Search: name, email (and a request's message)
+  @param {string} [tab] - members | invitations | disabled | noaccount
+  @param {string} [q] - Search: name, email
   @param {string} [role] - agent | manager | admin
   @param {string} [status] - Invitations: all | pending | expired
   @param {string} [page] - Page number
@@ -16,7 +16,7 @@
 {% liquid
   assign data = { "edit": null }
 
-  assign tabs = "members,requests,invitations,disabled,noaccount" | split: ','
+  assign tabs = "members,invitations,disabled,noaccount" | split: ','
   assign data.tab = 'members'
   if tabs contains tab
     assign data.tab = tab
@@ -75,12 +75,8 @@
     endif
   endfor
   # platformos-check-enable NestedGraphQLQuery
-  graphql r = 'modules/support/access_requests/search', state: 'pending', limit: 200
-  assign data.requests = r.records.results
 
-  assign ids = data.members | map: 'profile_id'
-  assign request_ids = data.requests | map: 'profile_id'
-  assign ids = ids | concat: request_ids | uniq | array_compact
+  assign ids = data.members | map: 'profile_id' | uniq | array_compact
   assign data.profiles = {}
   assign chunks = ids.size | plus: 249 | divided_by: 250
   if chunks > 0
@@ -141,9 +137,8 @@
     endif
   endfor
 
-  assign counts = { "members": 0, "requests": 0, "invitations": 0, "disabled": 0, "noaccount": 0 }
+  assign counts = { "members": 0, "invitations": 0, "disabled": 0, "noaccount": 0 }
   assign counts.members = current_members.size
-  assign counts.requests = data.requests.size
   assign counts.invitations = invite_rows.size
   assign counts.disabled = disabled_members.size
   assign counts.noaccount = orphan_members.size
@@ -152,8 +147,6 @@
 
   # the open tab's list, searched and filtered
   case data.tab
-    when 'requests'
-      assign source = data.requests
     when 'invitations'
       assign source = invite_rows
     when 'disabled'
@@ -175,16 +168,12 @@
         endif
         assign item_role = item.invite.role
         assign haystack = item.invite.email
-      when 'requests'
-        assign person = data.profiles[item.profile_id]
-        assign item_role = ''
-        assign haystack = person.name | append: ' ' | append: person.email | append: ' ' | append: item.note
       else
         assign person = data.profiles[item.profile_id]
         assign item_role = item.role
         assign haystack = person.name | append: ' ' | append: person.email | append: ' ' | append: item.job_title
     endcase
-    if data.role != blank and data.tab != 'requests' and item_role != data.role
+    if data.role != blank and item_role != data.role
       continue
     endif
     if needle != blank

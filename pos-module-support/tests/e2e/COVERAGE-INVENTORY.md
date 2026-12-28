@@ -22,7 +22,7 @@ Purely internal changes with no behaviour of their own are listed at the end (no
 | 0.1.0 release hygiene: versions, CHANGELOG, MIGRATIONS, dead code, assets | [Release] 0.1.0 hygiene · b883deca | INS-5 |
 | Dependencies with the companion fixes: user #148, #149; core #151; tests #150 | PRs pos-module-user #148, #149, pos-module-core #151, pos-module-tests #150 | INS-5, ONB-8, INS-7, SEC-11 |
 | CI runs unit tests and a Playwright smoke set on a fresh instance | [CI] Run the Liquid unit tests and a Playwright smoke set in CI · 759b174f, 0ca6316b, a8d17431 | INS-1 |
-| Marketing-site host: `/support-desk/join` creates accounts whatever the host's `users.register` | code: `lib/commands/auth/join.liquid` | INS-4 |
+| Marketing-site host: the desk has no sign-up page (`/support-desk/join` removed in #12) | board #12 | INS-4, ONB-4 |
 
 ## Design adoption
 
@@ -56,7 +56,7 @@ Purely internal changes with no behaviour of their own are listed at the end (no
 | Typing an override unticks "Use the host app's branding" | [UX] Branding overrides silently discarded · 638e65e6 | DES-2 |
 | Branding preview spacing; Save bottom-left everywhere | [UX] Branding preview is cramped; [UX] Save buttons in inconsistent places · 4d1de65f | DES-2, SET-11 |
 | Custom dropdowns replace every browser-default select | [UI] Custom dropdowns everywhere · c153e89f | DES-7 |
-| Branded frame for join, reset, invite and access-request emails, with a text part | [UX] Registration confirmation email looks plain · 014f0490 | DES-8 |
+| Branded frame for reset and invite emails, with a text part | [UX] Registration confirmation email looks plain · 014f0490 | DES-8 |
 | Five design test themes in the example app | design handoff v3 · 055c96a3 | DES-1 |
 
 ## Onboarding and access
@@ -67,7 +67,7 @@ Purely internal changes with no behaviour of their own are listed at the end (no
 | Lock also stops sign-ins through host `/sessions` (`user_login` hook, desk signs the session out) | [Security] Desk sign-in lock bypassed through /sessions · f4b3a648, bcfb736d | ONB-2 |
 | Simultaneous attempts cannot pass the 5-attempt lock | [BUG] Sign-in attempts sent at the same time · 484ac561 | ONB-2 |
 | Desk "Forgot your password?" with a desk link through the desk provider | [Bug] The 'Forgot my Password' email is not sent · 68275945 | ONB-3 |
-| Request to join from the sign-in page: account, confirmation email, request access | [UX] Request to join option on the sign-in page · d776ade7 | ONB-4 |
+| Request to join removed (#12): invitations only; sign-in and no-access pages say to ask an admin | [UX] Request to join option on the sign-in page · d776ade7 (superseded by #12) | ONB-4 |
 | Non-members can sign out; "Signed in as <email>" on gate pages | [UX] No option to log out for inactive members; [UX] "Request sent" shows Sign out with no context · d776ade7, 014f0490 | ONB-1, ONB-4 |
 | An unconfirmed address is asked to confirm before requesting access | QA round 2 W1 · d776ade7 | ONB-4 |
 | Invite to an existing account stays pending until its owner accepts while signed in | [BUG] An account that claims an address before it is invited… · d776ade7 | ONB-5, SEC-5 |
@@ -124,7 +124,7 @@ Purely internal changes with no behaviour of their own are listed at the end (no
 | Blocklist paged (25), with search; Unblock returns to the same page | [UX] Blocklist: paging instead of an endless table · 4d1de65f | SET-10 |
 | "Already blocked" message | [UX] Blocking an address already blocked · 8e775de5 | SET-10 |
 | Team page: tabs with counts, banner, paging, search, role filter, Add or invite panel, invitations filter, Resend all expired, Without account → Remove all | [UX] Team page: tabs, paging and an add/invite panel; [UI] Settings → Team lists every membership · e17021b5, c5bd1e94 | SET-7, ONB-5 |
-| Access requests left-aligned table; approve waits for a department | [UX] Settings -> Team: access requests are centre-aligned · e17021b5 | ONB-4, SET-7 |
+| Team page left-aligned (the access requests table was removed in #12) | [UX] Settings -> Team: access requests are centre-aligned · e17021b5 | SET-7 |
 | Edit team members opens in view; admin/manager hides department list | [UX] Editing team members is not easily accessible; [UX] Change the department list for admins and managers · d776ade7 | SET-7 |
 | Team shows availability | [UX] The Team page does not show members' availability · 297e2660 | SET-7, TIC-16 |
 | Team: agent invited without a department warned; capitals; already-member sentence; orphaned edit heading; unknown source translated; array/hash values no 500 | [UX]/[Bug] Team items of 5 Nov · 297e2660 | SET-7, SEC-3 |

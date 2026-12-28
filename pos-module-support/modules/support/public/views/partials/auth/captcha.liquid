@@ -1,0 +1,27 @@
+{% doc %}
+  hCaptcha box for the public forms (sign-in, "Forgot your password?"), drawn
+  only while the constant VERIFY_HCAPTCHA is "true" (the switch the user
+  module's forms use too). The export tells the layout to let hCaptcha
+  through the Content-Security-Policy on this page only.
+  @param {boolean} [failed] - The last submission did not pass the check
+{% enddoc %}
+{% if context.constants.VERIFY_HCAPTCHA == 'true' %}
+  {% liquid
+    function brand = 'modules/support/helpers/branding'
+    assign shown = true
+    export shown, namespace: 'support_captcha'
+  %}
+  <div class="pos-support-captcha" data-support-captcha>
+    <div class="h-captcha" data-sitekey="{{ context.hcaptcha_site_key | raw_escape_string }}" data-theme="{% if brand.theme_mode == 'dark' %}dark{% else %}light{% endif %}"></div>
+    <p class="pos-support-captcha-error" role="alert" data-support-captcha-error{% unless failed %} hidden{% endunless %}>{{ 'modules/support/sign_in.captcha' | t }}</p>
+    <script>
+      (() => {
+        // before hCaptcha's script reads them: the device's dark mode, and the narrow box on phones
+        const box = document.querySelector('.h-captcha');
+        {% if brand.theme_mode == 'auto' %}if (window.matchMedia('(prefers-color-scheme: dark)').matches) box.dataset.theme = 'dark';{% endif %}
+        if (box.parentElement.clientWidth < 302) box.dataset.size = 'compact';
+      })();
+    </script>
+    <script src="https://js.hcaptcha.com/1/api.js?hl={{ context.language | default: 'en' | url_encode }}" async defer></script>
+  </div>
+{% endif %}

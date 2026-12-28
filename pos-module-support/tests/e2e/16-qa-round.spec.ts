@@ -33,44 +33,23 @@ test('Q2. sent emails are not readable without signing in', async ({ request }) 
   expect(res.status()).toBe(404);
 });
 
-test('Q3. request to join: from the sign-in page, confirm the address, ask for access, sign out', async ({ page }) => {
-  const email = `${unique('joiner')}@e2e.example`;
+test('Q3. the sign-in page has no request-to-join link: agents join by invitation only (#12)', async ({ page }) => {
   await page.goto(desk('/support-desk/sign-in'));
-  await page.click('a[href="/support-desk/join"]');
-  await page.fill('#pos-support-join-name', 'Joan Joiner');
-  await page.fill('#pos-support-join-email', email);
-  await page.fill('#pos-support-join-password', 'short');
-  await page.fill('#pos-support-join-confirm', 'short');
-  await page.click('button[type=submit]');
-  // the same password rule as an invitation
-  await expect(page.locator('#pos-support-join-password-error')).toBeVisible();
-  await page.fill('#pos-support-join-password', 'Joiner-password-2026');
-  await page.fill('#pos-support-join-confirm', 'Joiner-password-2026');
-  await page.click('button[type=submit]');
-  await expect(page.locator('.pos-support-callout[role=status]')).toBeVisible();
-
-  const mail = await waitForStub((b) => recipients(b).includes(email));
-  const link = contentOf(mail).match(/https:\/\/[^"\s<]+\/support-desk\/join\/verify\?token=[^"\s<]+/)?.[0];
-  expect(link).toBeTruthy();
-  await page.goto(link!.replace(/&amp;/g, '&'));
-  await page.fill('#ra-note', 'QA round 2');
-  await page.click('form[action="/support-desk/request-access"] button[type=submit]');
-  await expect(page.locator('.pos-support-gate h1')).toContainText(/Request sent/);
-  // back on the desk: the request is waiting, and there is a way out
-  await page.goto(desk('/support-desk'));
-  await expect(page.locator('form[action="/support-desk/request-access"]')).toHaveCount(0);
-  await page.click('.pos-support-gate-signout button');
-  await expect(page).toHaveURL(/\/support-desk\/sign-in/);
+  await expect(page.locator('a[href="/support-desk/join"]')).toHaveCount(0);
+  await expect(page.locator('.pos-support-gate')).toContainText('Ask a support admin to invite you.');
+  const join = await page.request.get(desk('/support-desk/join'), { maxRedirects: 0 });
+  expect(join.status()).toBe(404);
 });
 
-test('Q4. a signed-in non-member with an unconfirmed address is asked to confirm it, and can sign out', async ({ browser }) => {
-  const email = `${unique('unconfirmed')}@e2e.example`;
+test('Q4. a signed-in non-member is told to ask for an invitation, and can sign out', async ({ browser }) => {
+  const email = `${unique('outsider')}@e2e.example`;
   const user = createHostUser(email, []);
   const { context, page } = await contextFor(browser, user);
   await page.goto(desk('/support-desk'));
-  await expect(page.locator('form[action="/support-desk/join/resend"]')).toBeVisible();
-  await expect(page.locator('form[action="/support-desk/request-access"]')).toHaveCount(0);
-  await expect(page.locator('.pos-support-gate-signout button')).toBeVisible();
+  await expect(page.locator('.pos-support-gate')).toContainText('Ask a support admin to invite you.');
+  await expect(page.locator('form[action="/support-desk/join/resend"], form[action="/support-desk/request-access"]')).toHaveCount(0);
+  await page.click('.pos-support-gate-signout button');
+  await expect(page).toHaveURL(/\/support-desk\/sign-in/);
   await context.close();
 });
 

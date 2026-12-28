@@ -40,5 +40,5 @@ description: Add a white-label support desk (email ticketing through a per-insta
 - Statuses are labels over fixed categories (`new`, `open`, `pending`, `on_hold`, `solved`, `closed`); behaviour follows the category. Add statuses in Settings → Statuses, not in code.
 - Ticket categories (Billing & payments, Bug report, …) pre-sort work: admins keep the list in Settings → Categories (archive, never delete); a ticket stores the key in `ticket_category` (the status category is `category`); the queue filters with `?category=<key>`.
 - Send customer email only through `modules/support/commands/messages/*` and `modules/support/commands/email/send`; they store the `Message-ID`, add the signed reply token and never include internal notes.
-- Secrets live only in constants `modules/support/{EMAIL_API_KEY,INBOUND_SECRET,EVENTS_SECRET,REPLY_TOKEN_SECRET}`. Never change `REPLY_TOKEN_SECRET` on a live desk.
+- Secrets live only in constants `modules/support/{EMAIL_API_KEY,INBOUND_SECRET,EVENTS_SECRET,REPLY_TOKEN_SECRET,SLACK_WEBHOOK_URL}`. Never change `REPLY_TOKEN_SECRET` on a live desk.
 - Every POST under `/support-desk` checks `context.csrf_request_valid`; webhooks under `/api/support` authenticate by the secret path segment.

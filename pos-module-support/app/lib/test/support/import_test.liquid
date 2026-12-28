@@ -1,0 +1,84 @@
+{% doc %}
+  @param {object} contract - The test contract object
+{% enddoc %}
+{% liquid
+  # Ticket import from another help desk (TASK-28): history only, original
+  # dates kept, Message-IDs kept for threading, safe to run twice.
+  graphql d = 'modules/support/departments/search', inbound_local_part: 'testfixtures', limit: 1
+  assign department = d.records.results.first
+  if department == blank
+    function fixture = 'support_test_helpers/ticket_fixture', label: 'import'
+    graphql d = 'modules/support/departments/search', inbound_local_part: 'testfixtures', limit: 1
+    assign department = d.records.results.first
+  endif
+
+  assign suffix = 6 | random_string | downcase
+  # 7 digits: free in the test instance's numbering, and a valid Int
+  assign legacy = 'now' | to_time | strftime: '%H%M%S' | prepend: '7'
+  assign requester_email = 'import-' | append: suffix | append: '@example.com'
+  assign message_id = '<zoho-' | append: suffix | append: '@mail.example.com>'
+  assign reply_id = '<zoho-reply-' | append: suffix | append: '@platformos.zohodesk.com>'
+
+  assign ticket = { "source": "Zoho Desk", "subject": "Imported: cannot schedule inspection", "status": "closed", "priority": "p1", "channel": "email", "cc": [], "tags": [], "created_at": "2024-01-02T10:00:00.000Z", "updated_at": "2024-01-05T09:00:00.000Z", "closed_at": "2024-01-05T09:00:00.000Z" }
+  assign ticket.legacy_number = legacy
+  assign ticket.department = department.name
+  assign ticket.requester = { "email": null, "name": "Imported Requester" }
+  assign ticket.requester.email = requester_email
+  assign cc = 'cc-' | append: suffix | append: '@example.com'
+  assign ticket.cc << cc
+
+  assign messages = []
+  assign m = { "legacy_id": null, "kind": "message", "author_type": "customer", "visibility": "public", "body_text": "We cannot schedule an inspection.", "created_at": "2024-01-02T10:00:00.000Z", "reference_ids": [], "attachment_names": ["permit.pdf"] }
+  assign m.legacy_id = 'zoho-thread-1-' | append: suffix
+  assign m.from_email = requester_email
+  assign m.email_message_id = message_id
+  assign messages << m
+  assign m = { "legacy_id": null, "kind": "message", "author_type": "agent", "author_email": "old-agent@example.com", "visibility": "public", "body_html": "<p>Fixed, please try again.</p>", "created_at": "2024-01-03T11:00:00.000Z", "reference_ids": [] }
+  assign m.legacy_id = 'zoho-thread-2-' | append: suffix
+  assign m.from_email = 'support@example.com'
+  assign m.email_message_id = reply_id
+  assign m.in_reply_to = message_id
+  assign messages << m
+  assign m = { "legacy_id": null, "kind": "note", "author_type": "agent", "author_email": "old-agent@example.com", "visibility": "internal", "body_html": "<p>Deployed the fix.</p>", "created_at": "2024-01-03T10:30:00.000Z" }
+  assign m.legacy_id = 'zoho-comment-3-' | append: suffix
+  assign messages << m
+  assign ticket.messages = messages
+
+  function result = 'modules/support/commands/tickets/import', object: ticket
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: result.valid, expected: true, field_name: 'import valid'
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: result.status, expected: 'created', field_name: 'import status'
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: result.messages_created, expected: 3, field_name: 'messages imported'
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: result.dates_kept, expected: true, field_name: 'original created_at kept'
+
+  function t = 'modules/support/queries/tickets/find', id: result.ticket_id, number: null, member: null
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: t.legacy_number, expected: legacy, field_name: 'legacy number'
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: t.category, expected: 'closed', field_name: 'category from status'
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: t.priority, expected: 'p1', field_name: 'priority'
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: t.sla_state, expected: 'none', field_name: 'no SLA timer'
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: t.needs_reply, expected: false, field_name: 'closed ticket needs no reply'
+  assign created_day = t.created_at | to_time | strftime: '%Y-%m-%d'
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: created_day, expected: '2024-01-02', field_name: 'ticket created_at is the original date'
+
+  # replies to the old desk's emails thread to the imported ticket
+  assign ids = []
+  assign ids << reply_id
+  graphql found = 'modules/support/messages/search', email_message_ids: ids, limit: 1
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: found.records.results.first.ticket_id, expected: result.ticket_id, field_name: 'Message-ID kept for threading'
+  assign reply_day = found.records.results.first.created_at | to_time | strftime: '%Y-%m-%d'
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: reply_day, expected: '2024-01-03', field_name: 'message created_at is the original date'
+
+  graphql events = 'modules/support/ticket_events/search', ticket_id: result.ticket_id, event_type: 'imported', limit: 1
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: events.records.total_entries, expected: 1, field_name: 'imported event logged'
+
+  # running it again adds nothing
+  function again = 'modules/support/commands/tickets/import', object: ticket
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: again.status, expected: 'unchanged', field_name: 'second run unchanged'
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: again.messages_skipped, expected: 3, field_name: 'second run skips messages'
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: again.ticket_id, expected: result.ticket_id, field_name: 'second run same ticket'
+
+  # an unknown status is refused before anything is stored
+  assign bad = ticket | hash_merge: status: 'no-such-status'
+  assign bad.legacy_number = legacy | append: '1'
+  function refused = 'modules/support/commands/tickets/import', object: bad
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: refused.valid, expected: false, field_name: 'unknown status refused'
+%}

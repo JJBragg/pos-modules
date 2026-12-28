@@ -1,0 +1,8 @@
+{% doc %}
+  Escapes text for Slack's mrkdwn: only &, < and > are special there.
+  @param {string} [text] - Plain text
+{% enddoc %}
+{% liquid
+  assign escaped = text | append: '' | replace: '&', '&amp;' | replace: '<', '&lt;' | replace: '>', '&gt;'
+  return escaped
+%}

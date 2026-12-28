@@ -89,8 +89,9 @@ The desk is a standalone section at `/support-desk` with its own sign-in at `/su
 - An email listed in `modules/support/ADMIN_EMAILS` (comma-separated) gets an admin membership on first visit; use it to recover access. When the host uses the user module's email verification (`USER_EMAIL_VERIFICATION_ENABLED`), the address must be verified first. Without it nobody has proved they own the address, so list only addresses that already have an account, and clear the constant once access is back: whoever registers a listed address first becomes a support admin.
 - Holders of a host role listed in the `role_map` setting get that support role on first visit (off by default).
 - Invited people accept at `/support-desk/invites/:id`. Every invite stays pending until then, including one to an address that already has an account: that person accepts while signed in to the account, and accepting changes nothing on it (an account can carry an address its owner never proved). A new account sets its password there; two-factor authentication is never skipped. Only open invites can be resent, and disabling a member revokes their open invites.
-- Anyone else signed in sees "You don't have access to Support", with a way to sign out, and can request access once their address is confirmed (the page emails a confirmation link); support admins approve requests in Settings → Team. People without an account use **Request to join** on the sign-in page (`/support-desk/join`): they create an account, confirm the address from the email, then request access.
+- Anyone else signed in sees "You don't have access to Support", which tells them to ask a support admin for an invitation, with a way to sign out. There is no self-service sign-up or access request: people join only by invitation (or the install, role mapping and superadmin routes above).
 - **Forgot your password?** on the desk sign-in page (`/support-desk/password`) sends a one-hour reset link through the desk's email provider and shows the same confirmation whether or not the address has an account.
+- **Captcha.** `pos-cli constants set <env> --name VERIFY_HCAPTCHA --value true` puts hCaptcha on the desk's sign-in and "Forgot your password?" forms (off by default; any other value turns it off again). The same constant turns on the captcha in pos-module-user's own forms. It does not cover pos-module-user's own sign-in at `/sessions` and `/sessions/2fa`: to close that way around it, override those pages in the host app. The desk's sign-in stores the address that passed the captcha and its password in `context.session.support_captcha_otp_email`, so an overridden `/sessions/2fa` can require it.
 - An impersonated session (pos-module-user's `users.impersonate`) never gets desk access: desk access is granted only by the desk's own admins.
 - A disabled membership is never recreated or re-activated.
 - Contacts and organizations are shared across the desk: every member can open them (ticket lists on those pages stay limited to the member's departments). Only managers and admins add a contact's email addresses, change its organization or merge contacts (decision D-29).
@@ -108,8 +109,14 @@ Support roles: `agent` (own departments, reply), `manager` (all departments, rea
 | `modules/support/INBOUND_SECRET` | secret path segment of the inbound webhook URL |
 | `modules/support/EVENTS_SECRET` | secret path segment of the delivery-events webhook URL |
 | `modules/support/REPLY_TOKEN_SECRET` | signs the reply token in `Reply-To` addresses; set once at install, never change it on a live desk (old replies would stop threading) |
+| `modules/support/IMPORT_SECRET` | turns on the one-off ticket import endpoint `POST /api/support/import/<IMPORT_SECRET>` (`commands/tickets/import`, used by `scripts/zoho-import`); not set by the generator, unset it when the import is done |
+| `modules/support/SLACK_WEBHOOK_URL` | posts every new ticket to one Slack channel (see [Slack](#slack)); not set by the generator |
 
-The generator sets all of them; `pos-cli constants set <env> --name modules/support/<NAME> --value <value>` changes one by hand.
+The generator sets all of them except `IMPORT_SECRET` and `SLACK_WEBHOOK_URL`; `pos-cli constants set <env> --name modules/support/<NAME> --value <value>` changes one by hand.
+
+## Slack
+
+With `modules/support/SLACK_WEBHOOK_URL` set to a Slack [incoming webhook](https://docs.slack.dev/messaging/sending-messages-using-incoming-webhooks/), the consumer `support_ticket_created/post_to_slack` posts each new ticket to the webhook's channel: number and subject (linked to the desk), department, priority, customer and a preview of the message, beside a bar in the priority's colour. One way: replies in Slack do not reach the ticket. Tickets opened by automatic mail are posted too; spam, tickets in a quiet department and imported tickets are not. Slack answering 429 or 5xx, or not at all, is retried every minute, five attempts at most; every failure is logged as `support_slack_failed`. The URL is a secret (whoever has it can post to the channel): unset the constant to stop the posts.
 
 ## Settings
 

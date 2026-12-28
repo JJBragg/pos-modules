@@ -1,0 +1,14 @@
+{% doc %}
+  The ticket number a queue search asks for ("18461" or "#18461"), or null
+  when the text is a normal search.
+  @param {string} q - The search text
+{% enddoc %}
+{% liquid
+  assign digits = q | append: '' | strip | remove: '#'
+  assign is_number = digits | matches: '\A\d{1,12}\z'
+  if is_number
+    assign number = digits | plus: 0
+    return number
+  endif
+  return null
+%}

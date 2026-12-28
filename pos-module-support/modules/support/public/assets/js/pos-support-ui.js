@@ -120,6 +120,17 @@
     if (event.target.getAttribute && event.target.getAttribute('aria-invalid') === 'true' && event.target.checkValidity()) clearError(event.target);
   });
 
+  // hCaptcha (sign-in, password reset): ask for it before sending, so the
+  // password does not have to be typed again
+  document.addEventListener('submit', (event) => {
+    const box = event.target.querySelector('[data-support-captcha]');
+    if (!box) return;
+    const answer = box.querySelector('[name="h-captcha-response"]');
+    const missing = !answer || !answer.value;
+    box.querySelector('[data-support-captcha-error]').hidden = !missing;
+    if (missing) event.preventDefault();
+  });
+
   // Loading state: a form that loads a new page (save, delete, merge…) shows
   // the progress bar until the page changes; read after the submit is handled,
   // so forms sent with fetch (board, bulk, queue filters) are left alone.
@@ -225,9 +236,7 @@
   // Settings → Team: an admin's departments are ignored, so the list is hidden
   // for that role (an "all departments" note shows instead); agents and
   // managers see what their departments do. The scope is the form, or a
-  // [data-support-role-scope] element (an access-request table row, whose
-  // fields belong to a form elsewhere). There, Approve stays disabled until
-  // an agent or manager has at least one department.
+  // [data-support-role-scope] element around it.
   const roleScope = (select) => select.closest('[data-support-role-scope]') || select.form;
   const syncRole = (select) => {
     const scope = roleScope(select);
@@ -239,12 +248,6 @@
     departments.querySelectorAll('[data-support-role-help]').forEach((help) => {
       help.hidden = help.dataset.supportRoleHelp !== select.value;
     });
-    const approve = scope.querySelector('[data-support-needs-department]');
-    if (approve) {
-      const missing = !admin && !departments.querySelector('input[type="checkbox"]:checked');
-      approve.disabled = missing;
-      scope.querySelectorAll('[data-support-needs-department-hint]').forEach((hint) => { hint.hidden = !missing; });
-    }
   };
   document.querySelectorAll('select[data-support-role]').forEach(syncRole);
   document.addEventListener('change', (event) => {
