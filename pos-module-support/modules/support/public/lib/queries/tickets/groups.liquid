@@ -4,7 +4,8 @@
   as swim lanes, the board as columns. Returns
   { groups: [{ key, label, priority, status, tickets, total }], lookup, total, by,
   waiting } (waiting: how many of total are waiting tickets, in Active
-  only; null elsewhere).
+  only; null elsewhere). A search for a ticket number finds the ticket
+  whatever its status is: grouped by status it is in its own status only.
   @param {object} member - The acting team_member
   @param {string} view - Queue view key
   @param {object} filters - { department_id, priority, status_key, assignee_id, q, sort }
@@ -91,12 +92,36 @@
     endfor
   endif
 
+  # queries/tickets/search ignores statuses when it looks for a number, so
+  # asking it once per status would return the ticket in every group: search
+  # once and place the ticket by its status, which may be outside the view
+  function number = 'modules/support/helpers/ticket_number_query', q: filters.q
+  assign numbered = null
+  if number != null and by == 'status'
+    function found = 'modules/support/queries/tickets/search', member: member, view: view, filters: filters, page: 1, per_page: limit, skip_lookup: true
+    assign numbered = found.results
+    assign spec_keys = specs | map: 'key'
+    for ticket in numbered
+      assign s = statuses.by_id[ticket.status_id]
+      if s == blank or spec_keys contains s.key
+        continue
+      endif
+      assign spec = { "key": null, "label": null, "status": null, "priority": null, "view": null }
+      assign spec.key = s.key
+      assign spec.label = s.label
+      assign spec.status = s
+      assign specs << spec
+      assign spec_keys << s.key
+    endfor
+  endif
+
   assign result = { "groups": [], "lookup": null, "total": 0, "by": null, "waiting": null }
   assign result.by = by
   # Active counts open and waiting tickets: say how many are waiting, so its
   # total adds up with the Open and Waiting views (QA round 2, UX review).
-  # A status filter narrows it to one status, which needs no split.
-  if view == 'all_open' and filters.status_key == blank
+  # A status filter or a ticket number narrows it to one status, which needs
+  # no split.
+  if view == 'all_open' and filters.status_key == blank and number == null
     function waiting = 'modules/support/queries/tickets/search', member: member, view: 'waiting', filters: filters, page: 1, per_page: 1, skip_lookup: true
     assign result.waiting = waiting.total_entries
   endif
@@ -141,7 +166,15 @@
         assign group_page = 1
       endif
     endif
-    if lanes
+    if numbered
+      assign page = { "results": [], "total_entries": 0 }
+      for ticket in numbered
+        if ticket.status_id == spec.status.id
+          assign page.results << ticket
+        endif
+      endfor
+      assign page.total_entries = page.results.size
+    elsif lanes
       assign page = lanes[spec.key]
     else
       function page = 'modules/support/queries/tickets/search', member: member, view: group_view, filters: group_filters, page: group_page, per_page: group_limit, skip_lookup: true
@@ -161,7 +194,8 @@
     assign group.first = group_page | minus: 1 | times: group_limit | plus: 1
     assign group.last = group.first | plus: page.results.size | minus: 1
     assign result.groups << group
-    if spec.view == blank
+    # a ticket found by its number counts in the Closed column too
+    if spec.view == blank or numbered
       assign result.total = result.total | plus: page.total_entries
     endif
     assign all_tickets = all_tickets | concat: page.results

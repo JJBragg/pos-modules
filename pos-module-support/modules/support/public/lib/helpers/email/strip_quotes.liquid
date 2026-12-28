@@ -5,8 +5,8 @@
   @param {string} text - Plain-text body
 {% enddoc %}
 {% assign markers = [
-    "##-[^\n]*above this line[^\n]*-##",
-    "^[ \t>]*On [^\n]{1,300}(?:\n[^\n]{1,300})?wrote:[ \t]*$",
+    "^[ \t>]*##-[^\n]*above this line[^\n]*-##",
+    "^[ \t>]*On [^\n]{1,300}(?:\n[^\n]{0,300})?wrote:[ \t]*$",
     "^[ \t>]*W dniu [^\n]{1,300}(?:\n[^\n]{1,300})?napisał(?:[(]a[)])?:[ \t]*$",
     "^[ \t>]*Am [^\n]{1,300}(?:\n[^\n]{1,300})?schrieb[^\n]*:[ \t]*$",
     "^[ \t>]*[^\n]{1,300} írta:[ \t]*$",

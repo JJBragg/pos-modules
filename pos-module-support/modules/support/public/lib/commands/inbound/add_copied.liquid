@@ -29,6 +29,20 @@
     assign desk_domains << domain
   endfor
   assign skip = []
+  # the desk's own public and sender addresses: customers write to these
+  # (forwarded to the inbound address), so they show up in To/Cc. Copying
+  # them would send every reply back into the desk.
+  function departments = 'modules/support/queries/departments/all'
+  for d in departments.results
+    if d.public_address != blank
+      assign own = d.public_address | downcase | strip
+      assign skip << own
+    endif
+    if d.from_address != blank
+      assign own = d.from_address | downcase | strip
+      assign skip << own
+    endif
+  endfor
   assign sender = email.from.email | default: email.envelope_from | downcase
   assign skip << sender
   for known in contact.emails
