@@ -59,6 +59,24 @@
     if reason == 'follow_up'
       assign object.follow_up_of_id = ticket.id
     endif
+    # P0-P3 in the subject sets the priority, whoever writes, when Settings →
+    # Assignment has it on. Not on a follow-up, whose subject repeats the
+    # closed ticket's, and not on automatic mail or spam: those start at the
+    # default.
+    function settings = 'modules/support/helpers/settings'
+    assign read_priority = false
+    if settings.subject_priority == true and reason != 'follow_up'
+      assign read_priority = true
+    endif
+    if flags.auto_reply or flags.spam
+      assign read_priority = false
+    endif
+    if read_priority
+      function subject_priority = 'modules/support/helpers/subject_priority', subject: email.subject
+      if subject_priority
+        assign object.priority = subject_priority
+      endif
+    endif
     # an auto-reply that opens a ticket alerts nobody and is not auto-assigned
     assign object.auto_reply = flags.auto_reply
     function ticket = 'modules/support/commands/tickets/create', object: object

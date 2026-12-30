@@ -1086,6 +1086,8 @@ en:
     confirmation_wait_days: Confirmation period (days, 1-28)
     confirmation: Confirmation
     spam_threshold: Treat new email as spam when its spam score is above
+    subject_priority: Set the priority from the email subject
+    subject_priority_help: "When a new email has P0, P1, P2 or P3 in its subject, its ticket starts at that priority. This works for anyone who writes in, and a P0 alerts the team as usual. Without one, the ticket starts at P2. Replies never change the priority, and agents can change it on the ticket."
     sweep: Maintenance job
     sweep_last_label: "Last run:"
     delete_saved_reply_confirm: Delete this saved reply? Agents will no longer be able to insert it.

@@ -46,6 +46,17 @@
     if current.spam_threshold != threshold
       assign changes.spam_threshold = threshold
     endif
+    # an unticked checkbox is not posted, so the form marks that it has one
+    if params.subject_priority_section == 'true'
+      assign read_subject = false
+      if params.subject_priority == 'true'
+        assign read_subject = true
+      endif
+      assign current_read = current.subject_priority | default: false
+      if current_read != read_subject
+        assign changes.subject_priority = read_subject
+      endif
+    endif
     for change in changes
       function _ = 'modules/support/commands/settings/set', key: change[0], value: change[1]
     endfor

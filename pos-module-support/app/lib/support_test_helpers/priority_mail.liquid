@@ -1,0 +1,36 @@
+{% doc %}
+  Receives a plain email in the testfixtures department and returns its ticket.
+  @param {string} sender - From address
+  @param {string} subject - Subject line
+  @param {string} message_id - Message-ID, unique per email
+  @param {string} [auto_submitted] - Auto-Submitted header, default no
+  @param {string} [in_reply_to] - Message-ID this email answers
+{% enddoc %}
+{%- capture newline %}
+{% endcapture -%}
+{% liquid
+  assign auto = auto_submitted | default: 'no'
+  assign lines = []
+  assign from_line = 'From: Priority Test <' | append: sender | append: '>'
+  assign lines << from_line
+  assign lines << 'To: testfixtures@support-dev.platformos.com'
+  assign subject_line = 'Subject: ' | append: subject
+  assign lines << subject_line
+  assign id_line = 'Message-ID: ' | append: message_id
+  assign lines << id_line
+  assign auto_line = 'Auto-Submitted: ' | append: auto
+  assign lines << auto_line
+  if in_reply_to != blank
+    assign reply_line = 'In-Reply-To: ' | append: in_reply_to
+    assign lines << reply_line
+  endif
+  assign lines << 'Content-Type: text/plain; charset=UTF-8'
+  assign lines << ''
+  assign lines << 'Hello'
+  assign raw = lines | join: newline
+  function _ = 'support_test_helpers/inbound_case', raw: raw, sender: sender
+  graphql inbound = 'modules/support/inbound_emails/search', message_id_header: message_id, limit: 1
+  assign row = inbound.records.results.first
+  function ticket = 'modules/support/queries/tickets/find', id: row.ticket_id, number: null, member: null
+  return ticket
+%}

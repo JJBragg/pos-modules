@@ -1,0 +1,76 @@
+{% doc %}
+  P0-P3 in the subject of an email that opens a ticket sets its priority
+  when the setting is on, except for automatic mail. Replies and follow-ups:
+  subject_priority_replies_test.
+  @param {object} contract - The test contract object
+{% enddoc %}
+{% liquid
+  assign cases = [
+    { "subject": "P0", "expected": "p0" },
+    { "subject": "P2:Certifi:Issue - CO2400427", "expected": "p2" },
+    { "subject": "P2Certifi: Issue - Login", "expected": "p2" },
+    { "subject": "P3:Tertius-Payment inquiry", "expected": "p3" },
+    { "subject": "Tertius Issue: P1 - Payment", "expected": "p1" },
+    { "subject": "Tertius Issues: P2 ", "expected": "p2" },
+    { "subject": "Tertius payment issue - P1: 740 Howard Rd SE", "expected": "p1" },
+    { "subject": "Issue:p0: can't add permit", "expected": "p0" },
+    { "subject": "Reopen CO application , P-0", "expected": "p0" },
+    { "subject": "[P1] P3 lock is back", "expected": "p1" },
+    { "subject": "Lock on P2601168", "expected": "none" },
+    { "subject": "Permit P2-1168 and 2026-P1", "expected": "none" },
+    { "subject": "BP1 permit E2606822", "expected": "none" },
+    { "subject": "P2P payments", "expected": "none" },
+    { "subject": "P4: unknown level", "expected": "none" },
+    { "subject": "HTTP 1 error", "expected": "none" },
+    { "subject": null, "expected": "none" }
+  ]
+  for case_item in cases
+    function got = 'modules/support/helpers/subject_priority', subject: case_item.subject
+    assign got = got | default: 'none'
+    assign field = 'subject: ' | append: case_item.subject
+    function contract = 'modules/tests/assertions/equal', contract: contract, given: got, expected: case_item.expected, field_name: field
+  endfor
+
+  function _ = 'modules/support/commands/settings/set', key: 'email_provider', value: 'sendgrid'
+  # Settings → Assignment turns it on and off; a form without the checkbox leaves it alone
+  function before = 'modules/support/helpers/settings'
+  assign was_on = before.subject_priority | default: false
+  assign form = { "subject_priority_section": "true", "subject_priority": "true" }
+  assign form.unassigned_alert_minutes = before.unassigned_alert_minutes | default: 15
+  assign form.unassigned_alert_minutes_p0 = before.unassigned_alert_minutes_p0 | default: 5
+  assign form.escalate_after_minutes = before.escalate_after_minutes | default: 30
+  assign form.spam_threshold = before.spam_threshold | default: 5.0
+  function _ = 'modules/support/commands/settings_sections/save', section: 'assignment', params: form
+  function s = 'modules/support/helpers/settings'
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: s.subject_priority, expected: true, field_name: 'turned on'
+  assign form.subject_priority_section = null
+  assign form.subject_priority = null
+  function _ = 'modules/support/commands/settings_sections/save', section: 'assignment', params: form
+  function s = 'modules/support/helpers/settings'
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: s.subject_priority, expected: true, field_name: 'form without the checkbox leaves it on'
+
+  assign suffix = 8 | random_string | downcase
+  assign sender = 'priority-' | append: suffix | append: '@example-city.gov'
+  assign mails = [
+    { "id": "one", "subject": "Issue: P0: Site down", "auto": null, "expected": "p0" },
+    { "id": "two", "subject": "Question about P2601168", "auto": null, "expected": "p2" },
+    { "id": "three", "subject": "P0: Out of office", "auto": "auto-replied", "expected": "p2" }
+  ]
+  for mail in mails
+    assign message_id = '<' | append: mail.id | append: '-' | append: suffix | append: '@example-city.gov>'
+    function ticket = 'support_test_helpers/priority_mail', sender: sender, subject: mail.subject, message_id: message_id, auto_submitted: mail.auto, in_reply_to: null
+    assign field = 'ticket priority: ' | append: mail.subject
+    function contract = 'modules/tests/assertions/equal', contract: contract, given: ticket.priority, expected: mail.expected, field_name: field
+  endfor
+
+  # turned off: the subject is not read
+  assign form.subject_priority_section = 'true'
+  function _ = 'modules/support/commands/settings_sections/save', section: 'assignment', params: form
+  function s = 'modules/support/helpers/settings'
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: s.subject_priority, expected: false, field_name: 'turned off'
+  assign message_id = '<off-' | append: suffix | append: '@example-city.gov>'
+  function ticket = 'support_test_helpers/priority_mail', sender: sender, subject: 'P0: Setting is off', message_id: message_id, auto_submitted: null, in_reply_to: null
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: ticket.priority, expected: 'p2', field_name: 'P0 in the subject is ignored when off'
+
+  function _ = 'modules/support/commands/settings/set', key: 'subject_priority', value: was_on
+%}

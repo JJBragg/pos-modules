@@ -1,0 +1,36 @@
+{% doc %}
+  A priority set from the subject can be changed by hand, a reply that still
+  says P0 leaves that choice alone, and a follow-up of the closed ticket
+  starts at the default.
+  @param {object} contract - The test contract object
+{% enddoc %}
+{% liquid
+  function _ = 'modules/support/commands/settings/set', key: 'email_provider', value: 'sendgrid'
+  function before = 'modules/support/helpers/settings'
+  assign was_on = before.subject_priority | default: false
+  function _ = 'modules/support/commands/settings/set', key: 'subject_priority', value: true
+
+  assign suffix = 8 | random_string | downcase
+  assign sender = 'priority-' | append: suffix | append: '@example-city.gov'
+  assign first_id = '<first-' | append: suffix | append: '@example-city.gov>'
+  function first = 'support_test_helpers/priority_mail', sender: sender, subject: 'Issue: P0: Site down', message_id: first_id, auto_submitted: null, in_reply_to: null
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: first.priority, expected: 'p0', field_name: 'P0 from the subject'
+
+  assign actor = { "type": "system", "id": null, "member": null }
+  function changed = 'modules/support/commands/tickets/set_priority', ticket: first, priority: 'p3', actor: actor
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: changed.valid, expected: true, field_name: 'priority changed by hand'
+
+  assign reply_id = '<reply-' | append: suffix | append: '@example-city.gov>'
+  function replied = 'support_test_helpers/priority_mail', sender: sender, subject: 'Re: Issue: P0: Site down', message_id: reply_id, auto_submitted: null, in_reply_to: first_id
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: replied.id, expected: first.id, field_name: 'reply is on the same ticket'
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: replied.priority, expected: 'p3', field_name: 'reply keeps the priority set by hand'
+
+  function closed = 'modules/support/commands/tickets/change_status', ticket: replied, status_key: 'closed', actor: actor
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: closed.valid, expected: true, field_name: 'ticket closed'
+  assign follow_id = '<follow-' | append: suffix | append: '@example-city.gov>'
+  function follow_up = 'support_test_helpers/priority_mail', sender: sender, subject: 'Re: Issue: P0: Site down', message_id: follow_id, auto_submitted: null, in_reply_to: first_id
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: follow_up.follow_up_of_id, expected: first.id, field_name: 'reply to a closed ticket opens a follow-up'
+  function contract = 'modules/tests/assertions/equal', contract: contract, given: follow_up.priority, expected: 'p2', field_name: 'follow-up starts at the default'
+
+  function _ = 'modules/support/commands/settings/set', key: 'subject_priority', value: was_on
+%}

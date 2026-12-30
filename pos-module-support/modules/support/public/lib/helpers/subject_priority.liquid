@@ -1,0 +1,15 @@
+{% doc %}
+  The priority written in an email subject, or null when there is none:
+  "P0: Site down", "Tertius Issue: p1 - Payment", "P-0", "P2Certifi: Issue"
+  (no separator, then a capitalised word). With several, the first counts.
+  Longer codes are not priorities: P2601168, P2-1168, BP2, 2026-P1, P2P.
+  @param {string} subject - The email subject
+{% enddoc %}
+{% liquid
+  assign found = subject | append: '' | regex_matches: '(?<![A-Za-z0-9_])(?<![0-9][-/.])[Pp]-?([0-3])(?:(?![A-Za-z0-9_]|[-/.][0-9])|(?=[A-Z][a-z]{2}))'
+  if found.size > 0
+    assign priority = 'p' | append: found[0][0]
+    return priority
+  endif
+  return null
+%}
